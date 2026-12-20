@@ -170,7 +170,7 @@ test('explains the progression', async ({ page }) => {
   await expect(explain.locator('ol > li')).toHaveCount(chords.length);
 });
 
-test('keeps the rolled arpeggiator notes across a reload', async ({ page }) => {
+async function expectRollKept(page: Page, mode: string): Promise<void> {
   await page.goto('/');
   await tap(page, 'C · I');
   await expectSoundOnOnce(page);
@@ -178,7 +178,7 @@ test('keeps the rolled arpeggiator notes across a reload', async ({ page }) => {
   const arp = await open(page, 'Arpeggiator');
 
   await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
-  await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: 'Random' });
+  await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: mode });
 
   const first = await gridSquares(page, ARP_CAPTION);
 
@@ -194,6 +194,14 @@ test('keeps the rolled arpeggiator notes across a reload', async ({ page }) => {
   expect(rolled).not.toEqual(first);
   await page.reload();
   expect(await gridSquares(page, ARP_CAPTION)).toEqual(rolled);
+}
+
+test('keeps the rolled arpeggiator notes across a reload', async ({ page }) => {
+  await expectRollKept(page, 'Random');
+});
+
+test('keeps the invented riff across a reload', async ({ page }) => {
+  await expectRollKept(page, 'Invent');
 });
 
 test('starts with every new section closed', async ({ page }) => {

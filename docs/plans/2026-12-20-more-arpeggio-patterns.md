@@ -111,8 +111,8 @@
 **Files:**
 - Modify: `src/state/saved/parse-parts.test.ts`, `tests/e2e/explorer-and-presets.test.ts`
 
-- [ ] **Step 1: Write the tests:**
+- [x] **Step 1: Write the tests:**
   - `parse-parts.test.ts`: a saved `mode: 'invent'` and a saved `mode: 'pinky'` load unchanged; `mode: 'skip'` still loads; an unknown mode falls back to `up` (keep the existing test if it already covers it).
   - `explorer-and-presets.test.ts`: `keeps the invented riff across a reload`, the same shape as `keeps the rolled arpeggiator notes across a reload` with `Invent` chosen; share the body through a helper taking the mode label instead of copying it.
-- [ ] **Step 2: Run** `npm run check` and `npm run test:e2e`; both pass in all six projects.
-- [ ] **Step 3: Commit** `Test saving and rolling Invent`.
+- [x] **Step 2: Run** `npm run check` and `npm run test:e2e`; both pass in all six projects.
+- [x] **Step 3: Commit** `Test saving and rolling Invent`.

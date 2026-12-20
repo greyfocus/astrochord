@@ -35,6 +35,10 @@ describe('parseParts', () => {
     });
   });
 
+  it.each(['invent', 'pinky', 'skip'])('keeps the saved arpeggiator mode %s', (mode) => {
+    expect(parseParts({ ...FULL, arp: { ...FULL.arp, mode } }).arp.mode).toBe(mode);
+  });
+
   it.each([undefined, null, [], 'parts', 3])('gives the defaults for %j', (value) => {
     expect(parseParts(value)).toEqual(DEFAULT_PARTS);
   });
