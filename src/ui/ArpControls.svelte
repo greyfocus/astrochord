@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ARP_GATES, ARP_OCTAVES, ARP_RATES } from '$core/arpeggio';
+  import { ARP_GATES, ARP_OCTAVES, ARP_RATES, isSeeded } from '$core/arpeggio';
   import type { SoundId, SoundInfo } from '$core/sound';
   import type { ArpPartSettings } from '$state/parts';
 
@@ -43,7 +43,7 @@
 
   const summary = $derived(
     settings.on
-      ? `Arpeggiator: ${ARP_MODE_LABELS[settings.mode]}, ${settings.rate}, ${octavesLabel(settings.octaves)}, ${ARP_GATE_LABELS[settings.gate]}, ${sound.name}`
+      ? `Arpeggiator: ${ARP_MODE_LABELS[settings.mode]} · ${settings.rate} · ${octavesLabel(settings.octaves)} · ${ARP_GATE_LABELS[settings.gate]} · ${sound.name}`
       : 'Arpeggiator: off',
   );
 
@@ -86,7 +86,7 @@
       onchange={chooseMode}
     />
     <p class="hint">{ARP_MODE_HINTS[settings.mode]}</p>
-    {#if settings.mode === 'random' || settings.mode === 'invent'}
+    {#if isSeeded(settings.mode)}
       <button type="button" class="choice roll" onclick={onroll}>{ROLL_ARP_LABEL}</button>
       <p class="hint">{ROLL_ARP_HINTS[settings.mode]}</p>
     {/if}

@@ -1,4 +1,5 @@
-import type { ArpGate, ArpMode, ArpOctaves } from '$core/arpeggio';
+import { SEEDED_ARP_MODES } from '$core/arpeggio';
+import type { ArpGate, ArpMode, ArpOctaves, SeededArpMode } from '$core/arpeggio';
 import type { Part } from '$core/arrangement';
 import type { PatternId } from '$core/rhythm';
 import type { VoicingStyle } from '$core/voicing';
@@ -51,7 +52,7 @@ export const ARP_MODE_GROUPS: readonly {
   { label: 'Basic', modes: ['up', 'down', 'up-down', 'down-up', 'up-down-ends'] },
   { label: 'Shapes', modes: ['converge', 'diverge', 'skip', 'pairs', 'stairs', 'threes'] },
   { label: 'Classic figures', modes: ['alberti', 'pedal', 'pinky'] },
-  { label: 'Generated', modes: ['random', 'invent'] },
+  { label: 'Generated', modes: SEEDED_ARP_MODES },
 ];
 
 export const ARP_MODE_HINTS: Readonly<Record<ArpMode, string>> = {
@@ -110,7 +111,7 @@ export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm patter
 /** The button that draws new random notes or a new riff. */
 export const ROLL_ARP_LABEL = 'Roll again';
 
-export const ROLL_ARP_HINTS: Readonly<Record<'random' | 'invent', string>> = {
+export const ROLL_ARP_HINTS: Readonly<Record<SeededArpMode, string>> = {
   random: 'Shuffles the random notes again; they then repeat every loop.',
   invent: 'Invents a new riff; it then repeats every bar.',
 };

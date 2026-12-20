@@ -2,7 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import { TEST_SOUND_2, TEST_SOUND } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
-import { ARP_MODES } from '$core/arpeggio';
+import { ARP_MODES, isSeeded } from '$core/arpeggio';
 import ArpControls from './ArpControls.svelte';
 import { ARP_MODE_GROUPS, ARP_MODE_HINTS, ARP_MODE_LABELS, ROLL_ARP_HINTS } from './part-copy';
 
@@ -26,16 +26,18 @@ test('the summary says off, or names the settings', async () => {
   await expect.element(screen.getByText('Arpeggiator: off')).toBeVisible();
   await screen.rerender(props({ on: true }));
   await expect
-    .element(screen.getByText('Arpeggiator: Up, 1/8, 1 octave, Normal, Second test sound'))
+    .element(screen.getByText('Arpeggiator: Up · 1/8 · 1 octave · Normal · Second test sound'))
     .toBeVisible();
   await screen.rerender(
     props({ on: true, mode: 'up-down', octaves: 3, gate: 'long', rate: '1/16' }),
   );
   await expect
-    .element(screen.getByText('Arpeggiator: Up and down, 1/16, 3 octaves, Long, Second test sound'))
+    .element(
+      screen.getByText('Arpeggiator: Up and down · 1/16 · 3 octaves · Long · Second test sound'),
+    )
     .toBeVisible();
   await screen.rerender(props({ on: true, octaves: 2 }));
-  await expect.element(screen.getByText(/, 2 octaves, /)).toBeVisible();
+  await expect.element(screen.getByText(/ · 2 octaves · /)).toBeVisible();
 });
 
 test('the controls under the switch are disabled while it is off', async () => {
@@ -136,7 +138,7 @@ test('every mode shows its hint, and Random and Invent add the roll hint', async
     await screen.rerender(props({ on: true, mode }));
     await expect.element(screen.getByText(ARP_MODE_HINTS[mode], { exact: true })).toBeVisible();
 
-    const rolls = mode === 'random' || mode === 'invent';
+    const rolls = isSeeded(mode);
 
     expect(screen.container.querySelectorAll('.hint')).toHaveLength(rolls ? 6 : 5);
   }

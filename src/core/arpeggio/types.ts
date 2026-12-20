@@ -40,6 +40,16 @@ export const ARP_MODES: readonly ArpMode[] = [
   'invent',
 ];
 
+/** The modes whose notes come from the seed. */
+export const SEEDED_ARP_MODES = ['random', 'invent'] as const;
+
+export type SeededArpMode = (typeof SEEDED_ARP_MODES)[number];
+
+/** Whether the mode draws its notes from the seed. */
+export function isSeeded(mode: ArpMode): mode is SeededArpMode {
+  return (SEEDED_ARP_MODES as readonly ArpMode[]).includes(mode);
+}
+
 /** The time between arpeggio notes, as a note value. */
 export type ArpRate = '1/4' | '1/8' | '1/16';
 

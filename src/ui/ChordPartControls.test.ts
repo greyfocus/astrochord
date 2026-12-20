@@ -24,11 +24,11 @@ test('the summary names the settings and ends with voice leading while it is on'
   const screen = await render(ChordPartControls, props());
 
   await expect
-    .element(screen.getByText('Chord part: Close, Block, Test sound, voice leading'))
+    .element(screen.getByText('Chord part: Close · Block · Test sound · voice leading'))
     .toBeVisible();
   await screen.rerender(props({ voicing: 'spread', pattern: 'boom-chick', voiceLeading: false }));
   await expect
-    .element(screen.getByText('Chord part: Spread, Boom-chick, Test sound'))
+    .element(screen.getByText('Chord part: Spread · Boom-chick · Test sound'))
     .toBeVisible();
 });
 
