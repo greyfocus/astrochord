@@ -222,3 +222,11 @@ test('a setting changed while no sound is saved keeps the default unsaved', () =
   expect(studio.parts.chords.sound).toBeNull();
   expect(studio.parts.arp.sound).toBeNull();
 });
+
+test('the arpeggiator hits setting reaches the arrangement', () => {
+  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE, seededRandom(1));
+
+  studio.setArp({ on: true, rate: '1/8', hits: 3 });
+
+  expect(studio.sequence.events.filter((e) => e.part === 'arp')).toHaveLength(3);
+});

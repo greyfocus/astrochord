@@ -5,7 +5,7 @@ import { midi } from '$core/theory';
 import type { MidiRange, ScaleChord } from '$core/theory';
 
 import { chordAt } from './arp-fixtures';
-import { arpeggiate } from './arpeggiate';
+import { arpSteps, arpeggiate } from './arpeggiate';
 import { inventRiff, riffTone } from './riff';
 import { arpTones } from './tones';
 import { DEFAULT_ARP } from './types';
@@ -28,7 +28,34 @@ function play(
   });
 }
 
+describe('arpSteps', () => {
+  it.each([
+    ['4/4', '1/4', 4],
+    ['4/4', '1/8', 8],
+    ['4/4', '1/16', 16],
+    ['3/4', '1/4', 3],
+    ['3/4', '1/8', 6],
+    ['3/4', '1/16', 12],
+    ['6/8', '1/4', 3],
+    ['6/8', '1/8', 6],
+    ['6/8', '1/16', 12],
+  ] as const)('counts the steps of %s at %s as %i', (meter, rate, expected) => {
+    expect(arpSteps(meter, rate)).toBe(expected);
+  });
+});
+
 describe('arpeggiate', () => {
+  it('fits hits and rotation to a bar of three steps', () => {
+    expect(play({ rate: '1/4', hits: 1 }, '3/4').map((n) => n.step)).toEqual([0]);
+    expect(play({ rate: '1/4', hits: 1, rotate: 1 }, '3/4').map((n) => n.step)).toEqual([4]);
+  });
+
+  it('wraps a rotation past the steps of the bar', () => {
+    expect(play({ rate: '1/4', hits: 2, rotate: 7 })).toEqual(
+      play({ rate: '1/4', hits: 2, rotate: 3 }),
+    );
+  });
+
   it('plays eight notes up at 1/8 with accents on the beats', () => {
     const notes = play({});
 
@@ -115,6 +142,39 @@ describe('arpeggiate', () => {
         riffRandom: seededRandom(5),
       }),
     ).toThrow(RangeError);
+  });
+
+  describe('Euclidean hits', () => {
+    const tones = arpTones(c, 1, range).map((t) => t.pitch);
+
+    it('plays only the hit steps and picks tones by the note place', () => {
+      const notes = play({ hits: 3 });
+
+      expect(notes.map((n) => n.step)).toEqual([0, 6, 12]);
+      expect(notes.map((n) => n.note.pitch)).toEqual([tones[0], tones[1], tones[2]]);
+      expect(notes.map((n) => n.velocity)).toEqual([0.8, 0.7, 0.8]);
+    });
+
+    it('moves the hits later with rotate', () => {
+      expect(play({ hits: 3, rotate: 1 }).map((n) => n.step)).toEqual([2, 8, 14]);
+    });
+
+    it('plays every step for hits all, whatever rotate says', () => {
+      expect(play({ hits: 'all', rotate: 3 })).toEqual(play({}));
+    });
+
+    it('fits hits to a rate with fewer steps', () => {
+      expect(play({ hits: 5, rate: '1/4' })).toHaveLength(4);
+    });
+
+    it('draws the Invent riff for the played notes', () => {
+      const notes = play({ mode: 'invent', hits: 6 });
+      const riff = inventRiff(seededRandom(5), 6);
+
+      expect(notes.map((n) => tones.indexOf(n.note.pitch))).toEqual(
+        Array.from({ length: 6 }, (_, i) => riffTone(riff, tones.length, i)),
+      );
+    });
   });
 
   describe('Invent', () => {

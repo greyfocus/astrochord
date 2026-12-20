@@ -1,4 +1,12 @@
-import { ARP_GATES, ARP_MODES, ARP_OCTAVES, ARP_RATES, ARP_SEED } from '$core/arpeggio';
+import {
+  ARP_GATES,
+  ARP_MODES,
+  ARP_OCTAVES,
+  ARP_RATES,
+  ARP_SEED,
+  isArpHits,
+  isArpRotate,
+} from '$core/arpeggio';
 import { isSeed } from '$core/random';
 import { PATTERN_IDS } from '$core/rhythm';
 import { soundId } from '$core/sound';
@@ -48,6 +56,8 @@ function parseArp(value: unknown): ArpPartSettings {
     rate: oneOf(ARP_RATES, value.rate, defaults.rate),
     octaves: oneOf(ARP_OCTAVES, value.octaves, defaults.octaves),
     gate: oneOf(ARP_GATES, value.gate, defaults.gate),
+    hits: isArpHits(value.hits) ? value.hits : defaults.hits,
+    rotate: isArpRotate(value.rotate) ? value.rotate : defaults.rotate,
     sound: parseSound(value.sound),
     seed: parseSeed(value.seed),
   };
