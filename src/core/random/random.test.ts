@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pick, seededRandom, weightedPick } from './random';
+import { isSeed, pick, seededRandom, weightedPick } from './random';
 
 const SAMPLE = 1000;
 /** Keeps the total above 0 next to a weight of -1, so only the negative weight is wrong. */
@@ -85,5 +85,17 @@ describe('weightedPick', () => {
   it('throws for no items or a total weight of 0', () => {
     expect(() => weightedPick(() => 0, [], weight)).toThrow(RangeError);
     expect(() => weightedPick(() => 0, ['z'], weight)).toThrow(RangeError);
+  });
+});
+
+describe('isSeed', () => {
+  it('accepts the integers from 0 to 4294967295', () => {
+    for (const seed of [0, 7, 4294967295]) expect(isSeed(seed)).toBe(true);
+  });
+
+  it('rejects anything else', () => {
+    for (const value of [-1, 1.5, 4294967296, '7', Number.NaN, null]) {
+      expect(isSeed(value)).toBe(false);
+    }
   });
 });

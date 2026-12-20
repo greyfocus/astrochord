@@ -93,7 +93,7 @@ export async function expectSoundOnOnce(page: Page): Promise<void> {
 /** Expects every control on the page to be at least 44 px high (buttons also wide). */
 export async function expectTouchTargets(page: Page): Promise<void> {
   const boxes = await page
-    .locator('button, select, input[type="range"], summary')
+    .locator('button, select, input[type="range"], input[type="text"], summary')
     .evaluateAll((elements) =>
       elements.map((el) => {
         const { width, height } = el.getBoundingClientRect();

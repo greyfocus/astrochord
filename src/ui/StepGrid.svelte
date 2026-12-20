@@ -98,7 +98,7 @@
     height: var(--step-size);
     padding: 2px;
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: var(--control-border);
     border-radius: var(--space-xs);
     background: var(--surface);
     font-size: var(--cell-text-size);

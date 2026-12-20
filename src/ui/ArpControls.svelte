@@ -18,6 +18,7 @@
     ROLL_ARP_HINTS,
     ROLL_ARP_LABEL,
   } from './part-copy.js';
+  import SeedField from './SeedField.svelte';
   import SelectField from './SelectField.svelte';
   import SoundField from './SoundField.svelte';
   import Switch from './Switch.svelte';
@@ -63,6 +64,10 @@
     onchange({ gate: pick(ARP_GATES, index, settings.gate) });
   }
 
+  function chooseSeed(seed: number): void {
+    onchange({ seed });
+  }
+
   function chooseSound(id: SoundId): void {
     onchange({ sound: id });
   }
@@ -89,6 +94,7 @@
     {#if isSeeded(settings.mode)}
       <button type="button" class="choice roll" onclick={onroll}>{ROLL_ARP_LABEL}</button>
       <p class="hint">{ROLL_ARP_HINTS[settings.mode]}</p>
+      <SeedField seed={settings.seed} onchange={chooseSeed} />
     {/if}
     <ToggleGroup
       label="Rate"

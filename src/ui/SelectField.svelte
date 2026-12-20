@@ -48,7 +48,7 @@
   select {
     min-height: var(--touch-target);
     padding: var(--space-s);
-    border: 1px solid var(--border);
+    border: var(--control-border);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--text);

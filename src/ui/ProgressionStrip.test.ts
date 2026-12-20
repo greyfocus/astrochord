@@ -136,7 +136,7 @@ const FUNCTION_COLOUR = 'rgb(1, 2, 3)';
 function withFunctionColour(): void {
   document.documentElement.style.setProperty('--function', FUNCTION_COLOUR);
   document.documentElement.style.setProperty('--function-border', '4px');
-  document.documentElement.style.setProperty('--border', 'rgb(58, 65, 96)');
+  document.documentElement.style.setProperty('--control-border', '1px solid rgb(58, 65, 96)');
 }
 
 test('a chip has a thick left border in the --function colour, also when current or selected', async () => {
