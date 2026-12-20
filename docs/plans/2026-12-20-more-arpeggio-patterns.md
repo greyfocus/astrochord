@@ -46,7 +46,7 @@
 - Produces: `ArpMode` with the eight new ids; `ARP_MODES` in the order above (without `invent`, which Task 2 adds at the end); `toneIndex(mode: ArpMode, count: number, note: number, random: Random): number`, where `note` is the note's place among the bar's notes (renamed from `slot`, doc comment says so, spec section 5).
 - `orders.ts` exports `bounce(place: number, count: number): number` (the triangle 0 1 .. n-1 .. 1, period `max(1, 2n - 2)`) and one function per new order with the signature `(count: number, note: number) => number`: `downUp`, `upDownEnds`, `converge`, `diverge`, `pinky`, `pairs`, `stairs`, `threes`. `modes.ts` uses `bounce` for `up-down` too, so the triangle exists once.
 
-- [ ] **Step 1: Write the failing tests** in `orders.test.ts` (each cycle over at least two periods):
+- [x] **Step 1: Write the failing tests** in `orders.test.ts` (each cycle over at least two periods):
   - `down-up`: n=4 → `3 2 1 0 1 2 3 2`; n=1 → `0 0 0`.
   - `up-down-ends`: n=4 → `0 1 2 3 3 2 1 0 0 1`; n=3 → `0 1 2 2 1 0 0 1 2 2 1 0`.
   - `converge`: n=4 → `0 3 1 2 0 3 1 2`; n=5 → `0 4 1 3 2 0 4 1 3 2`; n=3 → `0 2 1 0 2 1`; n=2 → `0 1 0 1`.
@@ -57,10 +57,10 @@
   - `threes`: n=4 → `0 1 2 0 1 2 0 1 0 1`; n=2 → `0 1 1 0 1 1 0 1` (tone 1 in place of tone 2); n=1 → `0 0 0`.
   - In `modes.test.ts`: every mode in `ARP_MODES` except `random` returns a tone in 0..n - 1 for n = 1..6 over 24 notes.
   - In `ArpControls.test.ts`: rename `lists the seven modes` to `lists the modes in menu order` and compare the options with `ARP_MODES.map((m) => ARP_MODE_LABELS[m])`, so Task 2 needs no change there. Update the hint count in `shows the hints, with one for the modes that have one` if the chosen mode now has a hint.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core/arpeggio` and see the new tests fail.
-- [ ] **Step 3: Implement** the orders and wire them into `MODES`; add the ids to `ArpMode` and `ARP_MODES`; add labels to `ARP_MODE_LABELS` and one-line hints to `ARP_MODE_HINTS` in `part-copy.ts` (wording the implementer's, one plain sentence each, e.g. converge: `From the outside notes inwards: lowest, highest, then the next pair.`).
-- [ ] **Step 4: Run** `npm run fix && npm run check`; all gates pass.
-- [ ] **Step 5: Commit** `Add eight named arpeggio orders`.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core/arpeggio` and see the new tests fail.
+- [x] **Step 3: Implement** the orders and wire them into `MODES`; add the ids to `ArpMode` and `ARP_MODES`; add labels to `ARP_MODE_LABELS` and one-line hints to `ARP_MODE_HINTS` in `part-copy.ts` (wording the implementer's, one plain sentence each, e.g. converge: `From the outside notes inwards: lowest, highest, then the next pair.`).
+- [x] **Step 4: Run** `npm run fix && npm run check`; all gates pass.
+- [x] **Step 5: Commit** `Add eight named arpeggio orders`.
 
 ### Task 2: Invent
 

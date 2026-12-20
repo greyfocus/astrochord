@@ -2,7 +2,9 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import { TEST_SOUND_2, TEST_SOUND } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
+import { ARP_MODES } from '$core/arpeggio';
 import ArpControls from './ArpControls.svelte';
+import { ARP_MODE_LABELS } from './part-copy';
 
 function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.fn()) {
   return {
@@ -98,22 +100,16 @@ test('calls back with each change', async () => {
   expect(onchange).toHaveBeenLastCalledWith({ sound: TEST_SOUND.id });
 });
 
-test('lists the seven modes', async () => {
+test('lists the modes in menu order', async () => {
   const screen = await render(ArpControls, props({ on: true }));
 
   await open(screen);
 
   const select = screen.getByRole('combobox', { name: 'Mode' }).element() as HTMLSelectElement;
 
-  expect(Array.from(select.options, (o) => o.text)).toEqual([
-    'Up',
-    'Down',
-    'Up and down',
-    'Random',
-    'Alberti',
-    'Pedal',
-    'Skip',
-  ]);
+  expect(Array.from(select.options, (o) => o.text)).toEqual(
+    ARP_MODES.map((m) => ARP_MODE_LABELS[m]),
+  );
 });
 
 test('shows the hints, with one for the modes that have one', async () => {
@@ -135,6 +131,8 @@ test('shows the hints, with one for the modes that have one', async () => {
     alberti: 'Low, high, middle, high: a classic piano accompaniment.',
     pedal: 'The root between each of the other notes.',
     skip: 'Every other note, stepping up.',
+    converge: 'From the outside notes inwards: lowest, highest, then the next pair.',
+    threes: 'Groups of 3, 3 and 2 notes from the bottom, so it pushes across the beat.',
   } as const;
 
   for (const [mode, hint] of Object.entries(modes)) {
