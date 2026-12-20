@@ -28,17 +28,33 @@ export const ARP_MODE_LABELS: Readonly<Record<ArpMode, string>> = {
   up: 'Up',
   down: 'Down',
   'up-down': 'Up and down',
-  random: 'Random',
+  'down-up': 'Down and up',
+  'up-down-ends': 'Up and down, ends twice',
+  converge: 'Converge',
+  diverge: 'Diverge',
+  skip: 'Skip',
+  pairs: 'Pairs',
+  stairs: 'Stairs',
+  threes: 'Threes',
   alberti: 'Alberti',
   pedal: 'Pedal',
-  skip: 'Skip',
+  pinky: 'Pinky',
+  random: 'Random',
 };
 
 export const ARP_MODE_HINTS: Readonly<Partial<Record<ArpMode, string>>> = {
-  random: "The chord's notes in a shuffled order that repeats every loop.",
+  'down-up': 'Down, then back up, without playing the ends twice.',
+  'up-down-ends': 'Up, then down, playing the top and bottom notes twice.',
+  converge: 'From the outside notes inwards: lowest, highest, then the next pair.',
+  diverge: 'From the middle notes outwards.',
+  skip: 'Every other note, stepping up.',
+  pairs: 'Up two notes at a time, each pair overlapping the last.',
+  stairs: 'Up three notes at a time, each group starting one note higher.',
+  threes: 'Groups of 3, 3 and 2 notes from the bottom, so it pushes across the beat.',
   alberti: 'Low, high, middle, high: a classic piano accompaniment.',
   pedal: 'The root between each of the other notes.',
-  skip: 'Every other note, stepping up.',
+  pinky: 'The top note between each of the other notes, rising.',
+  random: "The chord's notes in a shuffled order that repeats every loop.",
 };
 
 export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {

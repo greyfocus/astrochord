@@ -2,16 +2,40 @@ import type { Duration, Step } from '$core/time';
 import type { Velocity } from '$core/sound';
 import type { VoicedNote } from '$core/voicing';
 
-export type ArpMode = 'up' | 'down' | 'up-down' | 'random' | 'alberti' | 'pedal' | 'skip';
+export type ArpMode =
+  | 'up'
+  | 'down'
+  | 'up-down'
+  | 'down-up'
+  | 'up-down-ends'
+  | 'converge'
+  | 'diverge'
+  | 'skip'
+  | 'pairs'
+  | 'stairs'
+  | 'threes'
+  | 'alberti'
+  | 'pedal'
+  | 'pinky'
+  | 'random';
 
+/** The modes in menu order. */
 export const ARP_MODES: readonly ArpMode[] = [
   'up',
   'down',
   'up-down',
-  'random',
+  'down-up',
+  'up-down-ends',
+  'converge',
+  'diverge',
+  'skip',
+  'pairs',
+  'stairs',
+  'threes',
   'alberti',
   'pedal',
-  'skip',
+  'pinky',
+  'random',
 ];
 
 /** The time between arpeggio notes, as a note value. */
