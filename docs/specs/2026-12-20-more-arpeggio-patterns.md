@@ -1,7 +1,7 @@
 # More arpeggio patterns
 
 - **Date:** 2026-12-20
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). Builds on
   section 5.5 of the [v1 design](2026-12-13-astrochord-v1-design.md).
 
