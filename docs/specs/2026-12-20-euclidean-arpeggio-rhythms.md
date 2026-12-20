@@ -1,7 +1,7 @@
 # Euclidean arpeggio rhythms
 
 - **Date:** 2026-12-20
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). The planned
   next step of [More arpeggio patterns](2026-12-20-more-arpeggio-patterns.md),
   section 5.
