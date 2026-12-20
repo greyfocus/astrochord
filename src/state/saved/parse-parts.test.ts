@@ -14,6 +14,8 @@ const FULL = {
     gate: 'long',
     sound: 'soft-pad',
     seed: 123,
+    hits: 3,
+    rotate: 2,
   },
 };
 
@@ -31,6 +33,8 @@ describe('parseParts', () => {
         gate: 'long',
         sound: 'soft-pad',
         seed: 123,
+        hits: 3,
+        rotate: 2,
       },
     });
   });
@@ -62,6 +66,13 @@ describe('parseParts', () => {
     ['arp', 'seed', 1.5],
     ['arp', 'seed', 2 ** 32],
     ['arp', 'seed', '7'],
+    ['arp', 'hits', 0],
+    ['arp', 'hits', 16],
+    ['arp', 'hits', 1.5],
+    ['arp', 'hits', '3'],
+    ['arp', 'rotate', -1],
+    ['arp', 'rotate', 16],
+    ['arp', 'rotate', 1.5],
   ] as const)('falls back for %s.%s = %j and keeps the other fields', (part, field, value) => {
     const other = part === 'chords' ? 'arp' : 'chords';
     const parsed = parseParts({ ...FULL, [part]: { ...FULL[part], [field]: value } });
@@ -77,6 +88,19 @@ describe('parseParts', () => {
     delete old.seed;
 
     expect(parseParts({ ...FULL, arp: old }).arp).toEqual({ ...PARSED.arp, seed: ARP_SEED });
+  });
+
+  it('loads a state from before Hits and Rotate as All and 0', () => {
+    const old: Record<string, unknown> = { ...FULL.arp };
+
+    delete old.hits;
+    delete old.rotate;
+
+    expect(parseParts({ ...FULL, arp: old }).arp).toEqual({
+      ...PARSED.arp,
+      hits: 'all',
+      rotate: 0,
+    });
   });
 
   it('keeps a valid seed at the edges of its range', () => {

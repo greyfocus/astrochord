@@ -50,17 +50,17 @@
 - `fittedHits(hits: ArpHits, steps: number): number` (k), `fittedRotate(rotate: number, steps: number): number` (r).
 - `euclid(hits: number, steps: number, rotate: number): readonly boolean[]` (length `steps`; takes fitted values).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `euclid(3, 8, 0)` → `x..x..x.`; `euclid(5, 8, 0)` → `x.x.xx.x`; `euclid(7, 12, 0)` → `x.x.x.xx.x.x`; `euclid(1, 3, 0)` → `x..`; `euclid(7, 8, 0)` → `x.xxxxxx`; `euclid(8, 8, 0)` all true; `euclid(3, 8, 1)` → `.x..x..x`; the count of hits is always `k` for k = 1..n, n in 3, 4, 6, 8, 12, 16.
   - `fittedHits('all', 8)` 8, `fittedHits(5, 4)` 4, `fittedHits(3, 16)` 3; `fittedRotate(7, 4)` 3, `fittedRotate(0, 8)` 0.
   - `isArpHits`: true for `'all'`, 1, 15; false for 0, 16, 1.5, `'3'`, null. `isArpRotate`: true for 0, 15; false for -1, 16, 1.5, `'0'`.
   - `arpeggiate` with `hits: 3` at 1/8 in 4/4: notes on steps 0, 6, 12; Up plays tones 0, 1, 2; with `rotate: 1` steps 2, 8, 14; accents still on beats (step 0 and 12 accented, 6 not); `hits: 'all'` unchanged from today; `hits: 5` at 1/4 plays 4 notes; Invent with `hits: 6` at 1/8 follows `inventRiff(seededRandom(5), 6)` (the riff is drawn for the 6 played notes, whose only fitting length is 6; drawn for 8 slots, notes 4 and 5 would differ).
   - Studio: with `parts.arp.hits = 3` at 1/8, the arrangement has three arpeggio events per bar.
   - `parse-parts.test.ts`: saved `hits: 3, rotate: 2` load; a record without them loads `'all'` and 0; the invalid values in Review Focus fall back (add rows to the existing fallback table).
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core/arpeggio src/state/saved`; the new tests fail.
-- [ ] **Step 3: Implement.** `arpeggiate` builds the slot list from `euclid`, keeps the played slots, and passes each note's place among them to `toneIndex`; the riff is drawn for the played count.
-- [ ] **Step 4: Run** `npm run fix && npm run check`; all pass.
-- [ ] **Step 5: Commit** `Play Euclidean rhythms in the arpeggiator`.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core/arpeggio src/state/saved`; the new tests fail.
+- [x] **Step 3: Implement.** `arpeggiate` builds the slot list from `euclid`, keeps the played slots, and passes each note's place among them to `toneIndex`; the riff is drawn for the played count.
+- [x] **Step 4: Run** `npm run fix && npm run check`; all pass.
+- [x] **Step 5: Commit** `Play Euclidean rhythms in the arpeggiator`.
 
 ### Task 2: Hits and Rotate controls
 

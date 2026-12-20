@@ -1,4 +1,5 @@
-export { ARP_SEED, arpeggiate } from './arpeggiate';
+export { ARP_SEED, arpSteps, arpeggiate } from './arpeggiate';
+export { euclid, fittedHits, fittedRotate } from './euclid';
 export { arpTones } from './tones';
 export {
   ARP_GATES,
@@ -7,10 +8,13 @@ export {
   ARP_RATES,
   DEFAULT_ARP,
   SEEDED_ARP_MODES,
+  isArpHits,
+  isArpRotate,
   isSeeded,
 } from './types';
 export type {
   ArpGate,
+  ArpHits,
   ArpMode,
   ArpNote,
   ArpOctaves,

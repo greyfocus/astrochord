@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ARP_SEED } from '$core/arpeggio';
+import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { arrangeProgression } from '$core/arrangement';
 import type { Part, Sequence } from '$core/arrangement';
@@ -23,7 +23,7 @@ const EPSILON = 1e-6;
 const HALF_STEP = 0.5;
 const SAMPLED_STEPS = [1, 7, 15, 16, 21, 32, 47, 63];
 const DECIMALS = 6;
-const ARP: ArpSettings = { mode: 'up', rate: '1/16', octaves: 3, gate: 'short' };
+const ARP: ArpSettings = { ...DEFAULT_ARP, rate: '1/16', octaves: 3, gate: 'short' };
 const SEVENTHS = scaleChords(noteName('C'), 'major', 'seventh');
 const PROGRESSION = [1, 6, 2, 5].map((degree) => {
   const chord = SEVENTHS.find((c) => c.degree === degree);

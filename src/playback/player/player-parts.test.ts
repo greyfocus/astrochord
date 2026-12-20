@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { soundId, velocity } from '$core/sound';
@@ -9,9 +10,9 @@ import { C, TEST_SOUND, TEST_SOUND_2, loopWithArp, pitchesOf, rig } from '$playb
 
 const STEP = 0.15625;
 const FIRST_STEP_AT = 10.05;
-const SHORT_ARP: ArpSettings = { mode: 'up', rate: '1/16', octaves: 1, gate: 'short' };
-const EIGHTHS: ArpSettings = { mode: 'up', rate: '1/8', octaves: 1, gate: 'normal' };
-const SLOW_ARP: ArpSettings = { mode: 'down', rate: '1/4', octaves: 1, gate: 'long' };
+const SHORT_ARP: ArpSettings = { ...DEFAULT_ARP, mode: 'up', rate: '1/16', gate: 'short' };
+const EIGHTHS: ArpSettings = { ...DEFAULT_ARP, mode: 'up', rate: '1/8', gate: 'normal' };
+const SLOW_ARP: ArpSettings = { ...DEFAULT_ARP, mode: 'down', rate: '1/4', gate: 'long' };
 const THIRD_SOUND = { ...TEST_SOUND, id: soundId('test-3'), name: 'Third test sound' };
 
 /** The time of a step of the loop, started at 10. */

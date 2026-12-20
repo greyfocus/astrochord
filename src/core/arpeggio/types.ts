@@ -67,14 +67,43 @@ export type ArpGate = 'short' | 'normal' | 'long';
 
 export const ARP_GATES: readonly ArpGate[] = ['short', 'normal', 'long'];
 
+/** How many of the bar's steps play: all of them, or a number spread evenly over the bar. */
+export type ArpHits = 'all' | number;
+
+const MOST_HITS = 15;
+const MOST_ROTATE = 15;
+
+function isWholeNumberIn(value: unknown, least: number, most: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most;
+}
+
+export function isArpHits(value: unknown): value is ArpHits {
+  return value === 'all' || isWholeNumberIn(value, 1, MOST_HITS);
+}
+
+export function isArpRotate(value: unknown): value is number {
+  return isWholeNumberIn(value, 0, MOST_ROTATE);
+}
+
 export interface ArpSettings {
   readonly mode: ArpMode;
   readonly rate: ArpRate;
   readonly octaves: ArpOctaves;
   readonly gate: ArpGate;
+  /** How many of the bar's steps play. */
+  readonly hits: ArpHits;
+  /** How many steps the pattern moves later. */
+  readonly rotate: number;
 }
 
-export const DEFAULT_ARP: ArpSettings = { mode: 'up', rate: '1/8', octaves: 1, gate: 'normal' };
+export const DEFAULT_ARP: ArpSettings = {
+  mode: 'up',
+  rate: '1/8',
+  octaves: 1,
+  gate: 'normal',
+  hits: 'all',
+  rotate: 0,
+};
 
 /** One arpeggio note; the step is counted within the bar. */
 export interface ArpNote {

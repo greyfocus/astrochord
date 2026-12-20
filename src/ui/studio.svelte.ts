@@ -195,16 +195,13 @@ export class Studio {
 
   private arrange() {
     const { chords, arp } = this.parts;
-    const { mode, rate, octaves, gate } = arp;
 
     return arrangeProgression({
       chords: this.chords,
       voicings: this.voicings,
       meter: this.settings.meter,
       chordPart: { sound: this.chordSound, pattern: chords.pattern },
-      arp: arp.on
-        ? { sound: this.arpSound, settings: { mode, rate, octaves, gate }, seed: arp.seed }
-        : null,
+      arp: arp.on ? { sound: this.arpSound, settings: arp, seed: arp.seed } : null,
     });
   }
 
