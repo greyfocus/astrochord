@@ -4,7 +4,7 @@ import { TEST_SOUND_2, TEST_SOUND } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import { ARP_MODES } from '$core/arpeggio';
 import ArpControls from './ArpControls.svelte';
-import { ARP_MODE_LABELS } from './part-copy';
+import { ARP_MODE_GROUPS, ARP_MODE_HINTS, ARP_MODE_LABELS, ROLL_ARP_HINTS } from './part-copy';
 
 function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.fn()) {
   return {
@@ -112,7 +112,7 @@ test('lists the modes in menu order', async () => {
   );
 });
 
-test('shows the hints, with one for the modes that have one', async () => {
+test('shows the common hints', async () => {
   const screen = await render(ArpControls, props({ on: true }));
 
   await open(screen);
@@ -125,23 +125,58 @@ test('shows the hints, with one for the modes that have one', async () => {
   ]) {
     await expect.element(screen.getByText(hint, { exact: true })).toBeVisible();
   }
+});
 
-  const modes = {
-    random: "The chord's notes in a shuffled order that repeats every loop.",
-    alberti: 'Low, high, middle, high: a classic piano accompaniment.',
-    pedal: 'The root between each of the other notes.',
-    skip: 'Every other note, stepping up.',
-    converge: 'From the outside notes inwards: lowest, highest, then the next pair.',
-    threes: 'Groups of 3, 3 and 2 notes from the bottom, so it pushes across the beat.',
-  } as const;
+test('every mode shows its hint, and Random and Invent add the roll hint', async () => {
+  const screen = await render(ArpControls, props({ on: true }));
 
-  for (const [mode, hint] of Object.entries(modes)) {
-    await screen.rerender(props({ on: true, mode: mode as keyof typeof modes }));
-    await expect.element(screen.getByText(hint, { exact: true })).toBeVisible();
+  await open(screen);
+
+  for (const mode of ARP_MODES) {
+    await screen.rerender(props({ on: true, mode }));
+    await expect.element(screen.getByText(ARP_MODE_HINTS[mode], { exact: true })).toBeVisible();
+
+    const rolls = mode === 'random' || mode === 'invent';
+
+    expect(screen.container.querySelectorAll('.hint')).toHaveLength(rolls ? 6 : 5);
   }
+});
 
-  await screen.rerender(props({ on: true, mode: 'down' }));
-  expect(screen.container.querySelectorAll('.hint')).toHaveLength(4);
+test('the Mode menu has four option groups', async () => {
+  const screen = await render(ArpControls, props({ on: true }));
+
+  await open(screen);
+
+  const select = screen.getByRole('combobox', { name: 'Mode' }).element() as HTMLSelectElement;
+  const groups = Array.from(select.querySelectorAll('optgroup'));
+
+  expect(groups.map((g) => g.label)).toEqual(['Basic', 'Shapes', 'Classic figures', 'Generated']);
+  expect(groups.map((g) => g.querySelectorAll('option').length)).toEqual([5, 6, 3, 2]);
+});
+
+test('choosing any mode, in any group, picks that mode', async () => {
+  const onchange = vi.fn();
+  const screen = await render(ArpControls, props({ on: true }, onchange));
+
+  await open(screen);
+
+  for (const mode of [...ARP_MODES].reverse()) {
+    await screen.getByRole('combobox', { name: 'Mode' }).selectOptions(ARP_MODE_LABELS[mode]);
+    expect(onchange).toHaveBeenLastCalledWith({ mode });
+  }
+});
+
+test('the menu shows the saved mode, in any group', async () => {
+  const screen = await render(ArpControls, props({ on: true }));
+
+  await open(screen);
+
+  for (const mode of ARP_MODES) {
+    await screen.rerender(props({ on: true, mode }));
+    await expect
+      .element(screen.getByRole('combobox', { name: 'Mode' }))
+      .toHaveValue(ARP_MODE_LABELS[mode]);
+  }
 });
 
 test('every button group shows its name above its buttons', async () => {
@@ -155,7 +190,7 @@ test('every button group shows its name above its buttons', async () => {
   }
 });
 
-test('Roll again shows in Random mode only', async () => {
+test('Roll again shows in Random and Invent only', async () => {
   const onroll = vi.fn();
   const screen = await render(ArpControls, { ...props({ on: true }), onroll });
   const again = () => screen.getByRole('button', { name: 'Roll again' });
@@ -163,9 +198,15 @@ test('Roll again shows in Random mode only', async () => {
   await open(screen);
   await expect.element(again()).not.toBeInTheDocument();
   await screen.rerender({ ...props({ on: true, mode: 'random' }), onroll });
-  await expect
-    .element(screen.getByText('Shuffles the random notes again; they then repeat every loop.'))
-    .toBeVisible();
+  await expect.element(screen.getByText(ROLL_ARP_HINTS.random)).toBeVisible();
   await again().click();
   expect(onroll).toHaveBeenCalledTimes(1);
+  await screen.rerender({ ...props({ on: true, mode: 'invent' }), onroll });
+  await expect.element(screen.getByText(ROLL_ARP_HINTS.invent)).toBeVisible();
+  await again().click();
+  expect(onroll).toHaveBeenCalledTimes(2);
+});
+
+test('the mode groups hold the modes in menu order', () => {
+  expect(ARP_MODE_GROUPS.flatMap((g) => g.modes)).toEqual(ARP_MODES);
 });
