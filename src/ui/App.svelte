@@ -147,6 +147,7 @@
     settings={studio.parts.arp}
     sound={studio.arpSound}
     sounds={catalogue.sounds}
+    meter={settings.meter}
     onchange={actions.changeArp}
     onroll={actions.rollArpSeed}
   />

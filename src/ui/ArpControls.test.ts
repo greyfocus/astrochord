@@ -11,6 +11,7 @@ function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.
     settings: { ...DEFAULT_PARTS.arp, ...overrides },
     sound: TEST_SOUND_2,
     sounds: [TEST_SOUND, TEST_SOUND_2],
+    meter: '4/4' as const,
     onchange,
     onroll: vi.fn(),
   };
@@ -38,6 +39,12 @@ test('the summary says off, or names the settings', async () => {
     .toBeVisible();
   await screen.rerender(props({ on: true, octaves: 2 }));
   await expect.element(screen.getByText(/ · 2 octaves · /)).toBeVisible();
+  await screen.rerender(props({ on: true, hits: 3 }));
+  await expect
+    .element(
+      screen.getByText('Arpeggiator: Up · 1/8 · 3 of 8 · 1 octave · Normal · Second test sound'),
+    )
+    .toBeVisible();
 });
 
 test('the controls under the switch are disabled while it is off', async () => {
@@ -51,8 +58,12 @@ test('the controls under the switch are disabled while it is off', async () => {
   await expect.element(screen.getByRole('button', { name: '1/16', exact: true })).toBeDisabled();
   await expect.element(screen.getByRole('button', { name: 'Long', exact: true })).toBeDisabled();
   await expect.element(screen.getByRole('combobox', { name: 'Sound' })).toBeDisabled();
+  await expect.element(screen.getByRole('combobox', { name: 'Hits' })).toBeDisabled();
+  await screen.rerender(props({ hits: 3 }));
+  await expect.element(screen.getByRole('combobox', { name: 'Rotate' })).toBeDisabled();
   await screen.rerender(props({ on: true }));
   await expect.element(screen.getByRole('combobox', { name: 'Mode' })).toBeEnabled();
+  await expect.element(screen.getByRole('combobox', { name: 'Hits' })).toBeEnabled();
   await expect.element(screen.getByRole('button', { name: '1/16', exact: true })).toBeEnabled();
 });
 
@@ -140,7 +151,7 @@ test('every mode shows its hint, and Random and Invent add the roll and seed hin
 
     const rolls = isSeeded(mode);
 
-    expect(screen.container.querySelectorAll('.hint')).toHaveLength(rolls ? 7 : 5);
+    expect(screen.container.querySelectorAll('.hint')).toHaveLength(rolls ? 8 : 6);
   }
 });
 
