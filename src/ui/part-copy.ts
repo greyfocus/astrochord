@@ -43,7 +43,21 @@ export const ARP_MODE_LABELS: Readonly<Record<ArpMode, string>> = {
   invent: 'Invent',
 };
 
-export const ARP_MODE_HINTS: Readonly<Partial<Record<ArpMode, string>>> = {
+/** The Mode menu's option groups, in menu order. */
+export const ARP_MODE_GROUPS: readonly {
+  readonly label: string;
+  readonly modes: readonly ArpMode[];
+}[] = [
+  { label: 'Basic', modes: ['up', 'down', 'up-down', 'down-up', 'up-down-ends'] },
+  { label: 'Shapes', modes: ['converge', 'diverge', 'skip', 'pairs', 'stairs', 'threes'] },
+  { label: 'Classic figures', modes: ['alberti', 'pedal', 'pinky'] },
+  { label: 'Generated', modes: ['random', 'invent'] },
+];
+
+export const ARP_MODE_HINTS: Readonly<Record<ArpMode, string>> = {
+  up: 'From the lowest note to the highest, then again.',
+  down: 'From the highest note to the lowest, then again.',
+  'up-down': 'Up to the highest note, then back down, without playing the ends twice.',
   'down-up': 'Down, then back up, without playing the ends twice.',
   'up-down-ends': 'Up, then down, playing the top and bottom notes twice.',
   converge: 'From the outside notes inwards: lowest, highest, then the next pair.',
@@ -93,7 +107,10 @@ export const ROLL_CHORD_PART_LABEL = 'Roll voicing and pattern';
 
 export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm pattern at random.';
 
-/** The button that draws new random arpeggio notes. */
+/** The button that draws new random notes or a new riff. */
 export const ROLL_ARP_LABEL = 'Roll again';
 
-export const ROLL_ARP_HINT = 'Shuffles the random notes again; they then repeat every loop.';
+export const ROLL_ARP_HINTS: Readonly<Record<'random' | 'invent', string>> = {
+  random: 'Shuffles the random notes again; they then repeat every loop.',
+  invent: 'Invents a new riff; it then repeats every bar.',
+};

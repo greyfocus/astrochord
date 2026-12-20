@@ -2,12 +2,22 @@
   interface Props {
     label: string;
     options: readonly string[];
+    /** Sizes of consecutive runs of `options`, each shown as a labelled option group. */
+    groups?: readonly { readonly label: string; readonly size: number }[];
     selected: number;
     onchange: (index: number) => void;
   }
 
-  const { label, options, selected, onchange }: Props = $props();
+  const { label, options, groups, selected, onchange }: Props = $props();
   const id = $props.id();
+
+  const grouped = $derived(
+    (groups ?? []).map((group, index, all) => {
+      const start = all.slice(0, index).reduce((sum, g) => sum + g.size, 0);
+
+      return { label: group.label, start, options: options.slice(start, start + group.size) };
+    }),
+  );
 </script>
 
 <div class="field">
@@ -18,9 +28,19 @@
       onchange(event.currentTarget.selectedIndex);
     }}
   >
-    {#each options as option, index (option)}
-      <option selected={index === selected}>{option}</option>
-    {/each}
+    {#if groups === undefined}
+      {#each options as option, index (option)}
+        <option selected={index === selected}>{option}</option>
+      {/each}
+    {:else}
+      {#each grouped as group (group.label)}
+        <optgroup label={group.label}>
+          {#each group.options as option, index (option)}
+            <option selected={group.start + index === selected}>{option}</option>
+          {/each}
+        </optgroup>
+      {/each}
+    {/if}
   </select>
 </div>
 

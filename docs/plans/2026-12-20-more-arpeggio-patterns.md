@@ -94,17 +94,17 @@
 **Interfaces:**
 - Produces: `SelectField` gains an optional prop `groups?: readonly { readonly label: string; readonly size: number }[]`: consecutive `options` are wrapped in `<optgroup label>` elements of those sizes. `ArpControls` builds both the options and the sizes from `ARP_MODE_GROUPS` (`flatMap` for options, `modes.length` for sizes), so they cannot disagree and `SelectField` has no fallback for a mismatch; `chooseMode` picks from the same flattened list. `selected` and `onchange` keep counting options across groups. `part-copy.ts` exports `ARP_MODE_GROUPS: readonly { readonly label: string; readonly modes: readonly ArpMode[] }[]` (the four groups above); `ARP_MODE_HINTS` becomes a full `Record<ArpMode, string>` (hints for `up`, `down`, `up-down` added); `ROLL_ARP_HINT` becomes `ROLL_ARP_HINTS: Readonly<Record<'random' | 'invent', string>>`, random keeping today's sentence and invent `Invents a new riff; it then repeats every bar.`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `ARP_MODE_GROUPS.flatMap((g) => g.modes)` equals `ARP_MODES`.
   - The Mode select shows four option groups labelled `Basic`, `Shapes`, `Classic figures`, `Generated`; choosing `Pinky` and `Invent` calls `onchange` with `{ mode: 'pinky' }` and `{ mode: 'invent' }`.
   - Every mode shows a hint when chosen: rewrite `shows the hints, with one for the modes that have one` as a loop over `ARP_MODES`, with the `.hint` count one more than today's 4 (5) for every mode except random and invent, which add the roll hint (6).
   - `SelectField` without `groups` renders no `optgroup` (the other menus are unchanged).
   - Rename `Roll again shows in Random mode only` to `Roll again shows in Random and Invent only`; for Invent the button and its hint show and the click calls `onroll`.
   - In `App-presets.test.ts`, rename `Roll again shows only in Random mode` the same way and add the Invent case: the button shows and rolling changes the arpeggio grid.
-- [ ] **Step 2: Run** `npx vitest run --project component src/ui/ArpControls.test.ts src/ui/SelectField.test.ts src/ui/App-presets.test.ts` and see them fail.
-- [ ] **Step 3: Implement**; the hint `{#if}` around `ARP_MODE_HINTS` goes, since every mode has one.
-- [ ] **Step 4: Run** `npm run fix && npm run check`; all gates pass.
-- [ ] **Step 5: Commit** `Group the arpeggio modes and roll Invent`.
+- [x] **Step 2: Run** `npx vitest run --project component src/ui/ArpControls.test.ts src/ui/SelectField.test.ts src/ui/App-presets.test.ts` and see them fail.
+- [x] **Step 3: Implement**; the hint `{#if}` around `ARP_MODE_HINTS` goes, since every mode has one.
+- [x] **Step 4: Run** `npm run fix && npm run check`; all gates pass.
+- [x] **Step 5: Commit** `Group the arpeggio modes and roll Invent`.
 
 ### Task 4: Saving and browser tests
 

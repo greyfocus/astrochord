@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ARP_GATES, ARP_MODES, ARP_OCTAVES, ARP_RATES } from '$core/arpeggio';
+  import { ARP_GATES, ARP_OCTAVES, ARP_RATES } from '$core/arpeggio';
   import type { SoundId, SoundInfo } from '$core/sound';
   import type { ArpPartSettings } from '$state/parts';
 
@@ -10,11 +10,12 @@
     ARP_GATE_LABELS,
     ARP_HINT,
     ARP_OCTAVES_HINT,
+    ARP_MODE_GROUPS,
     ARP_MODE_HINTS,
     ARP_MODE_LABELS,
     ARP_RATE_HINT,
     octavesLabel,
-    ROLL_ARP_HINT,
+    ROLL_ARP_HINTS,
     ROLL_ARP_LABEL,
   } from './part-copy.js';
   import SelectField from './SelectField.svelte';
@@ -33,6 +34,13 @@
 
   const { settings, sound, sounds, onchange, onroll }: Props = $props();
 
+  const MODES = ARP_MODE_GROUPS.flatMap((group) => group.modes);
+  const MODE_OPTIONS = MODES.map((mode) => ARP_MODE_LABELS[mode]);
+  const MODE_GROUPS = ARP_MODE_GROUPS.map((group) => ({
+    label: group.label,
+    size: group.modes.length,
+  }));
+
   const summary = $derived(
     settings.on
       ? `Arpeggiator: ${ARP_MODE_LABELS[settings.mode]}, ${settings.rate}, ${octavesLabel(settings.octaves)}, ${ARP_GATE_LABELS[settings.gate]}, ${sound.name}`
@@ -40,7 +48,7 @@
   );
 
   function chooseMode(index: number): void {
-    onchange({ mode: pick(ARP_MODES, index, settings.mode) });
+    onchange({ mode: pick(MODES, index, settings.mode) });
   }
 
   function chooseRate(index: number): void {
@@ -72,16 +80,15 @@
   <fieldset disabled={!settings.on}>
     <SelectField
       label="Mode"
-      options={ARP_MODES.map((mode) => ARP_MODE_LABELS[mode])}
-      selected={ARP_MODES.indexOf(settings.mode)}
+      options={MODE_OPTIONS}
+      groups={MODE_GROUPS}
+      selected={MODES.indexOf(settings.mode)}
       onchange={chooseMode}
     />
-    {#if ARP_MODE_HINTS[settings.mode] !== undefined}
-      <p class="hint">{ARP_MODE_HINTS[settings.mode]}</p>
-    {/if}
-    {#if settings.mode === 'random'}
+    <p class="hint">{ARP_MODE_HINTS[settings.mode]}</p>
+    {#if settings.mode === 'random' || settings.mode === 'invent'}
       <button type="button" class="choice roll" onclick={onroll}>{ROLL_ARP_LABEL}</button>
-      <p class="hint">{ROLL_ARP_HINT}</p>
+      <p class="hint">{ROLL_ARP_HINTS[settings.mode]}</p>
     {/if}
     <ToggleGroup
       label="Rate"
