@@ -18,6 +18,7 @@ import {
 const SIXTEENTHS_PER_BAR = 16;
 const TWELVE_STEPS = 12;
 const FIFTH_SQUARE = 4;
+const THREE_HITS = 3;
 
 watchPage();
 
@@ -191,4 +192,23 @@ test('fits a narrow phone with every part section open', async ({ page }) => {
   });
   await expect(button(page, 'Play')).toBeInViewport();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('plays a Euclidean rhythm and keeps it across a reload', async ({ page }) => {
+  await page.goto('/');
+  await tap(page, 'C · I');
+
+  const arp = await open(page, 'Arpeggiator');
+  const arpCells = grid(page, 'Arpeggiator, bar 1 of 1');
+  const notes = arpCells.and(page.locator('[data-kind="start"]'));
+
+  await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
+  await field(arp, 'Hits').selectOption({ label: '3 of 8' });
+  await expect(notes).toHaveCount(THREE_HITS);
+  await page.reload();
+
+  const arpAgain = await open(page, 'Arpeggiator');
+
+  await expect(field(arpAgain, 'Hits')).toHaveValue('3 of 8');
+  await expect(notes).toHaveCount(THREE_HITS);
 });

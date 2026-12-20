@@ -72,14 +72,14 @@
 - Consumes Task 1's `arpSteps`, `fittedHits` and `fittedRotate`. `ArpControls` needs the meter: add a `meter: Meter` prop and pass it from `App.svelte`.
 - `part-copy.ts` exports `HITS_LABEL` (`Hits`), `ROTATE_LABEL` (`Rotate`), `HITS_HINT`, `ROTATE_HINT`, `hitsLabel(k: number, n: number): string`, and `namedRhythm(k: number, n: number): string | undefined` from a table of the three named rhythms.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - With rate 1/8 in 4/4, the Hits menu lists `All`, `1 of 8` … `7 of 8`; choosing `3 of 8` calls `onchange({ hits: 3 })`; choosing `All` calls `onchange({ hits: 'all' })`.
   - Rotate hides with `All`, shows `0`…`7` with `hits: 3`; choosing `2` calls `onchange({ rotate: 2 })`.
   - The fitted values show: `hits: 5` at 1/4 shows `All` and no Rotate; `rotate: 7` at 1/4 with `hits: 2` shows `3`.
   - Hints show; `3 of 8` shows the tresillo hint, `5 of 8` the cinquillo, `7 of 12` (1/16 in 3/4) the bell; `4 of 8` no named hint.
   - The summary reads `Arpeggiator: Up · 1/8 · 3 of 8 · 1 octave · Normal · …` with 3 hits, and has no hits part with `All`.
   - e2e `plays a Euclidean rhythm and keeps it across a reload`: turn the arpeggiator on with one chord, choose Hits `3 of 8`, the arpeggio grid has 3 notes; reload; still 3 notes and the menu shows `3 of 8`.
-- [ ] **Step 2: Run** `npx vitest run --project component src/ui/RhythmFields.test.ts src/ui/ArpControls.test.ts`; the new tests fail.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Add Hits and Rotate to the arpeggiator`.
+- [x] **Step 2: Run** `npx vitest run --project component src/ui/RhythmFields.test.ts src/ui/ArpControls.test.ts`; the new tests fail.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Add Hits and Rotate to the arpeggiator`.

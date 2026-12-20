@@ -122,3 +122,28 @@ export const SEED_HINT =
   'The same seed always plays the same notes. Note it down to get them back.';
 
 export const SEED_ERROR = 'Type a whole number from 0 to 4,294,967,295.';
+
+export const HITS_LABEL = 'Hits';
+export const ROTATE_LABEL = 'Rotate';
+export const HITS_HINT = "Hits: how many of the bar's steps play, spread as evenly as possible.";
+export const ROTATE_HINT = 'Rotate: moves the pattern later by this many steps.';
+
+/** How a number of hits out of the bar's steps reads, as in `3 of 8`. */
+export function hitsLabel(k: number, n: number): string {
+  return `${String(k)} of ${String(n)}`;
+}
+
+const NAMED_RHYTHMS: readonly { hits: number; steps: number; hint: string }[] = [
+  {
+    hits: 3,
+    steps: 8,
+    hint: 'The tresillo, a Cuban rhythm heard in pop, reggaeton and much more.',
+  },
+  { hits: 5, steps: 8, hint: 'The cinquillo, a Cuban rhythm.' },
+  { hits: 7, steps: 12, hint: 'The West African bell pattern.' },
+];
+
+/** The hint for a well-known Euclidean rhythm, if `k` hits in `n` steps is one. */
+export function namedRhythm(k: number, n: number): string | undefined {
+  return NAMED_RHYTHMS.find((rhythm) => rhythm.hits === k && rhythm.steps === n)?.hint;
+}
