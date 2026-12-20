@@ -55,7 +55,7 @@
 
   const steps = $derived(arpSteps(meter, settings.rate));
   const hits = $derived(fittedHits(settings.hits, steps));
-  const hitsPart = $derived(hits < steps ? ` · ${hitsLabel(hits, steps)}` : '');
+  const hitsPart = $derived(hits < steps ? ` · ${hitsLabel(hits, steps)} rhythm` : '');
   const summary = $derived(
     settings.on
       ? `Arpeggiator: ${ARP_MODE_LABELS[settings.mode]} · ${settings.rate}${hitsPart} · ${octavesLabel(settings.octaves)} · ${ARP_GATE_LABELS[settings.gate]} · ${sound.name}`

@@ -28,8 +28,8 @@
 
 **Files:** Modify `src/ui/RhythmFields.svelte`, `RhythmFields.test.ts`, `part-copy.ts`, `ArpControls.svelte`, `ArpControls.test.ts`.
 
-- [ ] **Step 1: Write the failing tests:** heading and explanation show with `All` and no pattern row; with 3 of 8 the row reads `●··●··●·` (by its cells) and is named `Plays steps 1, 4 and 7 of 8`; with rotate 1 it is named `Plays steps 2, 5 and 8 of 8`; `patternLabel` for one and two hits; the Rotate hint; the summary `Arpeggiator: Up · 1/8 · 3 of 8 rhythm · …`.
-- [ ] **Step 2: Run** `npx vitest run --project component src/ui/RhythmFields.test.ts src/ui/ArpControls.test.ts`; the new tests fail.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Explain the Euclidean rhythm in the arpeggiator`.
+- [x] **Step 1: Write the failing tests:** heading and explanation show with `All` and no pattern row; with 3 of 8 the row reads `●··●··●·` (by its cells) and is named `Plays steps 1, 4 and 7 of 8`; with rotate 1 it is named `Plays steps 2, 5 and 8 of 8`; `patternLabel` for one and two hits; the Rotate hint; the summary `Arpeggiator: Up · 1/8 · 3 of 8 rhythm · …`.
+- [x] **Step 2: Run** `npx vitest run --project component src/ui/RhythmFields.test.ts src/ui/ArpControls.test.ts`; the new tests fail.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Explain the Euclidean rhythm in the arpeggiator`.

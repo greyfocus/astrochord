@@ -42,7 +42,9 @@ test('the summary says off, or names the settings', async () => {
   await screen.rerender(props({ on: true, hits: 3 }));
   await expect
     .element(
-      screen.getByText('Arpeggiator: Up · 1/8 · 3 of 8 · 1 octave · Normal · Second test sound'),
+      screen.getByText(
+        'Arpeggiator: Up · 1/8 · 3 of 8 rhythm · 1 octave · Normal · Second test sound',
+      ),
     )
     .toBeVisible();
 });

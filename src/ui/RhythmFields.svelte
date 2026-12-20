@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fittedRotate } from '$core/arpeggio';
+  import { euclid, fittedRotate } from '$core/arpeggio';
   import type { StepCount } from '$core/time';
   import type { ArpPartSettings } from '$state/parts';
 
@@ -8,6 +8,10 @@
     HITS_LABEL,
     hitsLabel,
     namedRhythm,
+    patternLabel,
+    PATTERN_PLAYS,
+    PATTERN_SILENT,
+    RHYTHM_HEADING,
     ROTATE_HINT,
     ROTATE_LABEL,
   } from './part-copy.js';
@@ -29,6 +33,8 @@
     ...Array.from({ length: steps - 1 }, (_, index) => hitsLabel(index + 1, steps)),
   ]);
   const rotateOptions = $derived(Array.from({ length: steps }, (_, index) => String(index)));
+  const pattern = $derived(euclid(hits, steps, rotate));
+  const played = $derived(pattern.flatMap((plays, at) => (plays ? [at] : [])));
   const named = $derived(namedRhythm(hits, steps));
 
   function chooseHits(index: number): void {
@@ -40,22 +46,58 @@
   }
 </script>
 
-<SelectField
-  label={HITS_LABEL}
-  options={hitOptions}
-  selected={thinned ? hits : 0}
-  onchange={chooseHits}
-/>
-<p class="hint">{HITS_HINT}</p>
-{#if thinned}
-  {#if named !== undefined}
-    <p class="hint">{named}</p>
-  {/if}
+<fieldset class="rhythm">
+  <legend>{RHYTHM_HEADING}</legend>
+  <p class="hint">{HITS_HINT}</p>
   <SelectField
-    label={ROTATE_LABEL}
-    options={rotateOptions}
-    selected={rotate}
-    onchange={chooseRotate}
+    label={HITS_LABEL}
+    options={hitOptions}
+    selected={thinned ? hits : 0}
+    onchange={chooseHits}
   />
-  <p class="hint">{ROTATE_HINT}</p>
-{/if}
+  {#if thinned}
+    <div class="pattern" role="img" aria-label={patternLabel(played, steps)}>
+      {#each pattern as plays, at (at)}
+        <span class:plays>{plays ? PATTERN_PLAYS : PATTERN_SILENT}</span>
+      {/each}
+    </div>
+    {#if named !== undefined}
+      <p class="hint">{named}</p>
+    {/if}
+    <SelectField
+      label={ROTATE_LABEL}
+      options={rotateOptions}
+      selected={rotate}
+      onchange={chooseRotate}
+    />
+    <p class="hint">{ROTATE_HINT}</p>
+  {/if}
+</fieldset>
+
+<style>
+  .rhythm {
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  legend {
+    margin: var(--space-s) 0 0;
+    padding: 0;
+    font-size: var(--body-text);
+    font-weight: bold;
+  }
+
+  .pattern {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .plays {
+    color: var(--arp-part);
+  }
+</style>
