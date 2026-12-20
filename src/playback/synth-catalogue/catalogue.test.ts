@@ -7,6 +7,11 @@ import { VOICING_STYLES, voiceProgression } from '$core/voicing';
 import { ELECTRIC_PIANO, PLUCK, SOFT_PAD, SYNTH_CATALOGUE, SYNTH_SOUNDS } from '.';
 
 const ARP_OCTAVES_MOST = 3;
+/**
+ * The exhaustive checks below walk every key, scale and chord kind. On CI, with coverage,
+ * they take from 2 to over 5 seconds, so Vitest's 5-second default fails them by chance.
+ */
+const EXHAUSTIVE_TIMEOUT_MS = 30_000;
 
 /** The palette of each key, scale and chord kind, diatonic chords then borrowed ones. */
 function palettes() {
@@ -100,6 +105,8 @@ describe('SYNTH_SOUNDS', () => {
         expect(Math.max(...tones), chord.symbol).toBeLessThanOrEqual(sound.range.high);
       }
     },
+
+    EXHAUSTIVE_TIMEOUT_MS,
   );
 
   it.each(SYNTH_SOUNDS.map((s) => [s.id, s] as const))(
@@ -113,5 +120,7 @@ describe('SYNTH_SOUNDS', () => {
         }
       }
     },
+
+    EXHAUSTIVE_TIMEOUT_MS,
   );
 });
