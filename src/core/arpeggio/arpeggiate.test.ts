@@ -6,6 +6,8 @@ import type { MidiRange, ScaleChord } from '$core/theory';
 
 import { chordAt } from './arp-fixtures';
 import { arpeggiate } from './arpeggiate';
+import { inventRiff, riffTone } from './riff';
+import { arpTones } from './tones';
 import { DEFAULT_ARP } from './types';
 import type { ArpNote, ArpSettings } from './types';
 
@@ -22,6 +24,7 @@ function play(
     settings: { ...DEFAULT_ARP, ...settings },
     range,
     random: seededRandom(5),
+    riffRandom: seededRandom(5),
   });
 }
 
@@ -95,6 +98,7 @@ describe('arpeggiate', () => {
       settings: { ...DEFAULT_ARP, mode: 'random' },
       range,
       random: () => 0,
+      riffRandom: seededRandom(5),
     });
 
     expect(notes.every((n) => n.note.pitch === 72)).toBe(true);
@@ -108,7 +112,62 @@ describe('arpeggiate', () => {
         settings: { ...DEFAULT_ARP, mode: 'random' },
         range,
         random: () => 1,
+        riffRandom: seededRandom(5),
       }),
     ).toThrow(RangeError);
+  });
+
+  describe('Invent', () => {
+    const settings: ArpSettings = { ...DEFAULT_ARP, mode: 'invent', rate: '1/16' };
+    const invent = (
+      random: () => number,
+      options: {
+        settings?: Partial<ArpSettings>;
+        meter?: '4/4' | '3/4';
+        chord?: ScaleChord;
+        riffSeed?: number;
+      } = {},
+    ): readonly ArpNote[] =>
+      arpeggiate({
+        chord: options.chord ?? c,
+        meter: options.meter ?? '4/4',
+        settings: { ...settings, ...options.settings },
+        range,
+        random,
+        riffRandom: seededRandom(options.riffSeed ?? 5),
+      });
+    const pitches = (notes: readonly ArpNote[]): number[] => notes.map((n) => n.note.pitch);
+
+    it('plays the same pitches whatever the per-bar generator gives', () => {
+      expect(pitches(invent(seededRandom(1)))).toEqual(pitches(invent(seededRandom(2))));
+    });
+
+    it('starts on the lowest tone', () => {
+      expect(invent(() => 0)[0]?.note.pitch).toBe(72);
+    });
+
+    it('plays a note on every slot in 3/4 at 1/4', () => {
+      expect(invent(() => 0, { settings: { rate: '1/4' }, meter: '3/4' })).toHaveLength(3);
+    });
+
+    it('keeps the riff across chords with different tone counts', () => {
+      const seed = 1;
+      const riff = inventRiff(seededRandom(seed), 16);
+
+      const indices = (chord: ScaleChord): number[] => {
+        const tones = arpTones(chord, settings.octaves, range).map((t) => t.pitch);
+
+        return pitches(invent(() => 0, { chord, riffSeed: seed })).map((p) =>
+          tones.indexOf(midi(p)),
+        );
+      };
+
+      const triad = indices(chordAt('C', 'triad', 1));
+      const seventh = indices(chordAt('C', 'seventh', 1));
+
+      expect(triad).toEqual(Array.from({ length: 16 }, (_, i) => riffTone(riff, 3, i)));
+      expect(seventh).toEqual(Array.from({ length: 16 }, (_, i) => riffTone(riff, 4, i)));
+      expect(triad).not.toEqual(seventh);
+    });
   });
 });

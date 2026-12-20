@@ -6,10 +6,14 @@ import type { MidiRange } from '$core/theory';
 import type { VoicedChord } from '$core/voicing';
 
 import { toneIndex } from './modes';
+import { inventRiff } from './riff';
 import { arpTones } from './tones';
 import type { ArpGate, ArpNote, ArpRate, ArpSettings } from './types';
 
-/** The default seed of the arpeggiator: the arrangement combines it with each bar's index. */
+/**
+ * The default seed of the arpeggiator: the arrangement combines it with each bar's index
+ * for the random notes, and uses it alone for the riff of Invent.
+ */
 export const ARP_SEED = 1;
 
 const ARP_VELOCITY = velocity(0.7);
@@ -30,20 +34,25 @@ export interface ArpeggiateInput {
   readonly meter: Meter;
   readonly settings: ArpSettings;
   readonly range: MidiRange;
+  /** Draws the random notes of Random mode; the arrangement seeds it per bar. */
   readonly random: Random;
+  /** Draws the riff of Invent mode; the arrangement seeds it with the part's seed alone. */
+  readonly riffRandom: Random;
 }
 
 /** One bar of arpeggio notes for a chord. */
 export function arpeggiate(input: ArpeggiateInput): readonly ArpNote[] {
-  const { chord, meter, settings, range, random } = input;
+  const { chord, meter, settings, range, random, riffRandom } = input;
   const tones = arpTones(chord, settings.octaves, range);
   const gap = RATE_STEPS[settings.rate];
   const length = duration(gap * GATE_FRACTION[settings.gate]);
   const slots = Math.floor(stepsPerBar(meter) / gap);
 
+  const sources = { random, riff: inventRiff(riffRandom, slots) };
+
   return Array.from({ length: slots }, (_, slot) => {
     const at = slot * gap;
-    const index = toneIndex(settings.mode, tones.length, slot, random);
+    const index = toneIndex(settings.mode, tones.length, slot, sources);
     const note = tones[index];
 
     if (note === undefined) {

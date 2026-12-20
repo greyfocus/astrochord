@@ -73,17 +73,17 @@
 - Consumes: `bounce` from Task 1 (a riff position is mapped onto n tones by `bounce(position mod period, count)` with negative positions folded, so it reflects).
 - Produces: `type Riff = readonly number[]` (positions on an unbounded line, first 0); `inventRiff(random: Random, notesPerBar: number): Riff`; `riffTone(riff: Riff, count: number, note: number): number`; `interface ToneSources { readonly random: Random; readonly riff: Riff }`; `toneIndex(mode, count, note, sources: ToneSources)`; `ArpeggiateInput` gains `readonly riffRandom: Random`; `arpeggiate` draws the riff once per call from `riffRandom` and the bar's note count. `arrange.ts` passes `riffRandom: seededRandom(arp.seed)`. `'invent'` is last in `ARP_MODES`. `index.ts` exports nothing new: `Riff`, `inventRiff`, `riffTone` and `ToneSources` stay inside the module.
 
-- [ ] **Step 1: Write the failing tests** in `riff.test.ts`:
+- [x] **Step 1: Write the failing tests** in `riff.test.ts`:
   - `inventRiff` starts at 0; every move is within -2..+2; the length is 4, 6 or 8 and divides the note count for 16, 8 and 12 notes over seeds 1..50; for 3 notes the length is still 4, 6 or 8; for one seed, the riff for 4 notes is a prefix of the riff for 8 notes.
   - The same generator seed gives the same riff; among seeds 1..20 at least two riffs differ.
   - `riffTone` reflects: riff `[0, 1, 2, 3]` on 3 tones → `0 1 2 1`; riff `[0, -1]` on 3 tones → `0 1`; any riff on 1 tone → 0.
   - In `arpeggiate.test.ts`: Invent plays the same pitches in two calls with fresh `seededRandom(5)` as `riffRandom` and different `random`; it starts on the lowest tone; it plays a note on every slot in 3/4 at 1/4.
   - In `arrange-invent.test.ts`: with `mode: 'invent'` over a triad then a seventh chord, each bar equals `arpeggiate({ ..., random: seededRandom(seed + bar), riffRandom: seededRandom(seed) })` for its chord (so the riff uses the seed alone: bar 1 would differ with `seed + 1`), and bar 0 and a later bar of the same chord are equal. `expectedBar` in `arrange.test.ts` passes `riffRandom` too.
   - The `modes.test.ts` range check passes `ToneSources` whose riffs come from `inventRiff` for seeds 1..10, so it covers Invent with real riffs.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core` and see them fail.
-- [ ] **Step 3: Implement** `riff.ts` with named constants for the move weights and lengths (Global Constraints), using `weightedPick` and `pick` from `$core/random`; switch `toneIndex` to `ToneSources`; add `invent` to `MODES`; update every `arpeggiate` call. Add the label `Invent` and the hint `Makes up a short riff from the chord's notes that repeats every bar.` to `part-copy.ts`.
-- [ ] **Step 4: Run** `npm run fix && npm run check`; all gates pass.
-- [ ] **Step 5: Commit** `Add the Invent arpeggio mode`.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core` and see them fail.
+- [x] **Step 3: Implement** `riff.ts` with named constants for the move weights and lengths (Global Constraints), using `weightedPick` and `pick` from `$core/random`; switch `toneIndex` to `ToneSources`; add `invent` to `MODES`; update every `arpeggiate` call. Add the label `Invent` and the hint `Makes up a short riff from the chord's notes that repeats every bar.` to `part-copy.ts`.
+- [x] **Step 4: Run** `npm run fix && npm run check`; all gates pass.
+- [x] **Step 5: Commit** `Add the Invent arpeggio mode`.
 
 ### Task 3: The grouped Mode menu, hints and Roll again
 

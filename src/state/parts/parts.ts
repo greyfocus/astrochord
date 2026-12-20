@@ -13,7 +13,7 @@ export interface ChordPartSettings {
   readonly sound: SoundId | null;
 }
 
-/** The arpeggiator: its own settings, whether it plays, its sound and the seed of its random notes. */
+/** The arpeggiator: its own settings, whether it plays, its sound and the seed of its random notes and its riff. */
 export interface ArpPartSettings extends ArpSettings {
   readonly on: boolean;
   readonly sound: SoundId | null;

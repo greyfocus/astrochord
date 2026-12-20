@@ -3,72 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { ARP_SEED, DEFAULT_ARP, arpeggiate } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { seededRandom } from '$core/random';
-import type { PatternId } from '$core/rhythm';
-import { soundId } from '$core/sound';
-import type { SoundInfo } from '$core/sound';
-import { midi, noteName, scaleChords } from '$core/theory';
-import type { Degree, ScaleChord } from '$core/theory';
+import type { Degree } from '$core/theory';
 import { voiceProgression } from '$core/voicing';
 
 import { arrangePair, arrangePreview, arrangeProgression, previewLength } from '.';
 import type { Sequence } from '.';
-
-const triads = scaleChords(noteName('C'), 'major', 'triad');
-
-function degree(n: Degree): ScaleChord {
-  const found = triads.find((t) => t.degree === n);
-
-  if (found === undefined) throw new Error(`No chord on degree ${String(n)}`);
-
-  return found;
-}
-
-const wide: SoundInfo = {
-  id: soundId('test'),
-  name: 'Test',
-  range: { low: midi(36), high: midi(96) },
-  articulations: ['sustain'],
-  hasPedal: false,
-  downloadBytes: 0,
-  credit: null,
-};
-
-const other: SoundInfo = { ...wide, id: soundId('other') };
-
-const narrow: SoundInfo = { ...other, range: { low: midi(66), high: midi(84) } };
-
-function arranged(
-  degrees: readonly Degree[],
-  options: {
-    pattern?: PatternId;
-    meter?: '4/4' | '3/4';
-    arp?: ArpSettings;
-    arpSound?: SoundInfo;
-    seed?: number;
-  } = {},
-): Sequence {
-  const chords = degrees.map(degree);
-  const voicings = voiceProgression(chords, {
-    style: 'close',
-    voiceLeading: true,
-    range: wide.range,
-  });
-
-  return arrangeProgression({
-    chords,
-    voicings,
-    meter: options.meter ?? '4/4',
-    chordPart: { sound: wide, pattern: options.pattern ?? 'block' },
-    arp:
-      options.arp === undefined
-        ? null
-        : {
-            sound: options.arpSound ?? other,
-            settings: options.arp,
-            seed: options.seed ?? ARP_SEED,
-          },
-  });
-}
+import { arranged, degree, narrow, other, wide } from './arrange-fixtures';
 
 function namesAt(sequence: Sequence, at: number, part: 'chords' | 'arp' = 'chords'): string[] {
   return sequence.events.filter((e) => e.step === at && e.part === part).map((e) => e.name);
@@ -222,6 +162,7 @@ describe('the arpeggiator seed', () => {
       settings: random,
       range: other.range,
       random: seededRandom(seed + bar),
+      riffRandom: seededRandom(seed),
     }).map((n) => n.note.pitch);
 
   it('seeds each bar with the default seed plus the bar, as package 4 did', () => {
