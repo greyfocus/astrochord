@@ -17,7 +17,8 @@ export type ArpMode =
   | 'alberti'
   | 'pedal'
   | 'pinky'
-  | 'random';
+  | 'random'
+  | 'invent';
 
 /** The modes in menu order. */
 export const ARP_MODES: readonly ArpMode[] = [
@@ -36,6 +37,7 @@ export const ARP_MODES: readonly ArpMode[] = [
   'pedal',
   'pinky',
   'random',
+  'invent',
 ];
 
 /** The time between arpeggio notes, as a note value. */

@@ -4,11 +4,30 @@ import { seededRandom } from '$core/random';
 
 import { ARP_MODES } from './types';
 import { toneIndex } from './modes';
+import { inventRiff } from './riff';
+
+const NOTES_PER_BAR = 16;
+
+function sources(random: () => number, seed = 1) {
+  return { random, riff: inventRiff(seededRandom(seed), NOTES_PER_BAR) };
+}
 
 function run(mode: (typeof ARP_MODES)[number], tones: number, notes: number): readonly number[] {
-  const random = () => 0;
+  const from = sources(() => 0);
 
-  return Array.from({ length: notes }, (_, note) => toneIndex(mode, tones, note, random));
+  return Array.from({ length: notes }, (_, note) => toneIndex(mode, tones, note, from));
+}
+
+function expectWithin(mode: (typeof ARP_MODES)[number], tones: number, riffSeed: number): void {
+  const from = sources(seededRandom(tones), riffSeed);
+  const label = `${mode} with ${String(tones)} tones, riff seed ${String(riffSeed)}`;
+
+  for (let note = 0; note < 24; note++) {
+    const index = toneIndex(mode, tones, note, from);
+
+    expect(index, label).toBeGreaterThanOrEqual(0);
+    expect(index, label).toBeLessThan(tones);
+  }
 }
 
 describe('toneIndex', () => {
@@ -28,15 +47,8 @@ describe('toneIndex', () => {
   it('stays within the tones in every mode', () => {
     for (const mode of ARP_MODES) {
       for (let tones = 1; tones <= 6; tones++) {
-        const random = seededRandom(tones);
-
-        for (let note = 0; note < 24; note++) {
-          const index = toneIndex(mode, tones, note, random);
-
-          const label = `${mode} with ${String(tones)} tones`;
-
-          expect(index, label).toBeGreaterThanOrEqual(0);
-          expect(index, label).toBeLessThan(tones);
+        for (let riffSeed = 1; riffSeed <= 10; riffSeed++) {
+          expectWithin(mode, tones, riffSeed);
         }
       }
     }
@@ -74,12 +86,26 @@ describe('toneIndex', () => {
 
   it('draws from the generator for random', () => {
     expect(run('random', 3, 4)).toEqual([0, 0, 0, 0]);
-    expect(toneIndex('random', 4, 0, () => 0.99)).toBe(3);
+    expect(
+      toneIndex(
+        'random',
+        4,
+        0,
+        sources(() => 0.99),
+      ),
+    ).toBe(3);
 
-    const random = seededRandom(5);
-    const drawn = Array.from({ length: 30 }, (_, note) => toneIndex('random', 3, note, random));
+    const from = sources(seededRandom(5));
+    const drawn = Array.from({ length: 30 }, (_, note) => toneIndex('random', 3, note, from));
 
     expect(drawn.every((i) => i >= 0 && i < 3)).toBe(true);
     expect(new Set(drawn).size).toBeGreaterThan(1);
+  });
+
+  it('plays the riff for invent, starting on the lowest tone', () => {
+    const played = run('invent', 4, 16);
+
+    expect(played[0]).toBe(0);
+    expect(played.slice(0, 8)).toEqual(played.slice(8));
   });
 });

@@ -46,7 +46,7 @@ export interface ChordPartInput {
 export interface ArpPartInput {
   readonly sound: SoundInfo;
   readonly settings: ArpSettings;
-  /** Combined with each bar's index, so the random notes repeat every loop. */
+  /** Combined with each bar's index for the random notes; alone for the riff of Invent. */
   readonly seed: number;
 }
 
@@ -134,6 +134,7 @@ function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): re
     settings: arp.settings,
     range: arp.sound.range,
     random: seededRandom(arp.seed + bar),
+    riffRandom: seededRandom(arp.seed),
   });
 
   return arpBar(notes, bar, meter, arp.sound);

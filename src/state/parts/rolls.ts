@@ -19,7 +19,7 @@ export function rollChordPart(settings: ChordPartSettings, random: Random): Voic
   return pick(random, others);
 }
 
-/** A new seed for the arpeggiator's random notes: an integer in range, never the current one. */
+/** A new seed for the arpeggiator's random notes and riff: an integer in range, never the current one. */
 export function rollArpSeed(seed: number, random: Random): number {
   const drawn = Math.floor(random() * (SEED_LIMIT - 1));
 

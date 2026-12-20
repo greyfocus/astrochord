@@ -40,6 +40,7 @@ export const ARP_MODE_LABELS: Readonly<Record<ArpMode, string>> = {
   pedal: 'Pedal',
   pinky: 'Pinky',
   random: 'Random',
+  invent: 'Invent',
 };
 
 export const ARP_MODE_HINTS: Readonly<Partial<Record<ArpMode, string>>> = {
@@ -55,6 +56,7 @@ export const ARP_MODE_HINTS: Readonly<Partial<Record<ArpMode, string>>> = {
   pedal: 'The root between each of the other notes.',
   pinky: 'The top note between each of the other notes, rising.',
   random: "The chord's notes in a shuffled order that repeats every loop.",
+  invent: "Makes up a short riff from the chord's notes that repeats every bar.",
 };
 
 export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {

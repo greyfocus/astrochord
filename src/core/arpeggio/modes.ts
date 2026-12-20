@@ -12,6 +12,8 @@ import {
   threes,
   upDownEnds,
 } from './orders';
+import { riffTone } from './riff';
+import type { Riff } from './riff';
 
 /** The tones the Alberti pattern uses, counted from the lowest. */
 const ALBERTI_TONES = 3;
@@ -20,7 +22,13 @@ const ALBERTI_PERIOD = 4;
 /** How many tones the skip pattern jumps over. */
 const SKIP_JUMP = 2;
 
-type ModeFn = (count: number, note: number, random: Random) => number;
+/** What a mode may draw from: the per-bar generator and the part's riff. */
+export interface ToneSources {
+  readonly random: Random;
+  readonly riff: Riff;
+}
+
+type ModeFn = (count: number, note: number, sources: ToneSources) => number;
 
 function alberti(count: number, note: number): number {
   const place = note % ALBERTI_PERIOD;
@@ -49,7 +57,8 @@ const MODES: Record<ArpMode, ModeFn> = {
   'up-down-ends': upDownEnds,
   converge,
   diverge,
-  random: (count, _note, random) => Math.floor(random() * count),
+  random: (count, _note, { random }) => Math.floor(random() * count),
+  invent: (count, note, { riff }) => riffTone(riff, count, note),
   alberti,
   pedal,
   skip,
@@ -63,6 +72,11 @@ const MODES: Record<ArpMode, ModeFn> = {
  * The index of the tone a mode plays for a note. `note` is the note's place among the
  * bar's notes, counted from 0, which is not its step once steps may be silent.
  */
-export function toneIndex(mode: ArpMode, count: number, note: number, random: Random): number {
-  return MODES[mode](count, note, random);
+export function toneIndex(
+  mode: ArpMode,
+  count: number,
+  note: number,
+  sources: ToneSources,
+): number {
+  return MODES[mode](count, note, sources);
 }
