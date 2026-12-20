@@ -64,7 +64,7 @@ test('both sections start closed, and their summaries are as tall as a touch tar
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
 
   await expect
-    .element(screen.getByText('Chord part: Close, Block, Test sound, voice leading'))
+    .element(screen.getByText('Chord part: Close · Block · Test sound · voice leading'))
     .toBeVisible();
   await expect.element(screen.getByText('Arpeggiator: off')).toBeVisible();
   expect(screen.container.querySelectorAll('details[open]')).toHaveLength(0);
@@ -88,7 +88,7 @@ test('turning the arpeggiator on while playing sounds it from the next step, in 
   s.tickThrough(0, START_DELAY + 0.2);
   await openArp(screen);
   await screen.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
-  await expect.element(screen.getByText(/^Arpeggiator: Up, 1\/8/)).toBeVisible();
+  await expect.element(screen.getByText(/^Arpeggiator: Up · 1\/8/)).toBeVisible();
   await vi.waitFor(() => {
     s.tickThrough(START_DELAY + 0.2, START_DELAY + BAR);
     expect(s.engine.played.some((n) => n.sound === TEST_SOUND_2.id)).toBe(true);
@@ -136,10 +136,10 @@ test('reloading with the same store keeps the parts', async () => {
   const second = await renderApp({ connectAudio: setup().connectAudio, store });
 
   await expect
-    .element(second.getByText('Chord part: Open, Pulse, Test sound, voice leading'))
+    .element(second.getByText('Chord part: Open · Pulse · Test sound · voice leading'))
     .toBeVisible();
   await expect
-    .element(second.getByText('Arpeggiator: Pedal, 1/8, 3 octaves, Normal, Second test sound'))
+    .element(second.getByText('Arpeggiator: Pedal · 1/8 · 3 octaves · Normal · Second test sound'))
     .toBeVisible();
 });
 

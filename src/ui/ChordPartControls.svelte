@@ -32,7 +32,7 @@
 
   const patternNames = PATTERN_IDS.map((id) => patternName(id));
   const summary = $derived(
-    `Chord part: ${VOICING_LABELS[settings.voicing]}, ${patternName(settings.pattern)}, ${sound.name}${settings.voiceLeading ? ', voice leading' : ''}`,
+    `Chord part: ${VOICING_LABELS[settings.voicing]} · ${patternName(settings.pattern)} · ${sound.name}${settings.voiceLeading ? ' · voice leading' : ''}`,
   );
 
   function chooseVoicing(index: number): void {

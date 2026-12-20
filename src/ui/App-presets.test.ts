@@ -127,44 +127,32 @@ const arpGrid = (screen: Screen) =>
     .find((figure) => figure.querySelector('figcaption')?.textContent.startsWith('Arpeggiator'))
     ?.textContent.trim();
 
-test('Roll again changes the random notes and the saved seed', async () => {
-  const { screen, store } = await app({
-    ...BASE,
-    parts: { arp: { on: true, mode: 'random', seed: SAVED_SEED } },
-  });
-  const seed = () =>
-    (JSON.parse(store.getItem(STORAGE_KEY) ?? '{}') as { parts?: { arp?: { seed?: number } } })
-      .parts?.arp?.seed;
+test.each(['random', 'invent'] as const)(
+  'Roll again changes the %s notes and the saved seed',
+  async (mode) => {
+    const { screen, store } = await app({
+      ...BASE,
+      parts: { arp: { on: true, mode, seed: SAVED_SEED } },
+    });
+    const seed = () =>
+      (JSON.parse(store.getItem(STORAGE_KEY) ?? '{}') as { parts?: { arp?: { seed?: number } } })
+        .parts?.arp?.seed;
 
-  await screen.getByText(/^Arpeggiator:/).click();
+    await screen.getByText(/^Arpeggiator:/).click();
 
-  const notes = arpGrid(screen);
+    const notes = arpGrid(screen);
 
-  expect(notes).toBeTruthy();
-  await screen.getByRole('button', { name: 'Roll again' }).click();
-  expect(typeof seed()).toBe('number');
-  expect(seed()).not.toBe(SAVED_SEED);
-  expect(arpGrid(screen)).not.toBe(notes);
-});
+    expect(notes).toBeTruthy();
+    await screen.getByRole('button', { name: 'Roll again' }).click();
+    expect(typeof seed()).toBe('number');
+    expect(seed()).not.toBe(SAVED_SEED);
+    expect(arpGrid(screen)).not.toBe(notes);
+  },
+);
 
-test('Roll again shows in Random and Invent only', async () => {
+test('Roll again is hidden in Up mode', async () => {
   const { screen } = await app({ ...BASE, parts: { arp: { on: true, mode: 'up' } } });
 
   await screen.getByText(/^Arpeggiator:/).click();
   await expect.element(screen.getByRole('button', { name: 'Roll again' })).not.toBeInTheDocument();
-});
-
-test('Roll again shows in Invent and changes the arpeggio grid', async () => {
-  const { screen } = await app({
-    ...BASE,
-    parts: { arp: { on: true, mode: 'invent', seed: SAVED_SEED } },
-  });
-
-  await screen.getByText(/^Arpeggiator:/).click();
-
-  const notes = arpGrid(screen);
-
-  expect(notes).toBeTruthy();
-  await screen.getByRole('button', { name: 'Roll again' }).click();
-  expect(arpGrid(screen)).not.toBe(notes);
 });
