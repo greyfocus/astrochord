@@ -89,7 +89,7 @@
 <style>
   .group {
     margin: var(--space-s) 0 0;
-    font-size: 1rem;
+    font-size: var(--body-text);
     font-weight: bold;
   }
 

@@ -115,3 +115,10 @@ export const ROLL_ARP_HINTS: Readonly<Record<SeededArpMode, string>> = {
   random: 'Shuffles the random notes again; they then repeat every loop.',
   invent: 'Invents a new riff; it then repeats every bar.',
 };
+
+export const SEED_LABEL = 'Seed';
+
+export const SEED_HINT =
+  'The same seed always plays the same notes. Note it down to get them back.';
+
+export const SEED_ERROR = 'Type a whole number from 0 to 4,294,967,295.';

@@ -77,7 +77,7 @@
     display: block;
     width: 100%;
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: var(--control-border);
   }
 
   /* An edge in the roll's own colour parts notes that follow on at one pitch. */

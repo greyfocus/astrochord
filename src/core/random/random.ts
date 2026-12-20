@@ -10,6 +10,11 @@ const MULBERRY_SECOND_MASK = 61;
 /** The number of seeds: the integers from 0 to 2³² − 1. */
 export const SEED_LIMIT = 4294967296;
 
+/** Whether the value is a seed: an integer from 0 to 2³² − 1. */
+export function isSeed(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < SEED_LIMIT;
+}
+
 /** Mulberry32: the same seed always gives the same numbers. */
 export function seededRandom(seed: number): Random {
   if (!Number.isInteger(seed)) {

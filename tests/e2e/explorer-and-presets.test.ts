@@ -204,6 +204,44 @@ test('keeps the invented riff across a reload', async ({ page }) => {
   await expectRollKept(page, 'Invent');
 });
 
+test('types a seed and keeps it across a reload', async ({ page }) => {
+  await page.goto('/');
+  await tap(page, 'C · I');
+  await expectSoundOnOnce(page);
+
+  const arp = await open(page, 'Arpeggiator');
+
+  await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
+  await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: 'Invent' });
+
+  const seed = arp.getByRole('textbox', { name: 'Seed' });
+  const error = arp.getByText('Type a whole number from 0 to 4,294,967,295.');
+  const first = await gridSquares(page, ARP_CAPTION);
+
+  await expect(seed).toHaveValue('1');
+  await seed.fill('12345');
+  await expect.poll(() => gridSquares(page, ARP_CAPTION)).not.toEqual(first);
+
+  const typed = await gridSquares(page, ARP_CAPTION);
+
+  await seed.fill('x');
+  await expect(error).toBeVisible();
+  expect(await gridSquares(page, ARP_CAPTION)).toEqual(typed);
+  await tap(page, 'Roll again');
+  await expect(error).toBeHidden();
+  await expect(seed).toHaveValue(/^\d+$/);
+  await expect(seed).not.toHaveValue('x');
+  await expect(seed).not.toHaveValue('12345');
+  await seed.fill('12345');
+  await expect.poll(() => gridSquares(page, ARP_CAPTION)).toEqual(typed);
+  await page.reload();
+
+  const reopened = await open(page, 'Arpeggiator');
+
+  await expect(reopened.getByRole('textbox', { name: 'Seed' })).toHaveValue('12345');
+  expect(await gridSquares(page, ARP_CAPTION)).toEqual(typed);
+});
+
 test('starts with every new section closed', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');

@@ -11,6 +11,9 @@
     --tonic: #5ec98f;
     --subdominant: #e8c25a;
     --dominant: #f07a7a;
+    --error: #f07a7a;
+    --control-border: 1px solid var(--border);
+    --body-text: 1rem;
     --touch-target: 44px;
     --radius: 0.5rem;
     --small-text: 0.9rem;
@@ -80,12 +83,12 @@
     min-width: var(--touch-target);
     min-height: var(--touch-target);
     padding: var(--space-s) var(--space-m);
-    border: 1px solid var(--border);
+    border: var(--control-border);
     border-radius: var(--radius);
     background: var(--surface);
     color: inherit;
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--body-text);
   }
 
   :global(button.choice[aria-pressed='true']) {

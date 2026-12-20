@@ -94,7 +94,7 @@
     min-width: var(--touch-target);
     min-height: var(--touch-target);
     padding: var(--space-s) 0.9rem;
-    border: 1px solid var(--border);
+    border: var(--control-border);
     border-radius: var(--radius);
     background: var(--surface);
     color: inherit;

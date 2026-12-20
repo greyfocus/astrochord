@@ -42,12 +42,12 @@
 - `part-copy.ts` exports `SEED_LABEL`, `SEED_HINT`, `SEED_ERROR`.
 - No undo step: `transitions.setArp` keeps `session.undo` as it is.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `isSeed`: true for 0, 7, 4294967295; false for -1, 1.5, 4294967296, '7', NaN, null.
   - `SeedField` (rendered in a small stateful wrapper or rerendered with the reported seed, so a valid seed sticks): found by the name `Seed`, has `inputmode="numeric"`, shows the hint and the seed; typing `42` key by key calls `onchange` last with 42, shows no error, `aria-invalid` absent; `007` calls `onchange(7)` and, with seed 7, still shows `007`; each of `4294967296`, `99999999999999999999`, `-1`, `1.5`, `1e3`, ` 7`, and clearing the box shows the error, sets `aria-invalid="true"`, links the error by `aria-describedby`, and does not call `onchange`; rerendering with a new seed after invalid text shows the new seed, no error and no `aria-invalid`.
   - `ArpControls`: the Seed box shows for Random and Invent only; typing a seed calls `onchange({ seed })`.
   - e2e `types a seed and keeps it across a reload`: choose Invent; the box shows `1` and the grid is captured; type `12345` (checked while writing the test to give a different Invent grid on the C · I loop) and the grid differs; type `x` and the error shows with the grid unchanged; type `12345` again; reload; the box shows `12345` and the grid equals the one after typing. Then Roll again after typing `x`: the error goes and new digits show.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core/random` and `npx vitest run --project component src/ui/SeedField.test.ts src/ui/ArpControls.test.ts`; the new tests fail.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check` (which also reruns `src/state/saved`) and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Show and edit the arpeggiator seed`.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core/random` and `npx vitest run --project component src/ui/SeedField.test.ts src/ui/ArpControls.test.ts`; the new tests fail.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check` (which also reruns `src/state/saved`) and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Show and edit the arpeggiator seed`.

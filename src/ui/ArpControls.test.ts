@@ -129,7 +129,7 @@ test('shows the common hints', async () => {
   }
 });
 
-test('every mode shows its hint, and Random and Invent add the roll hint', async () => {
+test('every mode shows its hint, and Random and Invent add the roll and seed hints', async () => {
   const screen = await render(ArpControls, props({ on: true }));
 
   await open(screen);
@@ -140,7 +140,7 @@ test('every mode shows its hint, and Random and Invent add the roll hint', async
 
     const rolls = isSeeded(mode);
 
-    expect(screen.container.querySelectorAll('.hint')).toHaveLength(rolls ? 6 : 5);
+    expect(screen.container.querySelectorAll('.hint')).toHaveLength(rolls ? 7 : 5);
   }
 });
 
@@ -207,6 +207,23 @@ test('Roll again shows in Random and Invent only', async () => {
   await expect.element(screen.getByText(ROLL_ARP_HINTS.invent)).toBeVisible();
   await again().click();
   expect(onroll).toHaveBeenCalledTimes(2);
+});
+
+test('the Seed box shows in Random and Invent only, and reports a typed seed', async () => {
+  const onchange = vi.fn();
+  const screen = await render(ArpControls, props({ on: true }, onchange));
+  const box = () => screen.getByRole('textbox', { name: 'Seed' });
+
+  await open(screen);
+  await expect.element(box()).not.toBeInTheDocument();
+
+  for (const mode of ['random', 'invent'] as const) {
+    await screen.rerender(props({ on: true, mode, seed: 9 }, onchange));
+    await expect.element(box()).toHaveValue('9');
+  }
+
+  await box().fill('123');
+  expect(onchange).toHaveBeenLastCalledWith({ seed: 123 });
 });
 
 test('the mode groups hold the modes in menu order', () => {

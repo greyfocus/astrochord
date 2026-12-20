@@ -178,6 +178,8 @@ test('fits a narrow phone with every part section open', async ({ page }) => {
 
   await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
   await toggle(arp, 'Octaves', '3').click();
+  await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: 'Invent' });
+  await expect(arp.getByRole('textbox', { name: 'Seed' })).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
   await expectSoundOnOnce(page);
