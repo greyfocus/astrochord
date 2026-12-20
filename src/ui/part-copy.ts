@@ -125,8 +125,21 @@ export const SEED_ERROR = 'Type a whole number from 0 to 4,294,967,295.';
 
 export const HITS_LABEL = 'Hits';
 export const ROTATE_LABEL = 'Rotate';
-export const HITS_HINT = "Hits: how many of the bar's steps play, spread as evenly as possible.";
-export const ROTATE_HINT = 'Rotate: moves the pattern later by this many steps.';
+export const RHYTHM_HEADING = 'Rhythm (Euclidean)';
+export const HITS_HINT =
+  "Plays only some of the bar's steps, spread as evenly as possible. This is called a Euclidean rhythm, and it finds many traditional rhythms from Cuba, Brazil and West Africa.";
+export const ROTATE_HINT = 'Starts the pattern this many steps later.';
+export const PATTERN_PLAYS = '●';
+export const PATTERN_SILENT = '·';
+
+/** The steps that play, counted from 1, as a sentence: `Plays steps 1, 4 and 7 of 8`. */
+export function patternLabel(played: readonly number[], steps: number): string {
+  const numbers = played.map((at) => String(at + 1));
+  const last = numbers.at(-1) ?? '';
+  const list = numbers.length > 1 ? `${numbers.slice(0, -1).join(', ')} and ${last}` : last;
+
+  return `Plays step${numbers.length > 1 ? 's' : ''} ${list} of ${String(steps)}`;
+}
 
 /** How a number of hits out of the bar's steps reads, as in `3 of 8`. */
 export function hitsLabel(k: number, n: number): string {

@@ -2,6 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import { stepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
+import { patternLabel } from './part-copy.js';
 import RhythmFields from './RhythmFields.svelte';
 
 function props(
@@ -60,18 +61,46 @@ test('values too large for the steps are shown as they play', async () => {
   await expect.element(screen.getByRole('combobox', { name: 'Rotate' })).toHaveValue('3');
 });
 
-test('the hints show, with the named rhythm hint when there is one', async () => {
-  const hitsHint = "Hits: how many of the bar's steps play, spread as evenly as possible.";
+const EXPLANATION =
+  "Plays only some of the bar's steps, spread as evenly as possible. This is called a Euclidean rhythm, and it finds many traditional rhythms from Cuba, Brazil and West Africa.";
+
+function pattern(screen: Awaited<ReturnType<typeof render>>) {
+  return screen.getByRole('img');
+}
+
+test('the heading and explanation show, and with All there is no pattern', async () => {
   const screen = await render(RhythmFields, props({ hits: 'all' }));
 
-  await expect.element(screen.getByText(hitsHint, { exact: true })).toBeVisible();
+  await expect.element(screen.getByRole('group', { name: 'Rhythm (Euclidean)' })).toBeVisible();
+  await expect.element(screen.getByText(EXPLANATION, { exact: true })).toBeVisible();
+  await expect.element(pattern(screen)).not.toBeInTheDocument();
   await expect
-    .element(screen.getByText('Rotate: moves the pattern later by this many steps.'))
+    .element(screen.getByText('Starts the pattern this many steps later.'))
     .not.toBeInTheDocument();
-  await screen.rerender(props({ hits: 4 }, 8, 4));
-  await expect
-    .element(screen.getByText('Rotate: moves the pattern later by this many steps.'))
-    .toBeVisible();
+});
+
+test('the pattern shows the steps that play and follows Rotate', async () => {
+  const screen = await render(RhythmFields, props({ hits: 3 }, 8, 3));
+  const cells = () =>
+    Array.from(pattern(screen).element().children, (cell) => cell.textContent).join('');
+
+  await expect.element(pattern(screen)).toHaveAccessibleName('Plays steps 1, 4 and 7 of 8');
+  expect(cells()).toBe('●··●··●·');
+  await screen.rerender(props({ hits: 3, rotate: 1 }, 8, 3));
+  await expect.element(pattern(screen)).toHaveAccessibleName('Plays steps 2, 5 and 8 of 8');
+  expect(cells()).toBe('·●··●··●');
+});
+
+test('the pattern label reads for one, two and more hits', () => {
+  expect(patternLabel([0], 8)).toBe('Plays step 1 of 8');
+  expect(patternLabel([0, 3], 8)).toBe('Plays steps 1 and 4 of 8');
+  expect(patternLabel([0, 3, 6], 8)).toBe('Plays steps 1, 4 and 7 of 8');
+});
+
+test('the Rotate hint and the named rhythm hint show when fewer than all play', async () => {
+  const screen = await render(RhythmFields, props({ hits: 4 }, 8, 4));
+
+  await expect.element(screen.getByText('Starts the pattern this many steps later.')).toBeVisible();
   expect(screen.container.querySelectorAll('.hint')).toHaveLength(2);
   await screen.rerender(props({ hits: 3 }, 8, 3));
   await expect.element(screen.getByText(/^The tresillo/)).toBeVisible();

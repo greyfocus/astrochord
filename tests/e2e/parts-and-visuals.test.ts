@@ -19,6 +19,7 @@ const SIXTEENTHS_PER_BAR = 16;
 const TWELVE_STEPS = 12;
 const FIFTH_SQUARE = 4;
 const THREE_HITS = 3;
+const SIXTEEN_STEP_HITS = '5 of 16';
 
 watchPage();
 
@@ -181,6 +182,9 @@ test('fits a narrow phone with every part section open', async ({ page }) => {
   await toggle(arp, 'Octaves', '3').click();
   await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: 'Invent' });
   await expect(arp.getByRole('textbox', { name: 'Seed' })).toBeVisible();
+  await toggle(arp, 'Rate', '1/16').click();
+  await field(arp, 'Hits').selectOption({ label: SIXTEEN_STEP_HITS });
+  await expect(arp.getByRole('img', { name: /^Plays steps/ })).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
   await expectSoundOnOnce(page);
@@ -205,6 +209,7 @@ test('plays a Euclidean rhythm and keeps it across a reload', async ({ page }) =
   await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
   await field(arp, 'Hits').selectOption({ label: '3 of 8' });
   await expect(notes).toHaveCount(THREE_HITS);
+  await expect(arp.getByRole('img', { name: 'Plays steps 1, 4 and 7 of 8' })).toBeVisible();
   await page.reload();
 
   const arpAgain = await open(page, 'Arpeggiator');
