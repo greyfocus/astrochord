@@ -1,7 +1,7 @@
 # UI redesign: the stage and tap to reveal
 
 - **Date:** 2026-12-21
-- **Status:** Draft
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). Answers
   issue #21, and gives issues #22, #23 and #24 and the bass line their
   place in the new layout.
