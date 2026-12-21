@@ -50,7 +50,7 @@
 - **The hints shown once per visit** (`Tap a chord to explore it.`, `Tap a lane to change how it plays.`) live in `Reveal`, so a reload shows them again; nothing new is saved for them.
 - **Saved state** (11) adds `keyboardOpen: boolean` to `SavedState`, default `false`. The record stays `version: 1`: an older save without the field opens with the keyboard row closed and everything else kept.
 - **Size limits.** `App.svelte` stays the wiring only: about 120 lint-counted lines after Task 2. `conductor.svelte.ts` is near its limit, so sound choosing is a new class rather than conductor methods.
-- **Not in this package:** the chord part's on/off switch and levels (R2), Shape (R4), Length and new rates (R5), My loops and Export (R6), dragging to reorder, a wizard.
+- **Not in this package:** the chord part's on/off switch and levels (R2), Shape (R4), Length and new rates (R5), My loops and Export (R6), dragging to reorder, a wizard, more than 8 chords (the owner chose to raise the limit to 16 after R1, with its own short spec for a stage that scrolls sideways).
 
 ## Questions for the owner
 
