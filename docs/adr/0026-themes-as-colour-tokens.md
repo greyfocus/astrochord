@@ -1,7 +1,7 @@
 # 0026. Themes as colour tokens
 
 - **Date:** 2026-12-21
-- **Status:** Proposed
+- **Status:** Accepted
 
 ## Context
 

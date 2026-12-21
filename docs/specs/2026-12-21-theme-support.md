@@ -1,7 +1,7 @@
 # Theme support
 
 - **Date:** 2026-12-21
-- **Status:** Draft
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). Adds to
   the UI redesign spec (`2026-12-21-ui-redesign.md`), which keeps "a
   light theme" as a non-goal: this spec builds the system that later
