@@ -1,7 +1,7 @@
 # 0025. Sounds describe their character
 
 - **Date:** 2026-12-21
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0022 (adds a field to `SoundInfo`)
 
 ## Context
