@@ -137,6 +137,7 @@ test('a control behind the sheet scrolls into view when focused', async () => {
 
   const control = screen
     .getByRole('button', { name: ROLL_PROGRESSION_LABEL })
+    .last()
     .element() as HTMLElement;
   const covered = () =>
     control.getBoundingClientRect().bottom - sheet(screen).element().getBoundingClientRect().top;

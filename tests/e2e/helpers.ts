@@ -125,20 +125,6 @@ export async function expectTouchTargets(page: Page): Promise<void> {
 /** How long a test waits for the loop to start sounding. */
 export const PLAYING_WAIT = 2000;
 
-/** The disclosure whose summary has this text. */
-export function disclosure(page: Page, summary: string | RegExp): Locator {
-  return page.locator('details').filter({ has: page.locator('summary', { hasText: summary }) });
-}
-
-/** Opens a disclosure by its summary and returns it. */
-export async function open(page: Page, summary: string | RegExp): Promise<Locator> {
-  const details = disclosure(page, summary);
-
-  await details.locator('summary').first().click();
-
-  return details;
-}
-
 /** The squares of the grid whose caption has this text. */
 export function grid(page: Page, caption: string): Locator {
   return page.locator('figure').filter({ hasText: caption }).locator('.cell');
@@ -262,4 +248,18 @@ export async function clearProgression(page: Page): Promise<void> {
   await openExplain(page);
   await tap(page, 'Clear');
   await closeDetail(page);
+}
+
+/** Shows the borrowed chords: compact keeps them behind a row, wide under their heading. */
+export async function showBorrowed(page: Page): Promise<void> {
+  if (await isWide(page)) return;
+
+  const row = button(page, 'Borrowed');
+
+  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
+}
+
+/** Rolls a progression with the dice under the chord buttons. */
+export async function rollDice(page: Page): Promise<void> {
+  await page.locator('#chord-buttons').getByRole('button', { name: 'Roll dice' }).click();
 }

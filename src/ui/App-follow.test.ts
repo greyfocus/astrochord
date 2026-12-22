@@ -44,7 +44,7 @@ test('moving a chord past the sounding one keeps it sounding, highlight on chip 
 });
 
 test('a scale change that turns a borrowed chord into its own keeps playing', async () => {
-  const { s, screen } = await mount(['Fm · iv']);
+  const { s, screen } = await mount(['Borrowed', 'Fm · iv']);
 
   s.tickThrough(0, 0.2);
   await openKey(screen);

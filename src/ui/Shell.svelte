@@ -166,6 +166,7 @@
   .short {
     --half-top: var(--stage-bottom, 0px);
     --lane-height: 2.5rem;
+    --stage-gap: var(--space-xs);
   }
 
   .short [data-pane='middle'] {
@@ -218,10 +219,11 @@
     gap: 1rem;
   }
 
-  /* A short wide window: lower lanes, so that both show without scrolling the stage. */
+  /* A short wide window: lower lanes and closer rows, so that both show without scrolling the stage. */
   @media (max-height: 40rem) {
     main[data-layout='wide'] {
       --lane-height: 3rem;
+      --stage-gap: var(--space-xs);
     }
   }
 

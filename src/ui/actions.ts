@@ -8,10 +8,10 @@ import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
 import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
-import { followMeter, followMove, followRemoval } from '$state/progression';
+import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
 
 import type { Conductor } from './conductor.svelte.js';
-import { PLUS_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
+import { TRY_PRESET_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
 import type { Detail, Reveal } from './reveal.svelte.js';
 import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
@@ -67,8 +67,10 @@ export class Actions {
     });
   };
 
+  /** Adds the tapped chord; a full progression only plays it. */
   tap = (chord: Chord): void => {
-    this.conductor.tap(chord);
+    if (isFull(this.studio.progression)) this.conductor.hearChord(chord);
+    else this.conductor.tap(chord);
   };
 
   toggle = (): void => {
@@ -82,7 +84,10 @@ export class Actions {
     this.followSelection();
   };
 
-  /** Removes a chord; focus moves to the tile that takes its place, else the last, else `+`. */
+  /**
+   * Removes a chord; focus moves to the tile that takes its place, else the last, else what the
+   * empty row offers first.
+   */
   remove = (index: number): void => {
     this.whenChanged(this.studio.remove(index), () => {
       this.conductor.arrangementChanged(followRemoval(index, this.studio.settings.meter));
@@ -92,7 +97,7 @@ export class Actions {
     const next = Math.min(index, this.studio.progression.length - 1);
 
     void tick().then(() => {
-      this.reveal.focusKey(next < 0 ? PLUS_KEY : tileKey(next));
+      this.reveal.focusKey(next < 0 ? TRY_PRESET_KEY : tileKey(next));
     });
   };
 
@@ -186,6 +191,20 @@ export class Actions {
 
   loadPreset = (preset: Preset): void => {
     this.whenChanged(this.studio.loadPreset(preset), () => {
+      const { undoPoint: point, settings, parts } = this.studio;
+
+      this.reveal.loaded = point === null ? null : { preset, point, settings, parts };
+      this.conductor.arrangementChanged();
+    });
+    this.followSelection();
+  };
+
+  /** Clears the progression and resets the parts, with their sounds, keeping one Undo. */
+  startAgain = (): void => {
+    // A sound still loading must not land on a part that was reset.
+    this.chooser.forget('chords');
+    this.chooser.forget('arp');
+    this.whenChanged(this.studio.startAgain(), () => {
       this.conductor.arrangementChanged();
     });
     this.followSelection();

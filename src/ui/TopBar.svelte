@@ -1,11 +1,15 @@
-<!-- The name, then the key button (compact) or the key and tempo controls and Play (wide). -->
+<!--
+  The name, then the key button (compact) or the key and tempo controls, Undo and Play (wide),
+  and the menu.
+-->
 <script lang="ts">
   import type { Actions } from './actions.js';
   import type { Conductor } from './conductor.svelte.js';
   import KeyTempo from './KeyTempo.svelte';
   import PlayBar from './PlayBar.svelte';
+  import { UNDO_LABEL, UNDO_TEXT } from './preset-copy.js';
   import type { Reveal } from './reveal.svelte.js';
-  import { keyButtonLabel } from './stage-copy.js';
+  import { keyButtonLabel, MENU_LABEL } from './stage-copy.js';
   import type { Studio } from './studio.svelte.js';
 
   interface Props {
@@ -18,6 +22,12 @@
   }
 
   const { studio, conductor, actions, reveal, wide, status }: Props = $props();
+
+  /** Undo disables its own button: the progression it brought back takes focus. */
+  function undo(): void {
+    actions.undo();
+    reveal.focusProgression();
+  }
 </script>
 
 <header class:wide>
@@ -32,6 +42,17 @@
       ontempo={actions.changeTempo}
     />
     <div class="transport">
+      {@render menu()}
+      <button
+        type="button"
+        class="choice"
+        data-focus-key="undo"
+        aria-label={UNDO_LABEL}
+        disabled={!studio.canUndo}
+        onclick={undo}
+      >
+        {UNDO_TEXT}
+      </button>
       <PlayBar
         playing={conductor.playing}
         disabled={studio.progression.length === 0}
@@ -43,7 +64,7 @@
   {:else}
     <button
       type="button"
-      class="choice"
+      class="choice key"
       data-focus-key="key"
       aria-expanded={reveal.isOpen({ kind: 'key' })}
       onclick={(event) => {
@@ -52,21 +73,58 @@
     >
       {keyButtonLabel(studio.settings, studio.key)}
     </button>
+    {@render menu()}
   {/if}
 </header>
+
+{#snippet menu()}
+  <button
+    type="button"
+    class="choice"
+    data-focus-key="menu"
+    aria-label={MENU_LABEL}
+    aria-expanded={reveal.isOpen({ kind: 'menu' })}
+    onclick={(event) => {
+      actions.toggleDetail({ kind: 'menu' }, event.currentTarget);
+    }}
+  >
+    ☰
+  </button>
+{/snippet}
 
 <style>
   header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-s) 1rem;
+    gap: var(--space-s);
   }
 
   h1 {
-    margin: 0;
-    font-size: 1.5rem;
+    margin: 0 auto 0 0;
+    font-size: 1.25rem;
+  }
+
+  /* One line with the name and the menu: a narrow screen wraps its text instead. */
+  .key {
+    min-width: 0;
+    padding-block: 0;
+    font-size: var(--small-text);
+    line-height: 1.2;
+  }
+
+  /* The narrowest phones: less room round the name, so the key takes two lines at most. */
+  @media (max-width: 22.5rem) {
+    header {
+      gap: var(--space-xs);
+    }
+
+    h1 {
+      font-size: var(--body-text);
+    }
+
+    .key {
+      padding-inline: var(--space-xs);
+    }
   }
 
   button[aria-expanded='true'] {
@@ -79,15 +137,25 @@
    * second line of fixed height, out of the flow, so their text never moves the panes below.
    */
   .wide {
+    flex-wrap: wrap;
     --second-line: calc(var(--small-text) * 2.5);
     position: relative;
     padding-bottom: var(--second-line);
     justify-content: flex-start;
     align-items: flex-start;
-    column-gap: var(--space-m);
+    column-gap: var(--space-s);
   }
 
+  .wide h1 {
+    margin: 0;
+  }
+
+  /* Its buttons stand level with the controls, under their labels. */
   .transport {
+    align-self: flex-end;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-s);
     margin-left: auto;
   }
 

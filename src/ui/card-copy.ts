@@ -5,6 +5,8 @@ import type { ChordTab } from './reveal.svelte.js';
 export const DETAIL_TITLES = {
   key: 'Key and tempo',
   progression: EXPLAIN_SUMMARY,
+  presets: 'Presets',
+  menu: 'Menu',
 } as const;
 
 export const PROGRESSION_EMPTY = 'Add chords to see why they work together.';

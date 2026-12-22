@@ -5,8 +5,6 @@ import type { PitchClass, ScaleName } from '$core/theory';
 
 import { SCALE_LABELS } from './scale-copy.js';
 
-export const PRESETS_SUMMARY = 'Presets: start from a progression in a style';
-
 export const PRESETS_HINT =
   'Loading a preset replaces your progression and sets its scale. The home note stays.';
 
@@ -19,23 +17,30 @@ export const STYLE_LABELS: Readonly<Record<PresetStyle, string>> = {
   edm: 'EDM',
 };
 
+/** The button that opens the presets. */
+export const PRESETS_LABEL = 'Presets';
+
 /** The button that draws a new progression. */
-export const ROLL_PROGRESSION_LABEL = 'Roll a progression';
+export const ROLL_PROGRESSION_LABEL = 'Roll dice';
+
+export const UNDO_TEXT = 'Undo';
 
 /** The name of the button that brings back the previous progression. */
 export const UNDO_LABEL = 'Undo: bring back your previous progression';
 
 export const ROLL_PROGRESSION_HINT =
-  'Four chords that lead into each other and back home, at random.';
+  'Roll dice: four chords that lead into each other and back home, at random.';
 
-/** A preset's button text: name and numerals in the home note, then its scale when not the current one. */
-export function presetLabel(preset: Preset, tonic: PitchClass, current: ScaleName): string {
+/** A preset's chords in its own scale on this home note, then that scale when not the current one. */
+export function presetChords(preset: Preset, tonic: PitchClass, current: ScaleName): string {
   const key = { tonic: tonicOf(tonic, preset.scale), scale: preset.scale };
-  const numerals = preset.chords.map((ref) => displayName(resolveChord(key, ref).roman)).join('–');
-  const label = `${preset.name}: ${numerals}`;
+  const chords = preset.chords.map((ref) => displayName(resolveChord(key, ref).symbol)).join(' · ');
 
-  return preset.scale === current ? label : `${label} · ${SCALE_LABELS[preset.scale]}`;
+  return preset.scale === current ? chords : `${chords} · ${SCALE_LABELS[preset.scale]}`;
 }
+
+/** Said on the stage after a preset loads, before its Undo. */
+export const loadedPreset = (name: string): string => `Loaded "${name}".`;
 
 /** The line that heads the explanation when the progression is a preset. */
 export function presetLine(preset: Preset): string {

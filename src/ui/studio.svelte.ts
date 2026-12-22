@@ -79,7 +79,7 @@ export class Studio {
   readonly canUndo = $derived(this.undoPoint !== null);
   /** The explored chord in close position, as the tap preview voices a first chord. */
   readonly builtVoicing: readonly VoicedNote[] = $derived(
-    this.explored === null ? [] : closeVoicing(this.explored, this.chordSound.range),
+    this.explored === null ? [] : this.tapVoicing(this.explored),
   );
   private readonly save: (state: SavedState) => void;
   private readonly catalogue: SoundCatalogue;
@@ -95,6 +95,11 @@ export class Studio {
     this.session = transitions.sessionFrom(initial);
     this.save = save;
     this.random = random;
+  }
+
+  /** A chord as How it's built voices it: close position, in the chord part's range. */
+  tapVoicing(chord: Chord): readonly VoicedNote[] {
+    return closeVoicing(chord, this.chordSound.range);
   }
 
   /** The sounds a part can play. */

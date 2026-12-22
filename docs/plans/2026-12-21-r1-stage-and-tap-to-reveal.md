@@ -279,15 +279,15 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - `Reveal.loaded: { readonly preset: Preset; readonly point: UndoPoint } | null`, set by `Actions.loadPreset` from `studio.undoPoint` after loading.
   - `TopBar` gains Undo (wide) and ☰ (both layouts).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Chord buttons: `About these chords` (ⓘ) beside the heading shows the Triads/Sevenths hint, the Roman numeral hint and the dice hint; the expanded Borrowed row shows the borrowed hint; the presets card starts with the presets hint.
   - Chord buttons: the heading `Chords in C major` with a legend of Tonic, Subdominant, Dominant; tapping `Tonic` shows `Tonic: home, stable and resolved.` (`aria-expanded`); compact shows `Borrowed ▸` collapsed, opening it in place; wide shows `Borrowed from C minor` expanded; the hint reads `Tap to hear it and add it to the end.`; with 8 chords a tap plays the chord (fake engine notes equal `tapVoicing`) and adds nothing, and the hint reads `Full: remove a chord to add more.`; the line under the buttons is Presets, Roll dice, Undo (compact), and Presets, Roll dice in the left pane with Undo in the top bar (wide); Undo is disabled with nothing to undo.
   - Presets: Pop is preselected; choosing Jazz then closing and reopening keeps Jazz; the Axis row reads `Axis`, `C · G · Am · F` and its note; tapping it loads it, the card stays open, and the stage shows `Loaded "Axis". Undo`; Undo brings the old progression back and the line goes; adding a chord also removes the line; loading Axis then pressing Clear removes the line (the undo point is Clear's now); Dorian presets show their scale tag in C major.
   - Menu: `Start again` empties the progression and resets the parts, Undo brings both back; `Sounds and credits` lists each sound with its character and `Made in your browser. Nothing to credit.`, or `By A, S, CC-BY-4.0.` for a credited test sound; `About Astrochord` shows the paragraph and the link to `https://github.com/greyfocus/Astrochord`.
   - Empty state: no chords shows `Start here` across three tiles' width with Try a preset (opens the presets) and Roll dice (four chords); the lanes say `Add chords to hear them here.`; Play is disabled with `Add a chord to play.`; nothing else shows in the stage.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** Update the e2e tests for presets, dice, Undo, Clear and the full progression.
-- [ ] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Add the menu, the presets card and the empty stage`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** Update the e2e tests for presets, dice, Undo, Clear and the full progression.
+- [x] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Add the menu, the presets card and the empty stage`.
 
 ---
 

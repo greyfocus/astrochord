@@ -68,5 +68,36 @@ for (const size of SHORT) {
     await openAndClose(page, chords, [chords]);
     await openAndClose(page, lane(page, 'arp'), [lane(page, 'arp')]);
     await openAndClose(page, page.getByRole('button', { name: /▾$/ }), []);
+    await openAndClose(page, button(page, 'Menu'), []);
+    await openAndClose(page, button(page, 'Presets'), [button(page, 'Am · vi, chord 2')]);
+  });
+
+  test(`at ${String(size.width)} by ${String(size.height)} a loaded preset says so clear of the sheet`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page
+      .getByRole('region', { name: 'Your progression' })
+      .getByRole('button', { name: 'Try a preset' })
+      .click();
+    await page.getByRole('button', { name: /^Axis/ }).click();
+
+    const line = page.getByText('Loaded "Axis".');
+    const undo = button(page, 'Undo');
+    const tile = button(page, 'C · I, chord 1');
+
+    for (const element of [tile, line, undo]) {
+      await expect.poll(() => under(page, element)).toBeLessThanOrEqual(0);
+      await expect(element).toBeInViewport({ ratio: 1 });
+    }
+
+    const tiles = await tile.boundingBox();
+    const said = await line.boundingBox();
+
+    expect(said?.y).toBeGreaterThanOrEqual((tiles?.y ?? 0) + (tiles?.height ?? 0));
+    await undo.click();
+    await expect(line).toHaveCount(0);
   });
 }

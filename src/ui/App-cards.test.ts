@@ -115,21 +115,21 @@ test.each([
   await expect.element(chip(screen, next)).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('removing the only chord focuses the + tile', async () => {
+test('removing the only chord focuses Try a preset, which takes the + tile’s place', async () => {
   const s = setup();
   const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
 
   await tapChord(screen, 'C · I');
   await chip(screen, 'C · I, chord 1').click();
   await chip(screen, 'Remove C · I, chord 1').click();
-  await expect.element(chip(screen, 'Add a chord')).toHaveFocus();
+  await expect.element(chip(screen, 'Try a preset')).toHaveFocus();
 });
 
 test('a roll closes the card, and Undo brings no selection back without one', async () => {
   const { screen } = await mount(...WIDE);
 
   await tile(screen, 1).click();
-  await screen.getByRole('button', { name: 'Roll a progression' }).click();
+  await screen.getByRole('button', { name: 'Roll dice' }).click();
   await expect.element(card(screen, /· (Tonic|Subdominant|Dominant)\./)).not.toBeInTheDocument();
   await screen.getByRole('button', { name: /^Undo/ }).click();
   await expect.element(tile(screen, 1)).toHaveAttribute('aria-expanded', 'false');
@@ -205,7 +205,7 @@ test('Undo with a card open closes it and leaves no chord selected', async () =>
   const { screen } = await mount(...WIDE);
 
   await tile(screen, 1).click();
-  await screen.getByRole('button', { name: 'Roll a progression' }).click();
+  await screen.getByRole('button', { name: 'Roll dice' }).click();
   await tile(screen, 0).click();
   await screen.getByRole('button', { name: /^Undo/ }).click();
   await expect.element(card(screen, /^Explain my progression/)).toBeVisible();

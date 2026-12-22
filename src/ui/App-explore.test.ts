@@ -87,8 +87,8 @@ test('Explain the progression follows the progression and a loaded preset', asyn
   const explain = screen.getByRole('button', { name: 'Explain the progression' });
 
   expect(screen.getByText(BACK_TO_START).elements()).toHaveLength(0);
-  await screen.getByText('Presets: start from a progression in a style').click();
-  await screen.getByRole('button', { name: 'Axis: I–V–vi–IV', exact: true }).click();
+  await screen.getByRole('button', { name: 'Presets', exact: true }).click();
+  await screen.getByRole('button', { name: /^Axis/ }).click();
   await explain.click();
   await expect.element(screen.getByText(BACK_TO_START)).toBeVisible();
 

@@ -46,17 +46,15 @@ test('the grid has an equal column per bar, and one more for the + tile', async 
   expect(plus).toBeLessThan(first);
 });
 
-test('a full progression has only the bar columns, and says it is full', async () => {
+test('a full progression has only the bar columns', async () => {
   const screen = await render(Stage, props(EIGHT));
 
   expect(columns(screen.container)).toHaveLength(EIGHT.length);
-  await expect.element(screen.getByText('Eight chords is the most.')).toBeVisible();
 });
 
-test('behind a sheet the stage shows neither hint nor note', async () => {
+test('behind a sheet the stage shows no hint', async () => {
   const screen = await render(Stage, props(EIGHT, false, true));
 
-  expect(screen.getByText('Eight chords is the most.').elements()).toHaveLength(0);
   expect(screen.getByText('Tap a chord to explore it.').elements()).toHaveLength(0);
 });
 

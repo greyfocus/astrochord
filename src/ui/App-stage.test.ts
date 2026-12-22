@@ -1,9 +1,8 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { PRESETS } from '$core/presets';
-import { DEFAULT_STATE } from '$state/saved';
 import { START_DELAY } from '$playback/player';
-import { PRESETS_SUMMARY, UNDO_LABEL, presetLabel } from './preset-copy.js';
+import { UNDO_LABEL } from './preset-copy.js';
 import { BAR, INTO_BAR, chip, lane, mountLoop, openLane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
@@ -58,14 +57,9 @@ const CIRCLE = PRESETS.find((preset) => preset.id === 'circle');
 async function loadCircle(screen: Screen): Promise<void> {
   if (CIRCLE === undefined) throw new Error('no preset');
 
-  await screen.getByText(PRESETS_SUMMARY).click();
+  await screen.getByRole('button', { name: 'Presets', exact: true }).click();
   await screen.getByRole('button', { name: 'Jazz', exact: true }).click();
-  await screen
-    .getByRole('button', {
-      name: presetLabel(CIRCLE, DEFAULT_STATE.settings.tonic, 'major'),
-      exact: true,
-    })
-    .click();
+  await screen.getByRole('button', { name: new RegExp(`^${CIRCLE.name}`) }).click();
 }
 
 test('a kept bar that no longer exists gives bar 1, also when chords come back', async () => {

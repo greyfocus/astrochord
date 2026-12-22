@@ -3,6 +3,7 @@
   import { tick, untrack } from 'svelte';
 
   import type { ChordRef } from '$core/harmony';
+  import type { PresetStyle } from '$core/presets';
 
   import { isFull } from '$state/progression';
 
@@ -12,7 +13,9 @@
   import ChordCard from './ChordCard.svelte';
   import type { Conductor } from './conductor.svelte.js';
   import KeyTempo from './KeyTempo.svelte';
+  import MenuCard from './MenuCard.svelte';
   import PartSheet from './PartSheet.svelte';
+  import PresetsCard from './PresetsCard.svelte';
   import ProgressionCard from './ProgressionCard.svelte';
   import type { ChordTab, Reveal } from './reveal.svelte.js';
   import Sheet from './Sheet.svelte';
@@ -43,6 +46,8 @@
     if (kind === 'chord' && chord !== undefined) return 'chord';
 
     if (kind === 'part') return 'part';
+
+    if (kind === 'presets' || kind === 'menu') return kind;
 
     if (wide) return 'progression';
 
@@ -88,6 +93,12 @@
     actions.clear();
     // The Clear button goes with the chords.
     heading()?.focus();
+  }
+
+  /** The menu closes, so that the empty page and Undo are in view. */
+  function startAgain(): void {
+    actions.startAgain();
+    actions.closeDetail();
   }
 
   function add(ref: ChordRef): void {
@@ -141,6 +152,20 @@
       onmeter={actions.changeMeter}
       ontempo={actions.changeTempo}
     />
+  {:else if view === 'presets'}
+    <h2 tabindex="-1">{label}</h2>
+    <PresetsCard
+      tonic={studio.settings.tonic}
+      scale={studio.settings.scale}
+      style={reveal.presetStyle}
+      onstyle={(style: PresetStyle) => {
+        reveal.presetStyle = style;
+      }}
+      onload={actions.loadPreset}
+    />
+  {:else if view === 'menu'}
+    <h2 tabindex="-1">{label}</h2>
+    <MenuCard sounds={studio.sounds} onstartagain={startAgain} />
   {:else}
     <h2 tabindex="-1">{label}</h2>
     <ProgressionCard
