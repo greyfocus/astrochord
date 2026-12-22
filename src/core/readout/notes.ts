@@ -2,6 +2,7 @@ import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { Midi, PitchName } from '$core/theory';
 import { stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
+import { partSequence } from './parts';
 
 /** A note of a bar: how it is spelled, with its octave, and which key it is. */
 export interface BarNote {
@@ -24,7 +25,7 @@ export function barNotes(
   meter: Meter,
 ): readonly (readonly BarNote[])[] {
   const size = stepsPerBar(meter);
-  const events = sequence.events.filter((e) => e.part === part);
+  const events = partSequence(sequence, part).events;
 
   return Array.from({ length: sequence.length / size }, (_, bar) =>
     distinctLowestFirst(events.filter((e) => Math.floor(e.step / size) === bar)),

@@ -230,3 +230,28 @@ test('the arpeggiator hits setting reaches the arrangement', () => {
 
   expect(studio.sequence.events.filter((e) => e.part === 'arp')).toHaveLength(3);
 });
+
+test('keeps the keyboard row open or closed, saving only a change', () => {
+  const save = vi.fn();
+  const studio = new Studio(ONE, save, TEST_CATALOGUE, seededRandom(1));
+
+  expect(studio.keyboardOpen).toBe(false);
+  expect(studio.setKeyboardOpen(true)).toBe(true);
+  expect(studio.keyboardOpen).toBe(true);
+  expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ keyboardOpen: true }));
+  expect(studio.setKeyboardOpen(true)).toBe(false);
+  expect(save).toHaveBeenCalledOnce();
+});
+
+test('starts again, and its undo point brings everything back', () => {
+  const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE, seededRandom(1));
+
+  expect(studio.undoPoint).toBeNull();
+  expect(studio.startAgain()).toBe(true);
+  expect(studio.progression).toEqual([]);
+  expect(studio.undoPoint).toBe(studio.session.undo);
+  expect(studio.canUndo).toBe(true);
+  studio.undo();
+  expect(studio.progression).toEqual(ONE.progression);
+  expect(studio.undoPoint).toBeNull();
+});

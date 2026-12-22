@@ -10,10 +10,12 @@ export {
   setArp,
   setChordKind,
   setChordPart,
+  setKeyboardOpen,
   setMeter,
   setScale,
   setTempo,
   setTonic,
+  startAgain,
   undo,
 } from './session';
 export type { Session, UndoPoint } from './session';

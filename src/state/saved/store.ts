@@ -28,6 +28,7 @@ export function saveState(store: KeyValueStore | null, state: SavedState): void 
         ...state.settings,
         progression: state.progression,
         parts: state.parts,
+        keyboardOpen: state.keyboardOpen,
       }),
     );
   } catch {

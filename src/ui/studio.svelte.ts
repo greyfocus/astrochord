@@ -19,7 +19,7 @@ import type { VoicedNote } from '$core/voicing';
 import { rollArpSeed, rollChordPart } from '$state/parts';
 import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
 import * as transitions from '$state/session';
-import type { Session } from '$state/session';
+import type { Session, UndoPoint } from '$state/session';
 import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
 import { keyOf } from '$state/settings';
@@ -37,6 +37,7 @@ export class Studio {
   readonly palette = $derived(palette(this.key, this.settings.chordKind));
   readonly chords = $derived(this.progression.map((ref) => resolveChord(this.key, ref)));
   readonly parts = $derived(this.session.saved.parts);
+  readonly keyboardOpen = $derived(this.session.saved.keyboardOpen);
   private readonly chosenChords = $derived(this.choose('chords', this.parts.chords.sound));
   private readonly chosenArp = $derived(this.choose('arp', this.parts.arp.sound));
   /** The sound each part plays: the saved one, or its replacement. */
@@ -75,7 +76,9 @@ export class Studio {
   readonly explanation = $derived(explainProgression(this.key, this.chords));
   /** The preset the progression and scale are exactly, if any. */
   readonly preset: Preset | null = $derived(matchPreset(this.settings.scale, this.progression));
-  readonly canUndo = $derived(this.session.undo !== null);
+  /** What Undo would bring back, if anything: one object for each change that can be undone. */
+  readonly undoPoint: UndoPoint | null = $derived(this.session.undo);
+  readonly canUndo = $derived(this.undoPoint !== null);
   /** The explored chord in close position, as the tap preview voices a first chord. */
   readonly builtVoicing: readonly VoicedNote[] = $derived(
     this.explored === null ? [] : closeVoicing(this.explored, this.chordSound.range),
@@ -129,6 +132,10 @@ export class Studio {
     return this.apply(transitions.setChordKind(this.session, kind));
   }
 
+  setKeyboardOpen(open: boolean): boolean {
+    return this.apply(transitions.setKeyboardOpen(this.session, open));
+  }
+
   add(ref: ChordRef): boolean {
     return this.apply(transitions.add(this.session, ref));
   }
@@ -143,6 +150,10 @@ export class Studio {
 
   clear(): boolean {
     return this.apply(transitions.clear(this.session));
+  }
+
+  startAgain(): boolean {
+    return this.apply(transitions.startAgain(this.session));
   }
 
   select(index: number | null): boolean {

@@ -19,6 +19,8 @@ export interface SavedState {
   readonly settings: Settings;
   readonly progression: Progression;
   readonly parts: Parts;
+  /** Whether the keyboard row under the progression is shown. */
+  readonly keyboardOpen: boolean;
 }
 
 export const STORAGE_KEY = 'astrochord';
@@ -29,6 +31,7 @@ export const DEFAULT_STATE: SavedState = {
   settings: DEFAULT_SETTINGS,
   progression: [],
   parts: DEFAULT_PARTS,
+  keyboardOpen: false,
 };
 
 const DEGREES: Readonly<Record<Degree, true>> = {
@@ -98,5 +101,6 @@ export function parseState(json: unknown): SavedState {
     settings,
     progression: parseProgression(json.progression, settings.scale),
     parts: parseParts(json.parts),
+    keyboardOpen: json.keyboardOpen === true,
   };
 }

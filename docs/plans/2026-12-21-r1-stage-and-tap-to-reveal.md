@@ -122,16 +122,16 @@ Asked in this plan's PR.
   - `UndoPoint.parts: Parts | null`; `setKeyboardOpen(session: Session, open: boolean): Session`; `startAgain(session: Session): Session` (`$state/session`).
   - `Studio.keyboardOpen: boolean`, `Studio.setKeyboardOpen(open: boolean): boolean`, `Studio.startAgain(): boolean`, `Studio.undoPoint: UndoPoint | null` (the session's, read-only, for the `Loaded` line).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `partSequence` of a chords-and-arp sequence keeps the length and returns only `chords` events, then only `arp` events; of a sequence with the arp off, `arp` gives no events.
   - `loadState` of a version-1 record without `keyboardOpen`, or with `'yes'`, gives `false` and keeps the progression; with `true` gives `true`; `saveState` then `loadState` keeps it.
   - `startAgain` from C–Am–F–G with the arp on and voicing Open gives no chords, `DEFAULT_PARTS`, the same key, scale, tempo, meter and chord kind, `selected` null; `undo` then restores the four chords, the arp on and voicing Open. From an empty progression with default parts it returns the same session.
   - `replaceProgression`, then a part change, then `undo`: the progression comes back and the part change stays (the point's `parts` is null).
   - `startAgain`, then `setArp({ on: true })`: the undo point is gone (`undo` returns the same session), so the part change is never thrown away.
   - `Studio.setKeyboardOpen(true)` saves `keyboardOpen: true` through the store; setting it again returns `false`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run src/core/readout src/state` and `npx vitest run --project component src/ui/studio.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `startAgain` builds its point with the existing `undoPoint` plus `parts`; `undo` restores `point.parts` when it is not null; `setChordPart` and `setArp` drop a point whose `parts` is not null.
-- [ ] **Step 4: Verify and commit.** `npm run fix && npm run check`. Commit: `Save the keyboard row and add Start again`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run src/core/readout src/state` and `npx vitest run --project component src/ui/studio.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement.** `startAgain` builds its point with the existing `undoPoint` plus `parts`; `undo` restores `point.parts` when it is not null; `setChordPart` and `setArp` drop a point whose `parts` is not null.
+- [x] **Step 4: Verify and commit.** `npm run fix && npm run check`. Commit: `Save the keyboard row and add Start again`.
 
 ---
 
