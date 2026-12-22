@@ -45,6 +45,7 @@ export default mergeConfig(
           test: {
             name: 'component',
             include: COMPONENT_TEST_INCLUDE,
+            setupFiles: ['src/ui/test-setup.ts'],
             browser: {
               enabled: true,
               provider: playwright(),

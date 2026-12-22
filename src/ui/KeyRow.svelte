@@ -56,13 +56,13 @@
   }
 
   .key:not(.black) {
-    --lit-chords: color-mix(in srgb, var(--chord-part) 70%, black);
-    --lit-arp: color-mix(in srgb, var(--arp-part) 70%, black);
+    --lit-chords: color-mix(in srgb, var(--chord-part) 70%, var(--shade));
+    --lit-arp: color-mix(in srgb, var(--arp-part) 70%, var(--shade));
     --mark: var(--lit-chords);
 
     flex: 1 1 0;
     min-width: 0;
-    border: 1px solid #5b627e;
+    border: 1px solid var(--key-edge);
     border-radius: 0 0 var(--space-xs) var(--space-xs);
     background: var(--white-key);
   }
