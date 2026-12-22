@@ -4,7 +4,7 @@ import { DEFAULT_TEMPO, secondsPerStep } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { SAVE_VERSION } from '$state/saved';
-import { chip, memoryStore, renderApp, setup } from './app-fixtures';
+import { chip, memoryStore, openLane, renderApp, setup } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const STEP = secondsPerStep(DEFAULT_TEMPO);
@@ -40,6 +40,9 @@ function record(arpSound: string, voicing = 'spread') {
 }
 
 /** Plays one loop and lists each note as pitch, step and length in steps. */
+/** The wide layout, where the notes and the keyboard show beside a part's sheet. */
+const wide = () => page.viewport(1280, 800);
+
 async function engineNotes(s: ReturnType<typeof setup>, screen: Screen): Promise<string[]> {
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
@@ -60,7 +63,7 @@ function rolled(screen: Screen): string[] {
     .map((r) => {
       const at = (name: string) => Number(r.getAttribute(name));
 
-      return triple(at('data-pitch'), at('x'), at('width'));
+      return triple(at('data-pitch'), at('x'), at('data-length'));
     })
     .sort();
 }
@@ -114,6 +117,8 @@ test('the piano roll still equals the engine when both parts share a sound and t
 });
 
 test('each chord’s line lists the pitches the chord part plays in its bar', async () => {
+  await wide();
+
   const s = setup();
   const screen = await renderApp({
     connectAudio: s.connectAudio,
@@ -189,29 +194,37 @@ function gridStarts(screen: Screen, caption: string): string[] {
   );
 }
 
-test('the grids’ start squares name the notes the engine starts on those steps, in every bar', async () => {
-  const s = setup();
-  const screen = await renderApp({
-    connectAudio: s.connectAudio,
-    store: memoryStore(record(TEST_SOUND_2.id)),
-  });
+test.each([
+  ['chords', 'Chord part', TEST_SOUND.id],
+  ['arp', 'Arpeggiator', TEST_SOUND_2.id],
+] as const)(
+  'the %s grid’s start squares name the notes the engine starts on those steps, in every bar',
+  async (part, caption, sound) => {
+    const s = setup();
+    const screen = await renderApp({
+      connectAudio: s.connectAudio,
+      store: memoryStore(record(TEST_SOUND_2.id)),
+    });
 
-  await screen.getByRole('button', { name: 'Play' }).click();
-  await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
-  let from = 0;
+    await openLane(screen, part);
+    await chip(screen, 'Play').click();
+    await expect.element(chip(screen, 'Stop')).toBeVisible();
+    let from = 0;
 
-  for (const bar of [0, 1]) {
-    const time = START_DELAY + (bar * BAR_STEPS + BAR_STEPS - HALF) * STEP;
+    for (const bar of [0, 1]) {
+      const time = START_DELAY + (bar * BAR_STEPS + BAR_STEPS - HALF) * STEP;
 
-    s.tickThrough(from, time);
-    from = time;
-    await expect.element(screen.getByText(`Chord part, bar ${String(bar + 1)} of 3`)).toBeVisible();
+      s.tickThrough(from, time);
+      from = time;
+      await expect
+        .element(screen.getByText(`${caption}, bar ${String(bar + 1)} of 3`))
+        .toBeVisible();
 
-    expect(gridStarts(screen, 'Chord part')).toEqual(startPitches(s, TEST_SOUND.id, bar));
-    expect(gridStarts(screen, 'Arpeggiator')).toEqual(startPitches(s, TEST_SOUND_2.id, bar));
-    expect(startPitches(s, TEST_SOUND_2.id, bar).length).toBeGreaterThan(1);
-  }
-});
+      expect(gridStarts(screen, caption)).toEqual(startPitches(s, sound, bar));
+      expect(startPitches(s, sound, bar).length).toBeGreaterThan(0);
+    }
+  },
+);
 
 function litPitches(screen: Screen): number[] {
   return [...screen.container.querySelectorAll('[data-pitch][data-lit]')].map((k) =>
@@ -220,6 +233,8 @@ function litPitches(screen: Screen): number[] {
 }
 
 test('the keyboard lights exactly the notes the engine is sounding', async () => {
+  await wide();
+
   const s = setup();
   const screen = await renderApp({
     connectAudio: s.connectAudio,
@@ -246,28 +261,42 @@ test('the keyboard lights exactly the notes the engine is sounding', async () =>
   expect(heard).toBeGreaterThan(STEPS_SAMPLED.length);
 });
 
-test('with a chord chosen and the music stopped, the grid shows that chord’s bar', async () => {
-  // Wide, where the views stay in view beside the card.
-  await page.viewport(1280, 800);
+/** The keys outlined while stopped: the notes of one bar's chord. */
+const outlined = (screen: Screen) =>
+  [...screen.container.querySelectorAll('[data-pitch][data-outline]')].map((key) =>
+    Number(key.getAttribute('data-pitch')),
+  );
+
+test('with a chord chosen and the music stopped, the keyboard outlines that chord', async () => {
+  await wide();
 
   const screen = await renderApp({
     connectAudio: setup().connectAudio,
     store: memoryStore(record(TEST_SOUND_2.id)),
   });
+  const notes = () => screen.container.querySelectorAll('.notes li');
+  const listed = (bar: number) =>
+    (notes()[bar]?.textContent.split(':')[1] ?? '').trim().split(' ').map(pitchOf);
 
-  await expect.element(screen.getByText('Chord part, bar 1 of 3')).toBeVisible();
+  await expect.poll(() => outlined(screen)).toEqual(listed(0));
   await chip(screen, 'F · IV, chord 2').click();
-  await expect.element(screen.getByText('Chord part, bar 2 of 3')).toBeVisible();
-  await expect.element(screen.getByText('Arpeggiator, bar 2 of 3')).toBeVisible();
+  await expect.poll(() => outlined(screen)).toEqual(listed(1));
 });
 
-test('an empty progression shows only the hint', async () => {
-  const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
+test('an empty progression has lanes to fill and no keyboard or notes', async () => {
+  for (const width of [414, 1280]) {
+    await page.viewport(width, 800);
 
-  await expect
-    .element(screen.getByText('Add chords to see the steps, notes, piano roll and keyboard.'))
-    .toBeVisible();
-  expect(screen.container.querySelector('svg')).toBeNull();
-  await expect.element(screen.getByRole('heading', { name: 'Steps' })).not.toBeInTheDocument();
-  await expect.element(screen.getByRole('heading', { name: 'Keyboard' })).not.toBeInTheDocument();
+    const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
+
+    await expect.element(screen.getByText('Add chords to hear them here.')).toBeVisible();
+    await expect.element(screen.getByText('Off · tap to add an arpeggio')).toBeVisible();
+    expect(screen.container.querySelectorAll('rect')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Keyboard', exact: true }).elements()).toHaveLength(
+      0,
+    );
+    expect(screen.getByRole('heading', { name: 'Keyboard' }).elements()).toHaveLength(0);
+    expect(screen.getByRole('heading', { name: 'Notes to copy' }).elements()).toHaveLength(0);
+    await screen.unmount();
+  }
 });

@@ -119,6 +119,21 @@ test.each([
   expect(top()).toBe(resting);
 });
 
+test('only its body scrolls, so the handle and the close button stay in view', async () => {
+  await render(Theme);
+
+  // A visually hidden label far down the body, as a select has.
+  const tall = createRawSnippet(() => ({
+    render: () =>
+      '<div style="height: 2000px; flex-shrink: 0"><div style="height: 1900px"></div>' +
+      '<label style="position: absolute; width: 1px; height: 1px">Far down</label></div>',
+  }));
+  const screen = await render(Sheet, { label: 'Parts', onclose: vi.fn(), children: tall });
+  const sheet = screen.getByRole('region', { name: 'Parts' }).element();
+
+  expect(sheet.scrollHeight).toBe(sheet.clientHeight);
+});
+
 test('is not modal: nothing outside it is made inert or hidden', async () => {
   const outside = document.createElement('button');
 

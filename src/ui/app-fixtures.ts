@@ -55,6 +55,20 @@ export async function tapChord(screen: Screen, label: string): Promise<void> {
   await screen.getByRole('button', { name: label, exact: true }).click();
 }
 
+/** The lane of a part, whether or not it shows. */
+export function lane(screen: Screen, part: 'chords' | 'arp') {
+  const found = screen.container.querySelector<HTMLElement>(`[data-focus-key="lane-${part}"]`);
+
+  if (found === null) throw new Error(`no ${part} lane`);
+
+  return page.elementLocator(found);
+}
+
+/** Opens a part's sheet by tapping its lane. */
+export async function openLane(screen: Screen, part: 'chords' | 'arp'): Promise<void> {
+  await lane(screen, part).click();
+}
+
 /** Opens the key and tempo sheet of the compact layout, which the tests run in by default. */
 export async function openKey(screen: Screen): Promise<void> {
   await screen.getByRole('button', { name: /▾$/ }).click();

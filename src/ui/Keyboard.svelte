@@ -7,6 +7,7 @@
 
   import KeyRow from './KeyRow.svelte';
   import type { KeyMark } from './keys.js';
+  import { KEYBOARD_TITLE } from './views-copy.js';
 
   interface Props {
     sequence: Sequence;
@@ -15,9 +16,12 @@
     bar: number;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
+    /** Whether the keyboard heads itself; not under a row that already names it. */
+    titled?: boolean;
   }
 
-  const { sequence, meter, bar, position }: Props = $props();
+  const { sequence, meter, bar, position, titled = true }: Props = $props();
+  const id = $props.id();
   const range = $derived(keyboardSpan(pitchSpan(sequence)));
   const stopped = $derived(position === null);
   const sounding = $derived(position === null ? [] : soundingAt(sequence, position));
@@ -52,8 +56,10 @@
   });
 </script>
 
-<section aria-labelledby="keyboard-title">
-  <h2 id="keyboard-title">Keyboard</h2>
+<section aria-labelledby={titled ? id : undefined} aria-label={titled ? undefined : KEYBOARD_TITLE}>
+  {#if titled}
+    <h2 {id}>{KEYBOARD_TITLE}</h2>
+  {/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="frame" tabindex="0">
     <KeyRow {range} {marks} {label} />

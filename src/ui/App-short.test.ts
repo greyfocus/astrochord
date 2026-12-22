@@ -1,0 +1,137 @@
+import { afterEach, expect, test } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { chip, lane, memoryStore, mountLoop, openLane, renderApp, settle } from './app-fixtures';
+import type { Screen } from './app-fixtures';
+
+afterEach(async () => {
+  await page.viewport(414, 896);
+});
+
+const SHORT = [
+  [568, 320],
+  [320, 568],
+  [667, 375],
+  [852, 393],
+] as const;
+
+const sheet = () => document.querySelector<HTMLElement>('.sheet') as HTMLElement;
+const body = () => sheet().querySelector<HTMLElement>('.body') as HTMLElement;
+const title = (screen: Screen) => screen.getByRole('heading', { name: 'Your progression' });
+const status = (screen: Screen) => screen.container.querySelector('.bottom [role="status"]');
+const close = (screen: Screen) => screen.getByRole('button', { name: 'Close sheet' });
+
+/** Once the sheet has risen. */
+const risen = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+const hidden = (element: Element) =>
+  element.getBoundingClientRect().bottom - sheet().getBoundingClientRect().top;
+
+/** Whether the element can be seen: not clipped away to nothing. */
+const seen = (element: Element) => {
+  const box = element.getBoundingClientRect();
+
+  return box.width > 1 && box.height > 1;
+};
+
+test.each(SHORT)(
+  'at %i by %i opening and closing never moves the page, and the sheet leaves room',
+  async (width, height) => {
+    const { screen } = await mountLoop(width, height);
+    const openers = [
+      () => chip(screen, 'Am · vi, chord 2'),
+      () => lane(screen, 'chords'),
+      () => lane(screen, 'arp'),
+      () => screen.getByRole('button', { name: /▾$/ }),
+    ];
+
+    for (const opener of openers) {
+      const element = opener().element() as HTMLElement;
+
+      element.scrollIntoView({ block: 'center' });
+
+      const at = window.scrollY;
+      const scrollHeight = document.documentElement.scrollHeight;
+
+      element.focus({ preventScroll: true });
+      element.click();
+      await risen();
+      expect(window.scrollY, `open ${element.outerHTML.slice(0, 80)}`).toBe(at);
+      expect(document.documentElement.scrollHeight).toBeGreaterThanOrEqual(scrollHeight);
+      expect(body().clientHeight).toBeGreaterThanOrEqual(height === 320 ? 100 : 150);
+
+      if (!element.matches('[data-focus-key="key"]'))
+        expect(hidden(element)).toBeLessThanOrEqual(0);
+
+      await close(screen).click();
+      await settle();
+      expect(window.scrollY).toBe(at);
+      expect(document.activeElement).toBe(element);
+
+      const box = element.getBoundingClientRect();
+
+      expect(box.bottom).toBeGreaterThan(0);
+      expect(box.top).toBeLessThan(window.innerHeight);
+    }
+  },
+);
+
+test('short: over a sheet the pinned stage is the tiles and the lane, at the very top', async () => {
+  const { screen } = await mountLoop(852, 393);
+
+  await openLane(screen, 'arp');
+  await risen();
+
+  const tile = chip(screen, 'C · I, chord 1').element().getBoundingClientRect();
+
+  expect(tile.top).toBeLessThan(12);
+  expect(seen(title(screen).element().parentElement as Element)).toBe(false);
+  expect(seen(screen.container.querySelector('[data-focus-key="explain"]') as HTMLElement)).toBe(
+    false,
+  );
+  expect(hidden(lane(screen, 'arp').element())).toBeLessThanOrEqual(0);
+  await close(screen).click();
+  await expect.element(title(screen)).toBeVisible();
+  expect(seen(title(screen).element().parentElement as Element)).toBe(true);
+});
+
+test('short: the progression card gives focus back to Explain', async () => {
+  const { screen } = await mountLoop(852, 393);
+  const explain = screen.getByRole('button', { name: 'Explain the progression' });
+
+  await explain.click();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(explain).toHaveFocus();
+});
+
+test.each([
+  [852, 393, false],
+  [393, 852, true],
+])('at %i by %i the status shows over a sheet: %s', async (width, height, shown) => {
+  const { screen } = await mountLoop(width, height);
+
+  await openLane(screen, 'chords');
+  await expect.poll(() => status(screen)?.textContent).toBe('Sound on.');
+  await expect.poll(() => seen(status(screen) as Element)).toBe(shown);
+});
+
+test('short: a failure stays in view over a sheet', async () => {
+  await page.viewport(852, 393);
+
+  const connectAudio = () => Promise.reject(new Error('no audio'));
+  const screen = await renderApp({ connectAudio, store: memoryStore() });
+
+  await chip(screen, 'C · I').click();
+  await openLane(screen, 'chords');
+  await expect.poll(() => status(screen)?.textContent).toMatch(/couldn't start/);
+  await expect.poll(() => seen(status(screen) as Element)).toBe(true);
+});
+
+test('short: the chord card’s footer scrolls with the card', async () => {
+  const { screen } = await mountLoop(852, 393);
+
+  await chip(screen, 'C · I, chord 1').click();
+
+  const footer = screen.container.querySelector('.footer') as HTMLElement;
+
+  expect(getComputedStyle(footer).position).toBe('static');
+});

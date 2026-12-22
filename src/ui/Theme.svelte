@@ -16,7 +16,7 @@
     --step-size: 2.75rem;
     --min-key-width: 14px;
     --key-height: 7rem;
-    --roll-row-height: 6px;
+    --lane-height: 4rem;
     --cell-text-size: 0.7rem;
     --key-label-size: 0.5rem;
     --marker-width: 2px;

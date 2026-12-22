@@ -8,7 +8,10 @@ import {
   BAR,
   IN_BAR_2,
   ledPitches,
+  chip,
+  lane,
   memoryStore,
+  openLane,
   progression,
   renderApp,
   setup,
@@ -47,8 +50,9 @@ function savedParts(store: KeyValueStore): { chords?: { sound?: string } } | und
   return record.parts;
 }
 
-const openChordPart = (screen: Screen) => screen.getByText(/^Chord part:/).click();
-const openArp = (screen: Screen) => screen.getByText(/^Arpeggiator:/).click();
+const openChordPart = (screen: Screen) => openLane(screen, 'chords');
+const openArp = (screen: Screen) => openLane(screen, 'arp');
+const arpSwitch = (screen: Screen) => screen.getByRole('switch', { name: 'Arpeggiator' });
 
 async function playing(store = memoryStore(BASE)) {
   const s = setup();
@@ -60,18 +64,17 @@ async function playing(store = memoryStore(BASE)) {
   return { s, screen, store };
 }
 
-test('both sections start closed, and their summaries are as tall as a touch target', async () => {
+test('both lanes start closed and are at least as tall as a touch target', async () => {
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
 
-  await expect
-    .element(screen.getByText('Chord part: Close · Block · Test sound · voice leading'))
-    .toBeVisible();
-  await expect.element(screen.getByText('Arpeggiator: off')).toBeVisible();
-  expect(screen.container.querySelectorAll('details[open]')).toHaveLength(0);
+  for (const part of ['chords', 'arp'] as const) {
+    const button = lane(screen, part);
 
-  for (const summary of screen.container.querySelectorAll('summary')) {
-    expect(summary.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   }
+
+  expect(screen.getByRole('button', { name: 'Close sheet' }).elements()).toHaveLength(0);
 });
 
 test('turning the arpeggiator on while playing sounds it from the next step, in its own sound', async () => {
@@ -79,8 +82,8 @@ test('turning the arpeggiator on while playing sounds it from the next step, in 
 
   s.tickThrough(0, START_DELAY + 0.2);
   await openArp(screen);
-  await screen.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
-  await expect.element(screen.getByText(/^Arpeggiator: Up · 1\/8/)).toBeVisible();
+  await arpSwitch(screen).click();
+  await expect.element(arpSwitch(screen)).toHaveAttribute('aria-checked', 'true');
   await vi.waitFor(() => {
     s.tickThrough(START_DELAY + 0.2, START_DELAY + BAR);
     expect(s.engine.played.some((n) => n.sound === TEST_SOUND_2.id)).toBe(true);
@@ -100,7 +103,7 @@ test('choosing Spread adds the bass note to what the engine receives', async () 
 
   await openChordPart(screen);
   await screen.getByRole('button', { name: 'Spread', exact: true }).click();
-  await expect.element(screen.getByText(/^Chord part: Spread/)).toBeVisible();
+  await expect.element(chip(screen, 'Spread')).toHaveAttribute('aria-pressed', 'true');
   await vi.waitFor(() => {
     s.tickThrough(0, 0.5);
     expect(s.sounding(0.4)).toHaveLength(4);
@@ -112,13 +115,13 @@ test('reloading with the same store keeps the parts', async () => {
   const store = memoryStore(BASE);
   const first = await renderApp({ connectAudio: setup().connectAudio, store });
 
-  await first.getByText(/^Chord part:/).click();
-  await first.getByRole('button', { name: 'Open', exact: true }).click();
+  await openChordPart(first);
+  await chip(first, 'Open').click();
   await first.getByRole('combobox', { name: 'Rhythm' }).selectOptions('Pulse');
-  await first.getByText(/^Arpeggiator:/).click();
-  await first.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
-  await first.getByRole('combobox', { name: 'Mode' }).selectOptions('Pedal');
-  await first.getByRole('button', { name: '3', exact: true }).click();
+  await chip(first, 'Arp · off').click();
+  await arpSwitch(first).click();
+  await first.getByRole('combobox', { name: 'More orders' }).selectOptions('Pedal');
+  await chip(first, '3').click();
   expect(savedParts(store)).toMatchObject({
     chords: { voicing: 'open', pattern: 'pulse' },
     arp: { on: true, mode: 'pedal', octaves: 3 },
@@ -127,12 +130,16 @@ test('reloading with the same store keeps the parts', async () => {
 
   const second = await renderApp({ connectAudio: setup().connectAudio, store });
 
+  await openChordPart(second);
+  await expect.element(chip(second, 'Open')).toHaveAttribute('aria-pressed', 'true');
   await expect
-    .element(second.getByText('Chord part: Open · Pulse · Test sound · voice leading'))
-    .toBeVisible();
+    .element(second.getByRole('combobox', { name: 'Rhythm' }))
+    .toHaveDisplayValue('Pulse');
+  await chip(second, 'Arp · on').click();
   await expect
-    .element(second.getByText('Arpeggiator: Pedal · 1/8 · 3 octaves · Normal · Second test sound'))
-    .toBeVisible();
+    .element(second.getByRole('combobox', { name: 'More orders' }))
+    .toHaveDisplayValue('Pedal');
+  await expect.element(chip(second, '3')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a saved harpsichord shows the notice, and the chord part plays the fallback', async () => {
@@ -145,10 +152,8 @@ test('a saved harpsichord shows the notice, and the chord part plays the fallbac
   const screen = await renderApp({ connectAudio: s.connectAudio, store });
 
   await expect
-    .element(
-      screen.getByText("Your saved sound isn't available, so the chord part uses Test sound."),
-    )
-    .toBeVisible();
+    .poll(() => lane(screen, 'chords').element().textContent)
+    .toContain('Test sound is playing instead.');
   expect(screen.container.querySelector('[role="status"] .notice')).toBeNull();
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
@@ -158,10 +163,10 @@ test('a saved harpsichord shows the notice, and the chord part plays the fallbac
   expect(s.sounding(0.25)).toEqual(ledPitches(triads(C, G), 0));
 
   await openChordPart(screen);
-  await screen.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect
-    .element(screen.getByText(/Your saved sound isn't available/))
-    .not.toBeInTheDocument();
+  // In the lane and at the top of its sheet.
+  expect(screen.getByText('Test sound is playing instead.').elements()).toHaveLength(2);
+  await chip(screen, 'Close').click();
+  await expect.element(screen.getByText(/is playing instead/)).not.toBeInTheDocument();
   expect(savedParts(store)?.chords?.sound).toBe(TEST_SOUND.id);
 });
 
@@ -180,7 +185,7 @@ test('turning the arpeggiator off while playing stops its notes and releases its
 
   s.tickThrough(0, START_DELAY + 0.2);
   await openArp(screen);
-  await screen.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
+  await arpSwitch(screen).click();
   await vi.waitFor(() => {
     s.tickThrough(START_DELAY + 0.2, START_DELAY + BAR);
     expect(s.engine.played.some((n) => n.sound === TEST_SOUND_2.id)).toBe(true);
@@ -190,7 +195,7 @@ test('turning the arpeggiator off while playing stops its notes and releases its
   const offAt = START_DELAY + BAR;
 
   s.at(offAt);
-  await screen.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
+  await arpSwitch(screen).click();
   await vi.waitFor(() => {
     expect(release).toHaveBeenCalledWith(expect.anything(), TEST_SOUND_2.id);
   });
@@ -228,7 +233,7 @@ test('changing the arpeggiator rate while playing keeps the beat on the same cho
   s.tickThrough(0, IN_BAR_2);
   await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
   await openArp(screen);
-  await screen.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
+  await arpSwitch(screen).click();
   await screen.getByRole('button', { name: '1/16', exact: true }).click();
   s.tickThrough(IN_BAR_2, IN_BAR_2 + 0.2);
   await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');

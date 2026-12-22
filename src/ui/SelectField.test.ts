@@ -34,3 +34,40 @@ test('with groups the options are wrapped in labelled groups and the index count
   await screen.getByRole('combobox', { name: 'Pick' }).selectOptions('B');
   expect(onchange).toHaveBeenLastCalledWith(1);
 });
+
+test('a placeholder shows while nothing is chosen, and the index skips it', async () => {
+  const onchange = vi.fn();
+  const props = {
+    label: 'Pick',
+    options: ['A', 'B'],
+    selected: -1,
+    placeholder: 'Choose',
+    onchange,
+  };
+  const screen = await render(SelectField, props);
+  const pick = screen.getByRole('combobox', { name: 'Pick' });
+
+  await expect.element(pick).toHaveDisplayValue('Choose');
+  expect(screen.container.querySelector('option')?.disabled).toBe(true);
+  await pick.selectOptions('B');
+  expect(onchange).toHaveBeenLastCalledWith(1);
+
+  await screen.rerender({ ...props, selected: 1 });
+  await expect.element(pick).toHaveDisplayValue('B');
+  expect(screen.container.querySelectorAll('option')).toHaveLength(2);
+  await screen.rerender(props);
+  await expect.element(pick).toHaveDisplayValue('Choose');
+});
+
+test('a hidden label still names the select', async () => {
+  const screen = await render(SelectField, {
+    label: 'Pick',
+    options: ['A'],
+    selected: 0,
+    hideLabel: true,
+    onchange: vi.fn(),
+  });
+
+  await expect.element(screen.getByRole('combobox', { name: 'Pick' })).toBeVisible();
+  expect(screen.getByText('Pick').element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
+});

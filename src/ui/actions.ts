@@ -1,5 +1,6 @@
 import { tick } from 'svelte';
 
+import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Preset } from '$core/presets';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
@@ -9,7 +10,7 @@ import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
 import { followMeter, followMove, followRemoval } from '$state/progression';
 
 import type { Conductor } from './conductor.svelte.js';
-import { PLUS_KEY, keyed, tileKey } from './reveal.svelte.js';
+import { PLUS_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
 import type { Detail, Reveal } from './reveal.svelte.js';
 import type { Studio } from './studio.svelte.js';
 
@@ -28,6 +29,11 @@ export class Actions {
 
   /** The selected chord is the open chord card: after a change, neither stays without the other. */
   private followSelection(): void {
+    const { keptBar } = this.reveal;
+
+    // A bar that no longer exists is not brought back by chords added later.
+    if (keptBar !== null && keptBar >= this.studio.progression.length) this.reveal.keptBar = null;
+
     if (this.reveal.detail?.kind !== 'chord') this.studio.select(null);
     else if (this.studio.selected === null) this.reveal.detail = null;
   }
@@ -120,8 +126,25 @@ export class Actions {
 
   /** Opens a detail that is not a chord, or closes it when it is the one open. */
   toggleDetail = (detail: Exclude<Detail, { kind: 'chord' }>, opener: HTMLElement): void => {
+    // A part's sheet that takes a chord card's place keeps showing that chord's bar.
+    const bar = this.reveal.detail?.kind === 'chord' ? this.studio.selected : null;
+
     this.reveal.toggle(detail, opener);
+
+    if (detail.kind === 'part' && bar !== null) this.reveal.keptBar = bar;
+
     this.followSelection();
+  };
+
+  /** Opens a part's sheet from its lane, or closes it when it is the one open. */
+  openLane = (part: Part, opener: HTMLElement): void => {
+    this.reveal.laneTapped = true;
+    this.toggleDetail({ kind: 'part', part }, opener);
+  };
+
+  /** Moves the open sheet to another part; closing it then returns to that part's lane. */
+  switchPart = (part: Part): void => {
+    this.reveal.open({ kind: 'part', part }, keyed(laneKey(part)));
   };
 
   /** Closes what is open; closing the chord card also leaves no chord selected. */

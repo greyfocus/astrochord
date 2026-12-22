@@ -12,6 +12,8 @@ import {
   MAX_CHORDS,
   NARROW,
   openChord,
+  openLane,
+  switchPart,
   openKey,
   play,
   progressionChips,
@@ -138,8 +140,10 @@ test('fits a narrow phone with sevenths, eight chords and borrowed chords', asyn
   await closeDetail(page);
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(page.getByText('Borrowed chords')).toBeVisible();
-  await page.locator('summary', { hasText: 'Chord part' }).click();
-  await page.locator('summary', { hasText: 'Arpeggiator' }).click();
+  await openLane(page, 'chords');
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  await expectTouchTargets(page);
+  await switchPart(page, /^Arp/);
   await expectSoundOnOnce(page);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 

@@ -20,3 +20,12 @@ test.each([
   await page.viewport(width, height);
   expect(new Layout().wide).toBe(wide);
 });
+
+test.each([
+  [852, 393, true],
+  [568, 600, true],
+  [393, 852, false],
+])('a %i by %i viewport is short: %s', async (width, height, short) => {
+  await page.viewport(width, height);
+  expect(new Layout().short).toBe(short);
+});

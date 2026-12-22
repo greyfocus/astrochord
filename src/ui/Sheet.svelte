@@ -94,7 +94,10 @@
   .sheet {
     position: fixed;
     /* Its top is what moves; the bottom rests on the play bar, which stays in view. */
-    top: max(env(safe-area-inset-top, 0px), calc(100dvh - var(--sheet-half) + var(--drag, 0px)));
+    top: max(
+      env(safe-area-inset-top, 0px),
+      calc(var(--half-top, calc(100dvh - var(--sheet-half))) + var(--drag, 0px))
+    );
     right: 0;
     bottom: var(--play-bar, 0px);
     left: 0;
@@ -120,6 +123,10 @@
     padding: var(--space-xs) var(--space-s);
   }
 
+  :global(main.short) .bar {
+    padding-block: 0;
+  }
+
   .handle {
     flex: 1;
     display: flex;
@@ -142,6 +149,8 @@
   }
 
   .body {
+    /* Holds what is positioned inside it, which would otherwise make the sheet itself scroll. */
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;

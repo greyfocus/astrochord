@@ -10,30 +10,37 @@
   import { CLOSE_PANE_LABEL, DETAIL_TITLES } from './card-copy.js';
   import { chordLabel } from './chord-label.js';
   import ChordCard from './ChordCard.svelte';
+  import type { Conductor } from './conductor.svelte.js';
   import KeyTempo from './KeyTempo.svelte';
+  import PartSheet from './PartSheet.svelte';
   import ProgressionCard from './ProgressionCard.svelte';
   import type { ChordTab, Reveal } from './reveal.svelte.js';
   import Sheet from './Sheet.svelte';
   import type { Studio } from './studio.svelte.js';
+  import { PART_CAPTIONS } from './views-copy.js';
 
   interface Props {
     studio: Studio;
+    conductor: Conductor;
     actions: Actions;
     reveal: Reveal;
     wide: boolean;
   }
 
-  const { studio, actions, reveal, wide }: Props = $props();
+  const { studio, conductor, actions, reveal, wide }: Props = $props();
 
   let root = $state<HTMLElement>();
 
   const selected = $derived(studio.selected);
   const chord = $derived(selected === null ? undefined : studio.chords[selected]);
-  /** The pane shows the progression card unless a chord is; the sheet shows what is open. */
+  const part = $derived(reveal.detail?.kind === 'part' ? reveal.detail.part : null);
+  /** The pane shows the progression card unless a chord or a part is; the sheet what is open. */
   const view = $derived.by(() => {
     const kind = reveal.detail?.kind;
 
     if (kind === 'chord' && chord !== undefined) return 'chord';
+
+    if (kind === 'part') return 'part';
 
     if (wide) return 'progression';
 
@@ -44,14 +51,17 @@
   const label = $derived.by(() => {
     if (view === 'chord') return chord === undefined ? '' : chordLabel(chord);
 
+    if (view === 'part') return part === null ? '' : PART_CAPTIONS[part];
+
     return view === null ? '' : DETAIL_TITLES[view];
   });
 
   const heading = () => root?.querySelector<HTMLElement>('h2');
 
-  // Opening moves focus to the heading.
+  // Opening moves focus to the heading. Without scrolling: a sheet still rising would take the
+  // page with it in WebKit.
   $effect(() => {
-    if (reveal.detail !== null) void tick().then(() => heading()?.focus());
+    if (reveal.detail !== null) void tick().then(() => heading()?.focus({ preventScroll: true }));
   });
 
   // A change of layout builds the detail anew: focus that was in it must not fall to the body.
@@ -107,6 +117,9 @@
       onmove={actions.move}
       onremove={actions.remove}
     />
+  {:else if view === 'part' && part !== null}
+    <h2 tabindex="-1">{label}</h2>
+    <PartSheet {part} {studio} {conductor} {actions} {reveal} {wide} onpart={actions.switchPart} />
   {:else if view === 'key'}
     <h2 tabindex="-1">{label}</h2>
     <KeyTempo

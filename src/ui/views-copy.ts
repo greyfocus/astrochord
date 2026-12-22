@@ -1,12 +1,16 @@
 import type { Part } from '$core/arrangement';
 
-/** How each part is named above its step grid and in the piano roll's legend. */
+/** How each part is named above its step grid and as its sheet's heading. */
 export const PART_CAPTIONS: Readonly<Record<Part, string>> = {
   chords: 'Chord part',
   arp: 'Arpeggiator',
 };
 
-export const EMPTY_HINT = 'Add chords to see the steps, notes, piano roll and keyboard.';
+export const STEPS_TITLE = 'Steps in one bar';
+
+export const NOTES_TITLE = 'Notes to copy';
+
+export const KEYBOARD_TITLE = 'Keyboard';
 
 export const STEPS_HINT =
   'One square per sixteenth note, as on a step sequencer. The outlined square is playing now.';

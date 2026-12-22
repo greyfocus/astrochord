@@ -26,15 +26,13 @@ test('draws one rectangle per event, the arpeggio ones narrower', async () => {
   expect(width('arp')).toBeLessThan(width('chords'));
 });
 
-test('is labelled with its bars and the span of its notes', async () => {
+test('is decoration, and stretches its notes over the whole loop', async () => {
   const studio = studioOf([1, 4, 5]);
   const screen = await render(PianoRoll, props(studio));
+  const svg = screen.container.querySelector('svg');
 
-  await expect
-    .element(screen.getByRole('img', { name: 'Piano roll: 3 bars, notes from B2 to A3' }))
-    .toBeVisible();
-  await expect.element(screen.getByText('Chord part')).toBeVisible();
-  await expect.element(screen.getByText('Arpeggiator')).toBeVisible();
+  expect(svg?.getAttribute('aria-hidden')).toBe('true');
+  expect(svg?.getAttribute('viewBox')).toMatch(/^0 0 48 \d+$/);
 });
 
 test('draws the playhead a quarter across at position 8 of 32', async () => {
@@ -60,38 +58,89 @@ test('draws nothing for an empty loop', async () => {
   expect(screen.container.querySelectorAll('rect')).toHaveLength(0);
 });
 
-test('says one bar in the singular', async () => {
-  const screen = await render(PianoRoll, props(studioOf([1])));
+const rectsOf = (container: Element) => [...container.querySelectorAll('rect[data-part]')];
 
-  await expect
-    .element(screen.getByRole('img', { name: /^Piano roll: 1 bar, notes/ }))
-    .toBeVisible();
-});
+/** A part drawn as the lane draws it, at a lane's width. */
+async function drawn(studio: ReturnType<typeof studioOf>) {
+  const screen = await render(PianoRoll, props(studio));
 
-test('draws notes that follow on at one pitch as separate, edged rectangles', async () => {
+  screen.container.style.width = '300px';
+  screen.container.style.setProperty('--lane-height', '64px');
+
+  return screen;
+}
+
+test('parts notes that follow on at one pitch with a gap, never an edge', async () => {
   const studio = studioOf([1, 4, 5], {
     chords: { ...DEFAULT_PARTS.chords, pattern: 'ballad' },
   });
-  const screen = await render(PianoRoll, props(studio));
-  const upper = [...screen.container.querySelectorAll('rect[data-part="chords"]')].filter(
-    (r) => r.getAttribute('data-pitch') === String(studio.sequence.events[0]?.pitch),
-  );
-  const touching = upper.some((a, i) => {
-    const b = upper[i + 1];
+  const screen = await drawn(studio);
+  const first = String(studio.sequence.events[0]?.pitch);
+  const row = rectsOf(screen.container).filter((r) => r.getAttribute('data-pitch') === first);
 
-    return (
-      b !== undefined &&
-      Number(a.getAttribute('x')) + Number(a.getAttribute('width')) === Number(b.getAttribute('x'))
-    );
-  });
+  expect(row.length).toBeGreaterThan(1);
 
-  expect(upper.length).toBeGreaterThan(1);
-  expect(touching).toBe(true);
+  for (const rect of rectsOf(screen.container)) expect(getComputedStyle(rect).stroke).toBe('none');
 
-  for (const rect of screen.container.querySelectorAll('rect[data-part]')) {
-    const style = getComputedStyle(rect);
+  await expect
+    .poll(() => {
+      const [a, b] = row.map((r) => r.getBoundingClientRect());
 
-    expect(style.stroke).not.toBe('none');
-    expect(Number.parseFloat(style.strokeWidth)).toBeGreaterThanOrEqual(1);
-  }
+      return (b?.left ?? 0) - (a?.right ?? 0);
+    })
+    .toBeGreaterThan(0.5);
+});
+
+test.each([
+  ['three octaves', { arp: { ...DEFAULT_PARTS.arp, on: true, octaves: 3 as const } }],
+  ['spread', { chords: { ...DEFAULT_PARTS.chords, voicing: 'spread' as const } }],
+])('with %s every note stays at least 3 pixels high, on its pitch', async (_name, parts) => {
+  const studio = studioOf([1, 4, 5, 6], parts);
+  const screen = await drawn(studio);
+
+  /** How much of each note is inside the drawing, whose edge clips the rest. */
+  const heights = () => {
+    const edge = (screen.container.querySelector('svg') as SVGElement).getBoundingClientRect();
+
+    return rectsOf(screen.container).map((r) => {
+      const box = r.getBoundingClientRect();
+
+      return Math.min(box.bottom, edge.bottom) - Math.max(box.top, edge.top);
+    });
+  };
+
+  await expect.poll(() => Math.min(...heights())).toBeGreaterThanOrEqual(2.9);
+
+  const [a, b] = rectsOf(screen.container);
+
+  const middle = (rect: Element | undefined) => {
+    const box = rect?.getBoundingClientRect();
+
+    return (box?.top ?? 0) + (box?.height ?? 0) / 2;
+  };
+
+  const pitch = (rect: Element | undefined) => Number(rect?.getAttribute('data-pitch'));
+
+  expect(Math.sign(middle(a) - middle(b))).toBe(Math.sign(pitch(b) - pitch(a)));
+});
+
+test('a loop of one pitch has twelve rows, its notes in the middle', async () => {
+  const whole = studioOf([1]).sequence;
+  const sequence = { ...whole, events: whole.events.slice(0, 1) };
+  const screen = await render(PianoRoll, { ...props(studioOf([1])), sequence });
+  const [, , , rows] =
+    screen.container.querySelector('svg')?.getAttribute('viewBox')?.split(' ') ?? [];
+  const rect = rectsOf(screen.container)[0];
+  const middle = Number(rect?.getAttribute('y')) + Number(rect?.getAttribute('height')) / 2;
+
+  expect(rows).toBe('12');
+  expect(middle).toBe(6);
+});
+
+test('a loop with no notes has no bar lines', async () => {
+  const studio = studioOf([1, 5]);
+  const sequence = { ...studio.sequence, events: [] };
+  const screen = await render(PianoRoll, { ...props(studio), sequence });
+
+  expect(screen.container.querySelectorAll('.bar-line')).toHaveLength(0);
 });

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import type { Sequence } from '$core/arrangement';
+  import type { Part, Sequence } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
   import { barNotes } from '$core/readout';
   import { displayName } from '$core/theory';
   import type { Meter } from '$core/time';
 
   import { chordLabel } from './chord-label.js';
-  import { NOTES_HINT } from './views-copy.js';
+  import { NOTES_HINT, NOTES_TITLE } from './views-copy.js';
 
   interface Props {
     sequence: Sequence;
@@ -14,14 +14,25 @@
     meter: Meter;
     /** The index of the chord sounding now, or null. */
     current: number | null;
+    /** The part whose notes are listed. */
+    part: Part;
+    /** Whether the list heads itself; not under a row that already names it. */
+    titled?: boolean;
   }
 
-  const { sequence, chords, meter, current }: Props = $props();
-  const bars = $derived(barNotes(sequence, 'chords', meter));
+  const { sequence, chords, meter, current, part, titled = true }: Props = $props();
+  const bars = $derived(barNotes(sequence, part, meter));
+  const id = $props.id();
 </script>
 
-<section aria-labelledby="notes-title" class="notes">
-  <h2 id="notes-title">Notes</h2>
+<section
+  aria-labelledby={titled ? id : undefined}
+  aria-label={titled ? undefined : NOTES_TITLE}
+  class="notes"
+>
+  {#if titled}
+    <h2 {id}>{NOTES_TITLE}</h2>
+  {/if}
   <p class="hint">{NOTES_HINT}</p>
   <ol>
     {#each chords as chord, index (index)}

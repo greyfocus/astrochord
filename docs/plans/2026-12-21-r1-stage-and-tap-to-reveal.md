@@ -218,7 +218,7 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - `Studio.soundNoticeOf: Readonly<Record<Part, string | null>>`, replacing `soundNotices`.
   - `PART_PURPOSES: Record<Part, string>`: arp `Play an arpeggio. The chord's notes one at a time, in a pattern.`; chords `The chords themselves, struck in a rhythm.`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Lanes: with C–Am–F–G and the arp on, the Chords lane's roll draws as many notes as the sequence has `chords` events and the Arp lane as many as `arp` events; with the arp off the Arp lane draws none and its label reads `Off · tap to add an arpeggio`; the playhead crosses both lanes at the same left offset; tapping a lane opens its sheet with `aria-expanded` on it; `Tap a lane to change how it plays.` hides after the first lane tap.
   - With no chords the lanes say `Add chords to hear them here.`.
   - Compact with the Arp sheet open: the stage shows the row and the Arp lane only; with the Chords sheet open, the row and the Chords lane.
@@ -227,9 +227,9 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - Part sheets: switching from Chords to Arp in the part row keeps the sheet open; the Chords sheet shows Sound, Voicing, Voice leading with its hint, Rhythm, Steps in one bar for the shown bar, Roll voicing and pattern, and (compact) `Notes to copy ▸` listing chord notes only; the Arp sheet shows the switch with its purpose, Sound, Order, Rate, Octaves, Gate, Steps in one bar, Roll a new feel in Random, More, and Notes to copy with arp notes only.
   - Order: the five Basic modes are buttons; choosing `Converge` from `More ▾` selects it and no Basic button is pressed.
   - More: collapsed by default; open, it shows Hits and Rotate with today's pattern row and, in Random, the Seed; its summary reads `More ▸` at defaults, `More ▸ · 5 of 16 rhythm` at 5 hits of 16, `More ▸ · 3 of 8 rhythm · rotated 1` with rotate 1 at 1/8, and adds `seed 42` in Random with seed 42. Opening it survives closing and reopening the sheet (`reveal.moreOpen`) but not a reload.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** The lanes reuse `PianoRoll`; if it needs a prop to hide its own legend or heading, add one rather than copying it. Move the deleted components' checks into the new ones' tests. Update the e2e helpers (`openLane(page, part)`) and the part e2e tests.
-- [ ] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Show the parts as lanes that open their sheets`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** The lanes reuse `PianoRoll`; if it needs a prop to hide its own legend or heading, add one rather than copying it. Move the deleted components' checks into the new ones' tests. Update the e2e helpers (`openLane(page, part)`) and the part e2e tests.
+- [x] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Show the parts as lanes that open their sheets`.
 
 ---
 

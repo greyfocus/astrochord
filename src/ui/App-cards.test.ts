@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import {
   IN_BAR_2,
   chip,
+  lane,
   LOOP,
   memoryStore,
   mountLoop as mount,
@@ -30,9 +31,6 @@ const card = (screen: Screen, name: RegExp) => screen.getByRole('heading', { nam
 
 const explain = (screen: Screen) => chip(screen, 'Explain the progression');
 
-const step = (screen: Screen, bar: number) =>
-  screen.getByText(`Chord part, bar ${String(bar)} of 4`);
-
 test('compact: a tile opens its card in the sheet and pins the row', async () => {
   const { screen } = await mount();
 
@@ -42,13 +40,13 @@ test('compact: a tile opens its card in the sheet and pins the row', async () =>
   await expect.element(screen.getByRole('region', { name: 'Am · vi' })).toBeVisible();
   await expect.element(tile(screen, 1)).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByText('Tap a chord to explore it.').elements()).toHaveLength(0);
-  await expect.element(step(screen, 2)).not.toBeVisible();
+  await expect.element(lane(screen, 'arp')).not.toBeVisible();
   await expect.element(chip(screen, 'Dm · ii')).toBeInTheDocument();
   expect(getComputedStyle(title(screen).element().closest('.pane') as Element).position).toBe(
     'sticky',
   );
   await screen.getByRole('button', { name: 'Close sheet' }).click();
-  await expect.element(step(screen, 1)).toBeVisible();
+  await expect.element(lane(screen, 'arp')).toBeVisible();
   expect(screen.getByText('Tap a chord to explore it.').elements()).toHaveLength(0);
 });
 
@@ -66,7 +64,7 @@ test.each(['✕', 'Escape', 'its tile'])(
     await expect.element(card(screen, /^Am · vi/)).not.toBeInTheDocument();
     await expect.element(tile(screen, 1)).toHaveAttribute('aria-expanded', 'false');
     await expect.element(tile(screen, 1)).toHaveFocus();
-    await expect.element(step(screen, 1)).toBeVisible();
+    await expect.element(lane(screen, 'arp')).toBeVisible();
   },
 );
 

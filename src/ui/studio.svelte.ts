@@ -43,13 +43,11 @@ export class Studio {
   /** The sound each part plays: the saved one, or its replacement. */
   readonly chordSound: SoundInfo = $derived(this.chosenChords.sound);
   readonly arpSound: SoundInfo = $derived(this.chosenArp.sound);
-  /** One line for each part whose saved sound the catalogue lacks. */
-  readonly soundNotices: readonly string[] = $derived(
-    [
-      this.chosenChords.replaced ? soundNotice('chords', this.chordSound.name) : null,
-      this.chosenArp.replaced ? soundNotice('arp', this.arpSound.name) : null,
-    ].filter((line) => line !== null),
-  );
+  /** For each part, the line saying that its saved sound is not in the catalogue, else null. */
+  readonly soundNoticeOf: Readonly<Record<Part, string | null>> = $derived({
+    chords: this.chosenChords.replaced ? soundNotice(this.chordSound.name) : null,
+    arp: this.chosenArp.replaced ? soundNotice(this.arpSound.name) : null,
+  });
   /** The chords voiced once: the chord part plays them and the arpeggiator is built on them. */
   readonly voicings = $derived(
     voiceProgression(this.chords, {
@@ -97,6 +95,11 @@ export class Studio {
     this.session = transitions.sessionFrom(initial);
     this.save = save;
     this.random = random;
+  }
+
+  /** The sounds a part can play. */
+  get sounds(): readonly SoundInfo[] {
+    return this.catalogue.sounds;
   }
 
   /** Changing any setting of a part saves its replacement sound, if it has one, in the lost one's place. */

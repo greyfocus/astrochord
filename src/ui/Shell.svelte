@@ -13,19 +13,43 @@
     reveal: Reveal;
     /** Whether a sheet covers the lower part of the page, which must still scroll above it. */
     covered: boolean;
+    /** Whether the window is too short for the usual sheet. */
+    short: boolean;
     top: Snippet;
     stage: Snippet;
     chords: Snippet;
-    /** What shows under the stage, after the chord buttons on compact. */
+    /** What scrolls under the stage on wide screens; compact has no room for it. */
     views: Snippet;
     detail: Snippet;
     bottom: Snippet;
   }
 
-  const { wide, reveal, covered, top, stage, chords, views, detail, bottom }: Props = $props();
+  const { wide, reveal, covered, short, top, stage, chords, views, detail, bottom }: Props =
+    $props();
 
   let barHeight = $state(0);
   let stageHeight = $state(0);
+  /** The stage's height when nothing covers the page: its place is held while something does. */
+  let restHeight = $state(0);
+  /** How far down the screen the pinned stage reaches. */
+  let stageBottom = $state(0);
+  let stagePane = $state<HTMLElement>();
+
+  function measure(): void {
+    if (stagePane) stageBottom = Math.ceil(stagePane.getBoundingClientRect().bottom);
+  }
+
+  function resized(height: number): void {
+    stageHeight = height;
+
+    if (!covered) restHeight = height;
+
+    measure();
+  }
+
+  $effect(() => {
+    if (covered) void tick().then(measure);
+  });
 
   // A change of layout builds some controls anew: focus on one of them moves to its counterpart.
   let builtWide = untrack(() => wide);
@@ -48,16 +72,28 @@
   });
 </script>
 
+<svelte:window onscroll={measure} onresize={measure} />
+
 <main
   data-layout={wide ? 'wide' : 'compact'}
   class:covered
+  class:short={covered && short}
+  style:--stage-bottom={covered ? `${String(stageBottom)}px` : undefined}
   style:--play-bar={wide ? undefined : `${String(barHeight)}px`}
   style:--pinned={covered ? `${String(stageHeight)}px` : undefined}
 >
   <div class="top">{@render top()}</div>
-  <div class="pane" data-pane="middle" bind:offsetHeight={stageHeight}>{@render stage()}</div>
+  <div class="pane" data-pane="middle" bind:this={stagePane} bind:offsetHeight={null, resized}>
+    {@render stage()}
+  </div>
+  {#if covered}
+    <!-- Holds the stage's place, so that neither the page's height nor its scroll changes. -->
+    <div class="held" style:height="{Math.max(restHeight - (short ? 0 : stageHeight), 0)}px"></div>
+  {/if}
   <div class="pane" data-pane="left">{@render chords()}</div>
-  <div class="pane" data-pane="views">{@render views()}</div>
+  {#if wide}
+    <div class="pane" data-pane="views">{@render views()}</div>
+  {/if}
   <div class="pane" data-pane="right">{@render detail()}</div>
   {#if covered}
     <!-- Room to scroll what is at the end of the page out from under the sheet. -->
@@ -69,6 +105,11 @@
 </main>
 
 <style>
+  /* The browser must not scroll the page to follow the stage when it is pinned or let go. */
+  :global(html) {
+    overflow-anchor: none;
+  }
+
   main {
     box-sizing: border-box;
     min-height: 100dvh;
@@ -81,7 +122,16 @@
       var(--page-left);
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    --region-gap: 1.25rem;
+    gap: var(--region-gap);
+    /* Where the sheet's top rests at half height. */
+    --half-top: max(calc(100dvh - var(--sheet-half)), var(--stage-bottom, 0px));
+  }
+
+  .held {
+    flex-shrink: 0;
+    /* It stands beside the stage, not after it. */
+    margin-top: calc(-1 * var(--region-gap));
   }
 
   .room {
@@ -109,8 +159,30 @@
     background: var(--ink);
   }
 
-  .covered [data-pane='views'] {
-    display: none;
+  /*
+   * A short window: the sheet gets all there is under the stage, which is pinned over the top bar
+   * with no more than the tiles and a lane.
+   */
+  .short {
+    --half-top: var(--stage-bottom, 0px);
+    --lane-height: 2.5rem;
+  }
+
+  .short [data-pane='middle'] {
+    position: fixed;
+    right: 0;
+    left: 0;
+    padding: max(var(--space-xs), env(safe-area-inset-top, 0px)) var(--page-right) var(--space-xs)
+      var(--page-left);
+  }
+
+  .short .held {
+    margin-top: 0;
+  }
+
+  .short .bottom {
+    padding-top: var(--space-xs);
+    padding-bottom: max(var(--space-xs), env(safe-area-inset-bottom, 0px));
   }
 
   /* What takes focus here scrolls out from under the pinned stage and the sheet. */
@@ -134,15 +206,23 @@
 
   main[data-layout='wide'] {
     display: grid;
+    /* A stage too tall for a short window scrolls, leaving what is under it some room. */
     grid-template:
       'top top top' auto
-      'left middle right' auto
-      'left views right' minmax(0, 1fr)
+      'left middle right' minmax(0, auto)
+      'left views right' minmax(8rem, 1fr)
       / var(--left-pane) minmax(0, 1fr) var(--right-pane);
     height: 100dvh;
     padding-top: max(1rem, env(safe-area-inset-top, 0px));
     padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
     gap: 1rem;
+  }
+
+  /* A short wide window: lower lanes, so that both show without scrolling the stage. */
+  @media (max-height: 40rem) {
+    main[data-layout='wide'] {
+      --lane-height: 3rem;
+    }
   }
 
   /* Scrolled to from the + tile, the chord buttons stop above the play bar. */
