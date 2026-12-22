@@ -5,7 +5,7 @@ import type { ColourToken, ThemeDef } from './themes.js';
 const MIN_TEXT_CONTRAST = 4.5;
 const MIN_NON_TEXT_CONTRAST = 3;
 const TEXT_TOKENS: readonly ColourToken[] = ['text', 'muted'];
-const TEXT_BACKGROUNDS: readonly ColourToken[] = ['ink', 'surface'];
+const TEXT_BACKGROUNDS: readonly ColourToken[] = ['ink', 'surface', 'accent-bg'];
 const MARK_TOKENS: readonly ColourToken[] = [
   'accent',
   'selected',

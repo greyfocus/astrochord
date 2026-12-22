@@ -3,7 +3,6 @@
   import type { Snippet } from 'svelte';
 
   import { PATTERN_IDS, patternName } from '$core/rhythm';
-  import type { SoundId, SoundInfo } from '$core/sound';
   import { VOICING_STYLES } from '$core/voicing';
   import type { ChordPartSettings } from '$state/parts';
 
@@ -18,22 +17,20 @@
   } from './part-copy.js';
   import { pick } from './pick.js';
   import SelectField from './SelectField.svelte';
-  import SoundField from './SoundField.svelte';
   import Switch from './Switch.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
   interface Props {
     settings: ChordPartSettings;
-    /** The sound the part plays: the saved one, or the one that replaces it. */
-    sound: SoundInfo;
-    sounds: readonly SoundInfo[];
+    /** The part's Sound control. */
+    picker: Snippet;
     onchange: (change: Partial<ChordPartSettings>) => void;
     onroll: () => void;
     /** The part's steps in one bar. */
     steps: Snippet;
   }
 
-  const { settings, sound, sounds, onchange, onroll, steps }: Props = $props();
+  const { settings, picker, onchange, onroll, steps }: Props = $props();
 
   const patternNames = PATTERN_IDS.map((id) => patternName(id));
 
@@ -44,14 +41,10 @@
   function choosePattern(index: number): void {
     onchange({ pattern: pick(PATTERN_IDS, index, settings.pattern) });
   }
-
-  function chooseSound(id: SoundId): void {
-    onchange({ sound: id });
-  }
 </script>
 
 <p class="hint">{PART_PURPOSES.chords}</p>
-<SoundField {sound} {sounds} onchange={chooseSound} />
+{@render picker()}
 <ToggleGroup
   label="Voicing"
   options={VOICING_STYLES.map((style) => VOICING_LABELS[style])}

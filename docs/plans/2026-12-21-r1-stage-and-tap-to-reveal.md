@@ -250,14 +250,14 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - `soundSize(bytes: number): string` (`4.2 MB`), `loadingLabel(fraction: number): string` (`Loading · 40%`) in `sound-copy.ts`.
   - `SoundPicker.svelte` props `{ sound: SoundInfo; sounds: readonly SoundInfo[]; load: SoundLoad | null; isLoaded: (id: SoundId) => boolean; onchoose; oncancel; onretry }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Picker: collapsed it shows `Sound: Pluck` with `aria-expanded`; expanded, one row per sound with name and character, the current one marked; a 4 200 000-byte sound not loaded shows `4.2 MB`, loaded shows no size; a synth sound shows none.
   - Chooser, with a test engine whose `load` resolves when the test says and reports progress: choosing a synth sound applies at once; choosing a downloaded sound leaves the part's sound unchanged, shows `Loading · 40%` after progress 0.4 and applies on success, after which the fake engine plays the arp's next notes in the new sound; Cancel aborts (the signal is aborted) and keeps the old sound; a rejected load shows `Couldn't load. Check your connection and try again.` and Try again loads again; choosing a second downloaded sound aborts the first; `forget` then the first load resolving applies nothing; while the loop plays, the old sound keeps sounding until the new one is applied (fake engine notes).
   - `soundSize(4_200_000)` is `4.2 MB` and `soundSize(400_000)` is `0.4 MB`; `loadingLabel(0.4)` is `Loading · 40%`.
   - The catalogue test checks every synth sound has a non-empty `character` ending in a full stop.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run src/playback` and `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** `Actions.startAgain` (Task 6) calls `forget` for both parts; until then nothing calls it but its test.
-- [ ] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Choose sounds from a list that shows their loading`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run src/playback` and `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** `Actions.startAgain` (Task 6) calls `forget` for both parts; until then nothing calls it but its test.
+- [x] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Choose sounds from a list that shows their loading`.
 
 ---
 

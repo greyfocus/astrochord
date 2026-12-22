@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Preset } from '$core/presets';
+import type { SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
@@ -12,6 +13,7 @@ import { followMeter, followMove, followRemoval } from '$state/progression';
 import type { Conductor } from './conductor.svelte.js';
 import { PLUS_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
 import type { Detail, Reveal } from './reveal.svelte.js';
+import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
 
 /** What the page's controls do: change the studio, then tell the player. */
@@ -20,6 +22,7 @@ export class Actions {
     private readonly studio: Studio,
     private readonly conductor: Conductor,
     private readonly reveal: Reveal,
+    private readonly chooser: SoundChooser,
   ) {}
 
   /** The player hears about a change only when it changed the saved state. */
@@ -109,6 +112,12 @@ export class Actions {
     this.whenChanged(this.studio.setArp(change), () => {
       this.conductor.partsChanged();
     });
+  };
+
+  /** The sound chooser's choice, once it can play. */
+  choosePartSound = (part: Part, sound: SoundId): void => {
+    if (part === 'chords') this.changeChordPart({ sound });
+    else this.changeArp({ sound });
   };
 
   /** Opens the card of the chord at `index`; its tile again closes it. */
@@ -202,6 +211,12 @@ export class Actions {
   };
 
   undo = (): void => {
+    // Undo of Start again brings the parts back: a sound still loading must not replace theirs.
+    if ((this.studio.undoPoint?.parts ?? null) !== null) {
+      this.chooser.forget('chords');
+      this.chooser.forget('arp');
+    }
+
     this.whenChanged(this.studio.undo(), () => {
       this.conductor.arrangementChanged();
     });

@@ -215,7 +215,8 @@ test('changing the chord sound while playing moves the chords to it and releases
   const release = vi.spyOn(s.engine, 'releaseAll');
 
   await openChordPart(screen);
-  await screen.getByRole('combobox', { name: 'Sound' }).selectOptions('Second test sound');
+  await screen.getByRole('button', { name: 'Sound: Test sound' }).click();
+  await screen.getByRole('button', { name: /^Second test sound/ }).click();
   await vi.waitFor(() => {
     expect(release).toHaveBeenCalledWith(expect.anything(), TEST_SOUND.id);
   });

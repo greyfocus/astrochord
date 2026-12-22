@@ -1,6 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import SelectField from './SelectField.svelte';
+import Theme from './Theme.svelte';
 
 test('without groups the options are not grouped', async () => {
   const screen = await render(SelectField, {
@@ -60,6 +61,9 @@ test('a placeholder shows while nothing is chosen, and the index skips it', asyn
 });
 
 test('a hidden label still names the select', async () => {
+  // The class that hides it is one of the page's own.
+  await render(Theme);
+
   const screen = await render(SelectField, {
     label: 'Pick',
     options: ['A'],

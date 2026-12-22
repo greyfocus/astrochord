@@ -38,6 +38,7 @@ export const wide: SoundInfo = {
   articulations: ['sustain'],
   hasPedal: false,
   downloadBytes: 0,
+  character: 'For tests.',
   credit: null,
 };
 

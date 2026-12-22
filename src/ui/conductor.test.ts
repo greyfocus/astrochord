@@ -16,6 +16,7 @@ import {
 } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
+import { chordOn, stopped } from './conductor-fixtures';
 import { Studio } from './studio.svelte.js';
 
 const FOURTH = 4;
@@ -177,3 +178,28 @@ test('the preview is the tapped chord even if the progression changes while the 
     60, 65, 69,
   ]);
 });
+
+test.each(['tap', 'toggle'] as const)(
+  'after audio failed to start, the next %s connects again and is heard',
+  async (first) => {
+    const { s, studio, link, conductor } = stopped();
+
+    const act = () => {
+      if (first === 'tap') conductor.tap(chordOn(studio, 1));
+      else conductor.toggle();
+    };
+
+    const preview = vi.spyOn(s.player, 'preview');
+    const play = vi.spyOn(s.player, 'play');
+
+    s.connectAudio.mockRejectedValueOnce(new Error('no audio'));
+    act();
+    await settle();
+    expect(link.status).toBe('failed');
+    act();
+    await vi.waitFor(() => {
+      expect(first === 'tap' ? preview : play).toHaveBeenCalledOnce();
+    });
+    expect(link.status).toBe('on');
+  },
+);

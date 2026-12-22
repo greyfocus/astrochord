@@ -1,24 +1,25 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import type { Degree } from '$core/theory';
-import { Actions } from './actions.js';
 import { setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Reveal } from './reveal.svelte.js';
 import Stage from './Stage.svelte';
 import { studioOf } from './views-fixtures';
+import { controls } from './conductor-fixtures';
 
 function props(degrees: readonly Degree[], wide = false, covered = false) {
   const studio = studioOf(degrees);
-  const conductor = new Conductor(new AudioLink(setup().connectAudio), studio);
+  const link = new AudioLink(setup().connectAudio);
+  const conductor = new Conductor(link, studio);
   const reveal = new Reveal();
 
   return {
     studio,
     conductor,
     reveal,
-    actions: new Actions(studio, conductor, reveal),
+    actions: controls(link, studio, conductor, reveal).actions,
     wide,
     covered,
   };

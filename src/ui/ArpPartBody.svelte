@@ -10,7 +10,6 @@
     fittedHits,
     isSeeded,
   } from '$core/arpeggio';
-  import type { SoundId, SoundInfo } from '$core/sound';
   import type { Meter } from '$core/time';
   import type { ArpPartSettings } from '$state/parts';
 
@@ -30,15 +29,13 @@
   } from './part-copy.js';
   import RhythmFields from './RhythmFields.svelte';
   import SeedField from './SeedField.svelte';
-  import SoundField from './SoundField.svelte';
   import Switch from './Switch.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
   interface Props {
     settings: ArpPartSettings;
-    /** The sound the part plays: the saved one, or the one that replaces it. */
-    sound: SoundInfo;
-    sounds: readonly SoundInfo[];
+    /** The part's Sound control. */
+    picker: Snippet;
     meter: Meter;
     onchange: (change: Partial<ArpPartSettings>) => void;
     onroll: () => void;
@@ -48,8 +45,7 @@
     onmore: () => void;
   }
 
-  const { settings, sound, sounds, meter, onchange, onroll, steps, moreOpen, onmore }: Props =
-    $props();
+  const { settings, picker, meter, onchange, onroll, steps, moreOpen, onmore }: Props = $props();
 
   const count = $derived(arpSteps(meter, settings.rate));
   const hits = $derived(fittedHits(settings.hits, count));
@@ -69,10 +65,6 @@
   function chooseSeed(seed: number): void {
     onchange({ seed });
   }
-
-  function chooseSound(id: SoundId): void {
-    onchange({ sound: id });
-  }
 </script>
 
 <Switch
@@ -83,8 +75,9 @@
   }}
 />
 <p class="hint">{PART_PURPOSES.arp}</p>
+<!-- Outside what the switch disables: a sound that is downloading must stay cancellable. -->
+{@render picker()}
 <fieldset disabled={!settings.on}>
-  <SoundField {sound} {sounds} onchange={chooseSound} />
   <ArpOrder mode={settings.mode} {onchange} />
   <ToggleGroup
     label="Rate"

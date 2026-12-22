@@ -1,3 +1,4 @@
+import type { SoundId } from '$core/sound';
 import type { ContextControls } from '$playback/audio-session';
 import type { Player, SoundEngine } from '$playback/player';
 
@@ -21,7 +22,9 @@ function statusOf(running: boolean): AudioStatus {
  */
 export class AudioLink {
   status: AudioStatus = $state('off');
-  rig: AudioRig | null = null;
+  rig: AudioRig | null = $state.raw(null);
+  /** Counts the loads that have ended: an engine cannot say when what it has changes. */
+  private loadsEnded = $state(0);
   private readonly connect: ConnectAudio;
   private pending: Promise<AudioRig | null> | null = null;
 
@@ -49,6 +52,21 @@ export class AudioLink {
     return this.pending;
   }
 
+  /** Loads `sound` into `rig`'s engine. Every load goes through here, so `holds` stays true. */
+  async load(rig: AudioRig, ...request: Parameters<SoundEngine['load']>): Promise<void> {
+    try {
+      await rig.engine.load(...request);
+    } finally {
+      this.loadsEnded += 1;
+    }
+  }
+
+  /** Whether the connected engine has the sound; asked again when the rig or a load changes. */
+  holds(sound: SoundId): boolean {
+    // The count is never negative: reading it is what makes the asker ask again.
+    return this.loadsEnded >= 0 && this.rig?.engine.isLoaded(sound) === true;
+  }
+
   private open(): Promise<AudioRig | null> {
     this.status = 'starting';
 
@@ -66,6 +84,8 @@ export class AudioLink {
       },
       () => {
         this.status = 'failed';
+        // The next tap connects again; calls made meanwhile shared this attempt.
+        this.pending = null;
 
         return null;
       },

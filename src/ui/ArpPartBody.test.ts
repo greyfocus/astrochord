@@ -2,13 +2,13 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import { ARP_MODES, isSeeded } from '$core/arpeggio';
-import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import ArpPartBody from './ArpPartBody.svelte';
 import { ARP_MODE_GROUPS, ARP_MODE_HINTS, ARP_MODE_LABELS, ROLL_ARP_HINTS } from './part-copy';
 import Theme from './Theme.svelte';
 
 const steps = createRawSnippet(() => ({ render: () => '<p>The steps</p>' }));
+const picker = createRawSnippet(() => ({ render: () => '<button>The sound</button>' }));
 const BASIC = ['Up', 'Down', 'Up and down', 'Down and up', 'Up and down, ends twice'];
 /** The hints of a part that draws no random notes, and More closed. */
 const HINTS = 5;
@@ -18,8 +18,7 @@ const SEEDED_HINTS = HINTS + 1;
 function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.fn()) {
   return {
     settings: { ...DEFAULT_PARTS.arp, ...overrides },
-    sound: TEST_SOUND_2,
-    sounds: [TEST_SOUND, TEST_SOUND_2],
+    picker,
     meter: '4/4' as const,
     onchange,
     onroll: vi.fn(),
@@ -47,7 +46,8 @@ test('the controls under the switch are disabled while it is off', async () => {
   await expect.element(others(screen)).toBeDisabled();
   await expect.element(button(screen, '1/16')).toBeDisabled();
   await expect.element(button(screen, 'Long')).toBeDisabled();
-  await expect.element(screen.getByRole('combobox', { name: 'Sound' })).toBeDisabled();
+  // The sound stays in reach: a download must be cancellable.
+  await expect.element(button(screen, 'The sound')).toBeEnabled();
   await expect.element(screen.getByRole('combobox', { name: 'Hits' })).toBeDisabled();
   await screen.rerender({ ...off, settings: { ...off.settings, hits: 3 } });
   await expect.element(screen.getByRole('combobox', { name: 'Rotate' })).toBeDisabled();
@@ -73,9 +73,7 @@ test('shows each control as set', async () => {
   await expect.element(button(screen, '1/4')).toHaveAttribute('aria-pressed', 'true');
   await expect.element(button(screen, '2')).toHaveAttribute('aria-pressed', 'true');
   await expect.element(button(screen, 'Short')).toHaveAttribute('aria-pressed', 'true');
-  await expect
-    .element(screen.getByRole('combobox', { name: 'Sound' }))
-    .toHaveDisplayValue('Second test sound');
+  await expect.element(screen.getByRole('button', { name: 'The sound' })).toBeVisible();
 });
 
 test('calls back with each change', async () => {
@@ -94,8 +92,6 @@ test('calls back with each change', async () => {
   expect(onchange).toHaveBeenLastCalledWith({ octaves: 3 });
   await button(screen, 'Long').click();
   expect(onchange).toHaveBeenLastCalledWith({ gate: 'long' });
-  await screen.getByRole('combobox', { name: 'Sound' }).selectOptions('Test sound');
-  expect(onchange).toHaveBeenLastCalledWith({ sound: TEST_SOUND.id });
 });
 
 test('Order has the Basic modes as buttons and the other groups under More ▾', async () => {

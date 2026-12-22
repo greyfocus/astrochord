@@ -53,6 +53,15 @@
       sans-serif;
   }
 
+  /* For screen readers only. */
+  :global(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   :global(.hint) {
     margin: var(--space-s) 0 0;
     font-size: var(--small-text);

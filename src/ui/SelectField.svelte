@@ -37,7 +37,7 @@
 </script>
 
 <div class="field">
-  <label for={id} class:hidden={hideLabel}>{label}</label>
+  <label for={id} class:visually-hidden={hideLabel}>{label}</label>
   <select
     {id}
     data-focus-key={focusKey}
@@ -66,14 +66,6 @@
 </div>
 
 <style>
-  .hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
   select {
     min-height: var(--touch-target);
     padding: var(--space-s);
