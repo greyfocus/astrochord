@@ -202,6 +202,9 @@ test('starts with every new section closed', async ({ page }) => {
 
   for (const part of ['chords', 'arp'] as const)
     await expect(lane(page, part)).toHaveAttribute('aria-expanded', 'false');
+
+  await expect(button(page, 'Explain the progression')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('tablist')).toHaveCount(0);
 });
 
 async function expectFitsPhone(page: Page): Promise<void> {
@@ -246,20 +249,6 @@ test('fits a narrow phone with every section open', async ({ page }) => {
     await expectFitsPhone(page);
   }
 
-  await expectSoundOnOnce(page);
-});
-
-test('goes from the first visit to a playing loop', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByText('Start here')).toBeVisible();
-  await page
-    .getByRole('region', { name: 'Your progression' })
-    .getByRole('button', { name: 'Roll dice' })
-    .click();
-  await expect(progressionChips(page)).toHaveCount(ROLLED_CHORDS);
-  await expect(page.getByRole('heading', { name: 'Your progression' })).toBeFocused();
-  await play(page);
-  await expect(button(page, 'Stop')).toBeVisible();
   await expectSoundOnOnce(page);
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { button, closeDetail, lane, tap, watchPage } from './helpers.ts';
+import { button, closeDetail, lane, tap, underSheet, watchPage } from './helpers.ts';
 
 /** Both too short to leave a sheet its usual share of the page. */
 const SHORT = [
@@ -14,14 +14,6 @@ watchPage();
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-/** How far the element reaches under the sheet; 0 or less means it is clear of it. */
-async function under(page: Page, element: Locator): Promise<number> {
-  const box = await element.boundingBox();
-  const sheet = await page.locator('.sheet').boundingBox();
-
-  return (box?.y ?? 0) + (box?.height ?? 0) - (sheet?.y ?? 0);
-}
-
 /** Opens a detail and closes it again, expecting the page not to move either time. */
 async function openAndClose(page: Page, opener: Locator, shown: readonly Locator[]): Promise<void> {
   await opener.evaluate((element) => {
@@ -35,7 +27,7 @@ async function openAndClose(page: Page, opener: Locator, shown: readonly Locator
   await opener.press('Enter');
 
   for (const element of shown) {
-    await expect.poll(() => under(page, element)).toBeLessThanOrEqual(0);
+    await expect.poll(() => underSheet(page, element)).toBeLessThanOrEqual(0);
     await expect(element).toBeInViewport({ ratio: 1 });
   }
 
@@ -89,7 +81,7 @@ for (const size of SHORT) {
     const tile = button(page, 'C · I, chord 1');
 
     for (const element of [tile, line, undo]) {
-      await expect.poll(() => under(page, element)).toBeLessThanOrEqual(0);
+      await expect.poll(() => underSheet(page, element)).toBeLessThanOrEqual(0);
       await expect(element).toBeInViewport({ ratio: 1 });
     }
 
