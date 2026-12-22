@@ -31,8 +31,8 @@
 **Interfaces:**
 - Produces: `type ColourToken`, `type ThemeId = 'dark'`, `interface ThemeDef`, `THEMES: readonly ThemeDef[]`, `DEFAULT_THEME: ThemeDef`, `applyTheme(root: HTMLElement, theme: ThemeDef): void`, `contrastRatio(a: string, b: string): number` (exported for the test; used by nothing else, so it may live in the test file instead).
 
-- [ ] **Step 1: Write the failing tests:** `applyTheme` on a fresh element sets `data-theme="dark"`, `color-scheme: dark` and `--surface: #1c2030`, and every token as a property; every theme value matches `/^#[0-9a-f]{6}$/`; the contrast pairs above; theme ids are unique. The config test fails on a fixture string with `#fff`, `rgb(0 0 0)`, `oklch(…)` or `color-mix(in srgb, red, var(--x))` and passes on `var(--surface)`, `color-mix(in srgb, var(--a) 70%, var(--shade))` and an id selector such as `#app`; then it scans `src/` and finds nothing outside `themes.ts`.
-- [ ] **Step 2: Run** `npx vitest run src/ui/themes.test.ts tests/config/theme-colours.test.ts`; they fail.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass, and a screenshot of the page at desktop size matches one taken before the change.
-- [ ] **Step 5: Commit** `Draw every colour from a typed theme`.
+- [x] **Step 1: Write the failing tests:** `applyTheme` on a fresh element sets `data-theme="dark"`, `color-scheme: dark` and `--surface: #1c2030`, and every token as a property; every theme value matches `/^#[0-9a-f]{6}$/`; the contrast pairs above; theme ids are unique. The config test fails on a fixture string with `#fff`, `rgb(0 0 0)`, `oklch(…)` or `color-mix(in srgb, red, var(--x))` and passes on `var(--surface)`, `color-mix(in srgb, var(--a) 70%, var(--shade))` and an id selector such as `#app`; then it scans `src/` and finds nothing outside `themes.ts`.
+- [x] **Step 2: Run** `npx vitest run src/ui/themes.test.ts tests/config/theme-colours.test.ts`; they fail.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass, and a screenshot of the page at desktop size matches one taken before the change.
+- [x] **Step 5: Commit** `Draw every colour from a typed theme`.

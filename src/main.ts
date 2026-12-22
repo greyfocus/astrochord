@@ -7,6 +7,7 @@ import { Player, TICK_INTERVAL_MS, createIntervalTicker } from '$playback/player
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import App from '$ui/App.svelte';
 import type { AudioRig, ConnectAudio } from '$ui/audio-link.svelte.js';
+import { DEFAULT_THEME, applyTheme } from '$ui/themes';
 
 async function buildRig(context: AudioContext, controls: ContextControls): Promise<AudioRig> {
   const { createSynthEngine } = await import('$playback/synth-sounds');
@@ -54,6 +55,10 @@ function browserStore(): Storage | null {
     return null;
   }
 }
+
+// index.html arrives with the default theme (scripts/theme-html.ts); this is where the theme
+// that the app runs with takes over, before anything is mounted.
+applyTheme(document.documentElement, DEFAULT_THEME);
 
 mount(App, {
   target,
