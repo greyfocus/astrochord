@@ -1,5 +1,6 @@
 <!--
-  The progression's title with Explain, a tile per chord and the + tile. It has no box of its
+  The progression's title with Explain, a tile per chord and the + tile; with no chord, what
+  to start from instead. It has no box of its
   own: its parts are placed on the stage's grid, a column per bar.
 -->
 <script lang="ts">
@@ -8,13 +9,8 @@
 
   import { chordLabel } from './chord-label.js';
   import { PLUS_KEY, tileKey } from './reveal.svelte.js';
-  import {
-    EMPTY_ROW_NOTE,
-    EXPLAIN_BUTTON_LABEL,
-    PLUS_TILE_LABEL,
-    PROGRESSION_TITLE,
-    TILE_HINT,
-  } from './stage-copy.js';
+  import { EXPLAIN_BUTTON_LABEL, PLUS_TILE_LABEL, PROGRESSION_TITLE } from './stage-copy.js';
+  import StartHere from './StartHere.svelte';
 
   const SEPARATOR = ' · ';
 
@@ -25,11 +21,12 @@
     /** The index of the chord whose card is open, or null. */
     selected: number | null;
     full: boolean;
-    showHint: boolean;
-    /** Said beside the title; empty when it shows elsewhere. */
-    position: string;
     /** Whether Explain's card is open. */
     explaining: boolean;
+    /** Whether the presets are open. */
+    choosingPreset: boolean;
+    onpreset: (opener: HTMLElement) => void;
+    onroll: () => void;
     onopen: (index: number, opener: HTMLElement) => void;
     onexplain: (opener: HTMLElement) => void;
     onplus: () => void;
@@ -40,9 +37,10 @@
     current,
     selected,
     full,
-    showHint,
-    position,
     explaining,
+    choosingPreset,
+    onpreset,
+    onroll,
     onopen,
     onexplain,
     onplus,
@@ -63,9 +61,10 @@
   >
     ⓘ
   </button>
-  {#if position !== ''}<p class="position">{position}</p>{/if}
 </div>
-{#if chords.length > 0}
+{#if chords.length === 0}
+  <StartHere {choosingPreset} {onpreset} {onroll} />
+{:else}
   <ol style:grid-column="1 / span {chords.length}">
     {#each chords as chord, index (index)}
       <li aria-current={current === index ? 'true' : undefined}>
@@ -92,28 +91,22 @@
       </li>
     {/each}
   </ol>
-{/if}
-{#if !full}
-  <button
-    type="button"
-    class="choice plus"
-    data-focus-key={PLUS_KEY}
-    aria-label={PLUS_TILE_LABEL}
-    onclick={onplus}
-  >
-    +
-  </button>
-{/if}
-{#if chords.length === 0}
-  <p class="hint">{EMPTY_ROW_NOTE}</p>
-{:else if showHint}
-  <p class="hint">{TILE_HINT}</p>
+  {#if !full}
+    <button
+      type="button"
+      class="choice plus"
+      data-focus-key={PLUS_KEY}
+      aria-label={PLUS_TILE_LABEL}
+      onclick={onplus}
+    >
+      +
+    </button>
+  {/if}
 {/if}
 
 <style>
-  /* The title and hints stay in view while a long row scrolls sideways under them. */
-  .title,
-  p {
+  /* The title stays in view while a long row scrolls sideways under it. */
+  .title {
     grid-column: 1 / -1;
     justify-self: start;
     position: sticky;
@@ -143,12 +136,12 @@
     clip-path: inset(50%);
   }
 
-  :global(main.short) .explain,
-  :global(main.short) .hint {
+  :global(main.short) .explain {
     display: none;
   }
 
   :global(main.short) .tile {
+    min-height: var(--touch-target);
     padding-block: 0;
   }
 
@@ -178,7 +171,7 @@
     align-items: center;
     justify-content: center;
     min-width: var(--touch-target);
-    min-height: var(--touch-target);
+    min-height: var(--tile-height);
     padding: var(--space-xs);
     border: var(--control-border);
     border-left: var(--function-border) solid var(--function);
@@ -220,6 +213,8 @@
 
   .tile[data-borrowed] {
     border-style: dashed;
+    /* The function colour stays whole; dashes would break it up in WebKit. */
+    border-left-style: solid;
   }
 
   .plus {

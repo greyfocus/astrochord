@@ -15,6 +15,7 @@ import {
   openLane,
   switchPart,
   openKey,
+  showBorrowed,
   play,
   progressionChips,
   STORAGE_KEY,
@@ -40,6 +41,8 @@ test('picks a key and a scale', async ({ page }) => {
     page.getByLabel('Key', { exact: true }).getByText('G♯', { exact: true }),
   ).toHaveCount(1);
   await expect(button(page, 'B♭m · i')).toBeVisible();
+  await closeKey(page);
+  await showBorrowed(page);
   await expect(button(page, 'B♭ · I')).toBeVisible();
   expect(await contextCount(page)).toBe(0);
 });
@@ -48,6 +51,7 @@ test('plays sevenths and borrowed chords', async ({ page }) => {
   await page.goto('/');
   await tap(page, 'Sevenths');
   await tap(page, 'G7 · V7');
+  await showBorrowed(page);
   await tap(page, 'Fm7 · iv7');
   await expect(button(page, 'G7 · V7, chord 1')).toBeVisible();
   await expect(button(page, 'Fm7 · iv7, chord 2')).toBeVisible();
@@ -97,6 +101,7 @@ test('finds everything again on the next visit', async ({ page }) => {
   await closeKey(page);
   await tap(page, 'Sevenths');
   await tap(page, 'B♭m7 · i7');
+  await showBorrowed(page);
   await tap(page, 'G♭maj7 · ♭VImaj7');
   await expectSoundOnOnce(page);
 
@@ -124,7 +129,7 @@ test('opens on the defaults when the save is broken', async ({ page }) => {
   await expectChosen(page, 'Scale', 'Major');
   await closeKey(page);
   await expect(button(page, 'C · I')).toBeVisible();
-  await expect(page.getByText('Tap a chord to start.')).toBeVisible();
+  await expect(page.getByText('Start here')).toBeVisible();
 });
 
 test('fits a narrow phone with sevenths, eight chords and borrowed chords', async ({ page }) => {
@@ -139,7 +144,8 @@ test('fits a narrow phone with sevenths, eight chords and borrowed chords', asyn
   await expectTouchTargets(page);
   await closeDetail(page);
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
-  await expect(page.getByText('Borrowed chords')).toBeVisible();
+  await showBorrowed(page);
+  await expect(page.getByText(/^Borrowed: taken from/)).toBeVisible();
   await openLane(page, 'chords');
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await expectTouchTargets(page);

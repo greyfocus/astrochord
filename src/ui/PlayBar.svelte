@@ -10,10 +10,23 @@
     status: string;
     /** Keeps what the sound is doing for screen readers only, where there is no room for it. */
     quiet?: boolean;
+    /**
+     * Says why Play is disabled beside it, where the position goes, so that a bar at the foot of
+     * the page keeps its height when the first chord enables Play.
+     */
+    hintBeside?: boolean;
     ontoggle: () => void;
   }
 
-  const { playing, disabled, position, status, quiet = false, ontoggle }: Props = $props();
+  const {
+    playing,
+    disabled,
+    position,
+    status,
+    quiet = false,
+    hintBeside = false,
+    ontoggle,
+  }: Props = $props();
 </script>
 
 <div class="play">
@@ -21,8 +34,9 @@
     {playing ? 'Stop' : 'Play'}
   </button>
   {#if position !== ''}<p class="position">{position}</p>{/if}
+  {#if disabled && hintBeside}<p class="hint">{PLAY_HINT}</p>{/if}
   <div class="messages">
-    {#if disabled}<p class="hint">{PLAY_HINT}</p>{/if}
+    {#if disabled && !hintBeside}<p class="hint">{PLAY_HINT}</p>{/if}
     <p class="hint" class:quiet role="status">{status}</p>
   </div>
 </div>

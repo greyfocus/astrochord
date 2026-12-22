@@ -30,9 +30,10 @@ function props(
     current: null,
     selected: null,
     full: false,
-    showHint: true,
-    position: '',
     explaining: false,
+    choosingPreset: false,
+    onpreset: vi.fn(),
+    onroll: vi.fn(),
     onopen: vi.fn(),
     onexplain: vi.fn(),
     onplus: vi.fn(),
@@ -83,21 +84,22 @@ test('the tile of the open card says it is expanded, the playing one that it is 
   await expect.element(screen.getByRole('listitem').nth(0)).not.toHaveAttribute('aria-current');
 });
 
-test('the hint to tap a chord shows while asked to', async () => {
-  const screen = await render(ProgressionRow, props());
-  const hint = screen.getByText('Tap a chord to explore it.');
-
-  await expect.element(hint).toBeVisible();
-  await screen.rerender(props({ showHint: false }));
-  await expect.element(hint).not.toBeInTheDocument();
-});
-
-test('with no chords it says how to start', async () => {
-  const screen = await render(ProgressionRow, props({ chords: [] }));
+test('with no chords it offers a preset and the dice, in place of the tiles', async () => {
+  const onpreset = vi.fn();
+  const onroll = vi.fn();
+  const screen = await render(ProgressionRow, props({ chords: [], onpreset, onroll }));
+  const preset = tile(screen, 'Try a preset');
 
   await expect.element(screen.getByRole('heading', { name: 'Your progression' })).toBeVisible();
-  await expect.element(screen.getByText('Tap a chord to start.')).toBeVisible();
-  expect(screen.getByText('Tap a chord to explore it.').elements()).toHaveLength(0);
+  await expect.element(screen.getByText('Start here')).toBeVisible();
+  await expect.element(tile(screen, 'Add a chord')).not.toBeInTheDocument();
+  await expect.element(preset).toHaveAttribute('aria-expanded', 'false');
+  await preset.click();
+  expect(onpreset).toHaveBeenCalledWith(preset.element());
+  await tile(screen, 'Roll dice').click();
+  expect(onroll).toHaveBeenCalledOnce();
+  await screen.rerender(props({ chords: [], choosingPreset: true }));
+  await expect.element(preset).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('the Explain button says whether its card is open', async () => {

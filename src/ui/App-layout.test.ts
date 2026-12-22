@@ -105,7 +105,7 @@ test('the wide top bar has Play and the audio status, and there is no play bar',
   await expect.element(header.getByRole('button', { name: 'Play' })).toBeDisabled();
   await expect.element(header.getByText('Sound starts with your first tap.')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Play' }).elements()).toHaveLength(1);
-  expect(screen.container.querySelectorAll('[role="status"]')).toHaveLength(1);
+  expect(header.element().querySelectorAll('[role="status"]')).toHaveLength(1);
 });
 
 test('the compact play bar counts the bars and then names the playing one', async () => {
@@ -236,7 +236,8 @@ test('with a sheet open, focusing Play does not scroll the page', async () => {
 test('a control that takes focus behind the sheet scrolls out from under it', async () => {
   const screen = await mountWithSheet();
   const top = () => sheet(screen).element().getBoundingClientRect().top;
-  const last = [...pane(screen, 'left').querySelectorAll('button')].at(-1) as HTMLButtonElement;
+  const buttons = pane(screen, 'left').querySelectorAll<HTMLButtonElement>('button:enabled');
+  const last = [...buttons].at(-1) as HTMLButtonElement;
 
   await expect.poll(top).toBeLessThan(window.innerHeight / 2);
   expect(last.getBoundingClientRect().bottom).toBeGreaterThan(top());

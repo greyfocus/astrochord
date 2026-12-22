@@ -55,9 +55,9 @@
   <span class="roll">
     <PianoRoll sequence={notes} {meter} {position} />
     {#if !on}
-      <span class="note">{OFF_LANE_NOTE}</span>
+      <span class="note"><span>{OFF_LANE_NOTE}</span></span>
     {:else if bars === 0}
-      <span class="note">{EMPTY_LANE_NOTE}</span>
+      <span class="note"><span>{EMPTY_LANE_NOTE}</span></span>
     {/if}
   </span>
 </button>
@@ -124,10 +124,17 @@
     inset: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 0 var(--space-s);
     color: var(--muted);
     font-size: var(--small-text);
     text-align: center;
+  }
+
+  /* As wide as what shows of a long row, and in view while it scrolls sideways. */
+  .note span {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    width: min(100%, calc(var(--view-width, 100vw) - 2 * var(--space-xs)));
+    padding: 0 var(--space-s);
   }
 </style>

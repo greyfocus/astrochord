@@ -1,23 +1,19 @@
 <script lang="ts">
   import type { SoundCatalogue } from '$core/arrangement';
   import type { Random } from '$core/random';
-  import { isFull } from '$state/progression';
   import { loadState, saveState } from '$state/saved';
   import type { KeyValueStore } from '$state/saved';
 
   import { Actions } from './actions.js';
   import { AudioLink } from './audio-link.svelte.js';
   import type { ConnectAudio } from './audio-link.svelte.js';
-  import ChordPalette from './ChordPalette.svelte';
+  import ChordButtons from './ChordButtons.svelte';
   import { Conductor } from './conductor.svelte.js';
-  import FunctionLegend from './FunctionLegend.svelte';
   import Keyboard from './Keyboard.svelte';
   import DetailView from './DetailView.svelte';
   import { Layout } from './layout.svelte.js';
   import NoteList from './NoteList.svelte';
   import PlayBar from './PlayBar.svelte';
-  import Presets from './Presets.svelte';
-  import ProgressionTools from './ProgressionTools.svelte';
   import { Reveal } from './reveal.svelte.js';
   import Shell from './Shell.svelte';
   import { shownBar } from './shown-bar.js';
@@ -124,22 +120,7 @@
     {/if}
   {/snippet}
   {#snippet chords()}
-    <ChordPalette
-      diatonic={studio.palette.diatonic}
-      borrowed={studio.palette.borrowed}
-      scale={settings.scale}
-      chordKind={settings.chordKind}
-      disabled={isFull(studio.progression)}
-      onpick={actions.tap}
-      onkind={actions.changeKind}
-    />
-    <FunctionLegend />
-    <Presets tonic={settings.tonic} scale={settings.scale} onload={actions.loadPreset} />
-    <ProgressionTools
-      canUndo={studio.canUndo}
-      onroll={actions.rollProgression}
-      onundo={actions.undo}
-    />
+    <ChordButtons {studio} {actions} {reveal} wide={layout.wide} />
   {/snippet}
   {#snippet detail()}
     <DetailView {studio} {conductor} {actions} {chooser} {reveal} wide={layout.wide} />
@@ -151,6 +132,7 @@
       position={positionLabel(conductor.currentBar, studio.chords)}
       {status}
       {quiet}
+      hintBeside
       ontoggle={actions.toggle}
     />
   {/snippet}

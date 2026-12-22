@@ -40,3 +40,21 @@ test('calls back when tapped', async () => {
   await screen.getByRole('button', { name: 'Play' }).click();
   expect(ontoggle).toHaveBeenCalledOnce();
 });
+
+test('beside the button, the hint to add a chord leaves the bar as tall as it is enabled', async () => {
+  const given = {
+    playing: false,
+    disabled: true,
+    position: '',
+    status: 'Sound on.',
+    hintBeside: true,
+    ontoggle: vi.fn(),
+  };
+  const screen = await render(PlayBar, given);
+  const height = () => screen.container.getBoundingClientRect().height;
+  const before = height();
+
+  await expect.element(screen.getByText('Add a chord to play.')).toBeVisible();
+  await screen.rerender({ ...given, disabled: false, position: '1 bar' });
+  expect(height()).toBe(before);
+});

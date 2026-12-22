@@ -9,7 +9,7 @@ import ChordPalette from './ChordPalette.svelte';
 
 function props(
   overrides: { key?: Partial<Key>; kind?: ChordKind } & Partial<
-    ComponentProps<typeof ChordPalette>
+    Omit<ComponentProps<typeof ChordPalette>, 'key'>
   > = {},
 ): ComponentProps<typeof ChordPalette> {
   const { key, kind = 'triad', ...rest } = overrides;
@@ -19,9 +19,10 @@ function props(
   return {
     diatonic,
     borrowed,
-    scale: full.scale,
+    key: full,
     chordKind: kind,
-    disabled: false,
+    full: false,
+    wide: true,
     onpick: vi.fn(),
     onkind: vi.fn(),
     ...rest,
@@ -32,7 +33,7 @@ const KEY: Key = { tonic: noteName('C'), scale: 'major' };
 const button = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
   screen.getByRole('button', { name, exact: true });
 
-test('shows the diatonic row, the hints and the instruction', async () => {
+test('shows the diatonic row and the instruction', async () => {
   const screen = await render(ChordPalette, props());
 
   for (const label of [
@@ -47,22 +48,15 @@ test('shows the diatonic row, the hints and the instruction', async () => {
     await expect.element(button(screen, label)).toBeVisible();
   }
 
-  await expect
-    .element(
-      screen.getByText(
-        "Roman numerals count the chord's step in the key: I is home; capitals are major, small letters minor, ° diminished, ø half-diminished; ♭ or ♯ means a half step lower or higher than in the major scale.",
-      ),
-    )
-    .toBeVisible();
-  await expect
-    .element(screen.getByText('Tap a chord to hear it and add it to your progression.'))
-    .toBeVisible();
+  await expect.element(screen.getByText('Tap to hear it and add it to the end.')).toBeVisible();
 });
 
-test('shows the borrowed row with its heading and hint', async () => {
+test('shows the borrowed row under the parallel key, with its hint', async () => {
   const screen = await render(ChordPalette, props());
 
-  await expect.element(screen.getByRole('heading', { name: 'Borrowed chords' })).toBeVisible();
+  await expect
+    .element(screen.getByRole('heading', { name: 'Borrowed from C minor' }))
+    .toBeVisible();
 
   for (const label of ['E♭ · ♭III', 'Fm · iv', 'A♭ · ♭VI', 'B♭ · ♭VII']) {
     await expect.element(button(screen, label)).toHaveAttribute('data-borrowed');
@@ -82,6 +76,9 @@ test('names the parallel major for a minor-tonic scale', async () => {
   const screen = await render(ChordPalette, props({ key: { scale: 'dorian' } }));
 
   await expect
+    .element(screen.getByRole('heading', { name: 'Borrowed from C major' }))
+    .toBeVisible();
+  await expect
     .element(screen.getByText(/parallel major key, the major key on the same home note/))
     .toBeVisible();
 });
@@ -94,13 +91,6 @@ test('relabels the rows as sevenths and marks the kind pressed', async () => {
   await expect.element(button(screen, 'Sevenths')).toHaveAttribute('aria-pressed', 'true');
   await expect.element(button(screen, 'Triads')).toHaveAttribute('aria-pressed', 'false');
   await expect.element(screen.getByRole('group', { name: 'Chords' })).toBeVisible();
-  await expect
-    .element(
-      screen.getByText(
-        'Triads are three-note chords; seventh chords add a fourth note for a richer, jazzier sound.',
-      ),
-    )
-    .toBeVisible();
 });
 
 test('reports the chosen kind', async () => {
@@ -133,14 +123,6 @@ test('calls back with the tapped chord, borrowed or not', async () => {
   expect(onpick).toHaveBeenNthCalledWith(2, borrowed[1]);
 });
 
-test('disables every chord button but not the kind toggle', async () => {
-  const screen = await render(ChordPalette, props({ disabled: true }));
-
-  await expect.element(button(screen, 'C · I')).toBeDisabled();
-  await expect.element(button(screen, 'Fm · iv')).toBeDisabled();
-  await expect.element(button(screen, 'Sevenths')).toBeEnabled();
-});
-
 const FUNCTION_COLOUR = 'rgb(1, 2, 3)';
 
 function withFunctionColour(): void {
@@ -157,7 +139,7 @@ test('a palette button has a thick left border in the --function colour', async 
 
   expect(getComputedStyle(one).borderLeftColor).toBe(FUNCTION_COLOUR);
   expect(getComputedStyle(one).borderLeftWidth).toBe('4px');
-  expect(getComputedStyle(one).borderTopStyle).toBe('solid');
+  expect(getComputedStyle(one).borderTopStyle).not.toBe('dashed');
 });
 
 test('a borrowed palette button has a dashed border', async () => {

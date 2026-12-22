@@ -110,6 +110,7 @@ test('a borrowed chord joins the progression with the dashed style', async () =>
   const s = setup();
   const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
 
+  await tapChord(screen, 'Borrowed');
   await tapChord(screen, 'Fm · iv');
   await expect.element(chip(screen, 'Fm · iv, chord 1')).toHaveAttribute('data-borrowed');
   await expect.element(chip(screen, 'Fm · iv, chord 1')).toHaveAttribute('data-function');

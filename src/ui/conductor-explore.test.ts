@@ -3,7 +3,7 @@ import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { Reveal } from './reveal.svelte.js';
 import { BAR, IN_BAR_2, deferLoads, finishLoads, playing, settle } from './app-fixtures';
-import { chordOn, controls, sorted, stopped } from './conductor-fixtures';
+import { chordOn, controls, deferLoadOf, sorted, stopped } from './conductor-fixtures';
 
 const HALF_BAR = BAR / 2;
 const A_LITTLE = 0.05;
@@ -248,4 +248,28 @@ test('an Add while a pair waits for its sound previews only the added chord', as
   await finishLoads(finish);
   expect(preview).toHaveBeenCalledOnce();
   expect(sorted(preview.mock.calls[0]?.[0].events)).toEqual(sorted(studio.voicings[2]));
+});
+
+test('a chord heard on its own is previewed as How it is built voices it, and added nowhere', async () => {
+  const { s, studio, conductor } = stopped();
+  const am = chordOn(studio, 6);
+
+  conductor.hearChord(am);
+  await settle();
+
+  expect(studio.chords).toHaveLength(2);
+  expect(sorted(s.engine.played)).toEqual(sorted(studio.tapVoicing(am)));
+});
+
+test('only the latest of two chords heard before the sounds load is played', async () => {
+  const { s, studio, conductor } = stopped();
+  const finish = deferLoadOf(s, TEST_SOUND.id);
+
+  conductor.hearChord(chordOn(studio, 6));
+  conductor.hearChord(chordOn(studio, 4));
+  await settle();
+  finish();
+  await settle();
+
+  expect(sorted(s.engine.played)).toEqual(sorted(studio.tapVoicing(chordOn(studio, 4))));
 });

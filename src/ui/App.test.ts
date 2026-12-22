@@ -22,13 +22,6 @@ test('shows the name, the key and every chord', async () => {
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Astrochord' })).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'C major · 96 · 4/4 ▾' })).toBeVisible();
-  await expect
-    .element(
-      screen.getByText(
-        "Roman numerals count the chord's step in the key: I is home; capitals are major, small letters minor, ° diminished, ø half-diminished; ♭ or ♯ means a half step lower or higher than in the major scale.",
-      ),
-    )
-    .toBeVisible();
 
   for (const label of [
     'C · I',
@@ -42,11 +35,9 @@ test('shows the name, the key and every chord', async () => {
     await expect.element(screen.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
 
-  await expect
-    .element(screen.getByText('Tap a chord to hear it and add it to your progression.'))
-    .toBeVisible();
+  await expect.element(screen.getByText('Tap to hear it and add it to the end.')).toBeVisible();
   await expect.element(screen.getByText('Sound starts with your first tap.')).toBeVisible();
-  await expect.element(screen.getByText('Tap a chord to start.')).toBeVisible();
+  await expect.element(screen.getByText('Start here')).toBeVisible();
   await openKey(screen);
   await expect
     .element(screen.getByText('BPM is beats per minute: how fast the music goes.'))
@@ -72,8 +63,9 @@ test('eight chords fill the progression', async () => {
 
   for (let i = 0; i < MAX_CHORDS; i += 1) await tapChord(screen, 'C · I');
 
-  await expect.element(screen.getByText('Eight chords is the most.')).toBeVisible();
-  await expect.element(screen.getByRole('button', { name: 'G · V', exact: true })).toBeDisabled();
+  await expect.element(screen.getByText('Full: remove a chord to add more.')).toBeVisible();
+  await tapChord(screen, 'G · V');
+  await expect.element(progression(screen)).toHaveLength(MAX_CHORDS);
 });
 
 test('Play is disabled until there is a chord, then toggles with Stop', async () => {
@@ -103,7 +95,7 @@ test('Remove deletes the right chip and Clear stops and empties', async () => {
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
   await clearProgression(screen);
-  await expect.element(screen.getByText('Tap a chord to start.')).toBeVisible();
+  await expect.element(screen.getByText('Start here')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
   expect(s.player.isPlaying()).toBe(false);
 });

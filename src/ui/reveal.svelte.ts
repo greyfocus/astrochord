@@ -1,9 +1,20 @@
 import { tick } from 'svelte';
 
 import type { Part } from '$core/arrangement';
-import type { PresetStyle } from '$core/presets';
+import type { Preset, PresetStyle } from '$core/presets';
+import type { UndoPoint } from '$state/session';
+import type { Parts } from '$state/parts';
+import type { Settings } from '$state/settings';
 
 export type ChordTab = 'next' | 'built' | 'why';
+
+/** A preset just loaded, with what loading it left: any change replaces one of these. */
+export interface Loaded {
+  readonly preset: Preset;
+  readonly point: UndoPoint;
+  readonly settings: Settings;
+  readonly parts: Parts;
+}
 
 /** Something that opens in the sheet or the right pane. The chord card shows the selected chord. */
 export type Detail =
@@ -16,6 +27,9 @@ export type Detail =
 
 /** The `data-focus-key` of a progression's `+` tile. */
 export const PLUS_KEY = 'plus';
+
+/** The `data-focus-key` of the empty progression's Try a preset. */
+export const TRY_PRESET_KEY = 'try-preset';
 
 /** The `data-focus-key` of the tile of the chord at an index. */
 export const tileKey = (index: number): string => `tile-${String(index)}`;
@@ -52,6 +66,7 @@ export class Reveal {
   laneTapped = $state(false);
   moreOpen: Record<Part, boolean> = $state({ chords: false, arp: false });
   presetStyle: PresetStyle = $state('pop');
+  loaded: Loaded | null = $state.raw(null);
   /** The bar of the chord card that a part sheet took the place of, while that sheet is open. */
   keptBar: number | null = $state(null);
   private opener: HTMLElement | null = null;

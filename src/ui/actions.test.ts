@@ -1,8 +1,9 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
 import { TEST_SOUND } from '$playback/fake-engine';
 import { playing, settle } from './app-fixtures';
-import { BIG_SOUND, controls, gatedView, stopped } from './conductor-fixtures';
+import { BIG_SOUND, chordOn, controls, gatedView, stopped } from './conductor-fixtures';
 import { Reveal } from './reveal.svelte.js';
 
 test('closing the chord card also selects no chord', async () => {
@@ -69,4 +70,36 @@ test('a chosen sound goes to its part', () => {
   expect(studio.parts.chords.sound).toBeNull();
   actions.choosePartSound('chords', TEST_SOUND.id);
   expect(studio.parts.chords.sound).toBe(TEST_SOUND.id);
+});
+
+test('a load that ends after Start again lands on no part', async () => {
+  const { s, studio, actions, chooser } = choseArpSound();
+
+  chooser.choose('chords', BIG_SOUND);
+  chooser.choose('arp', BIG_SOUND);
+  await settle();
+  actions.startAgain();
+
+  for (const gate of s.engine.gates) gate.finish();
+
+  await settle();
+  expect(studio.parts).toEqual(DEFAULT_PARTS);
+  expect(chooser.loads).toEqual({ chords: null, arp: null });
+  expect(studio.undoPoint?.parts).not.toBeNull();
+});
+
+const EIGHT_TONICS: readonly Degree[] = [1, 1, 1, 1, 1, 1, 1, 1];
+
+test('a chord button on a full progression previews while the loop plays on', async () => {
+  const { s, studio, link, conductor } = await playing(EIGHT_TONICS);
+  const { actions } = controls(link, studio, conductor, new Reveal());
+  const replaced = vi.spyOn(s.player, 'setSequence');
+  const heard = s.engine.played.length;
+
+  actions.tap(chordOn(studio, 5));
+  await settle();
+  expect(s.engine.played.length).toBeGreaterThan(heard);
+  expect(replaced).not.toHaveBeenCalled();
+  expect(s.player.isPlaying()).toBe(true);
+  expect(studio.progression).toHaveLength(EIGHT_TONICS.length);
 });

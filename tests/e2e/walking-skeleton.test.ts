@@ -61,19 +61,20 @@ test('fills, removes and clears the progression', async ({ page }) => {
   const palette = page.locator('button[data-function]:not([data-borrowed], [aria-expanded])');
 
   await addChords(page, MAX_CHORDS);
-  await expect(page.getByText('Eight chords is the most.')).toBeVisible();
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(palette).toHaveCount(7);
 
-  for (const button of await palette.all()) await expect(button).toBeDisabled();
+  await expect(page.getByText('Full: remove a chord to add more.')).toBeVisible();
+  await palette.first().click();
+  await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await openChord(page, 'C · I, chord 1');
   await tap(page, 'Remove C · I, chord 1');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS - 1);
-  await expect(page.getByText('Eight chords is the most.')).toHaveCount(0);
+  await expect(page.getByText('Full: remove a chord to add more.')).toHaveCount(0);
 
-  for (const button of await palette.all()) await expect(button).toBeEnabled();
+  await expect(page.getByText('Tap to hear it and add it to the end.')).toBeVisible();
   await clearProgression(page);
-  await expect(page.getByText('Tap a chord to start.')).toBeVisible();
+  await expect(page.getByText('Start here')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 });
 
@@ -82,7 +83,7 @@ test('fits a narrow phone with eight chords', async ({ page }) => {
   await addChords(page, MAX_CHORDS);
 
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
-  await expect(page.getByText('Eight chords is the most.')).toBeVisible();
+  await expect(page.getByText('Full: remove a chord to add more.')).toBeVisible();
   await expect(page.getByText('Sound on.')).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 });

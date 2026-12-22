@@ -64,6 +64,25 @@ export class Conductor {
     this.previewChange(pending, this.studio.progression.length - 1);
   }
 
+  /** Plays a chord on its own, adding nothing: a tap on a full progression. */
+  hearChord(chord: Chord): void {
+    const pending = this.link.get();
+    const preview = { notes: this.studio.tapVoicing(chord), sound: this.studio.chordSound };
+
+    this.latestTap += 1;
+    this.latestPair += 1;
+
+    const ticket = this.latestTap;
+
+    void pending.then(async (rig) => {
+      if (rig === null) return;
+
+      const ready = await this.sounds.soundLoaded(rig, preview.sound);
+
+      if (ready && ticket === this.latestTap && rig === this.link.rig) this.preview(rig, preview);
+    });
+  }
+
   /** Inserts a chord after the explored one, moves the playhead with its bar and previews it. */
   insert(ref: ChordRef): void {
     // Asked for first: iOS unlocks audio only inside the tap's handler.

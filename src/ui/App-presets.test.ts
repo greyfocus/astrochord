@@ -40,7 +40,7 @@ async function app(record: unknown = BASE) {
 }
 
 const openPresets = (screen: Screen) =>
-  screen.getByText('Presets: start from a progression in a style').click();
+  screen.getByRole('button', { name: 'Presets', exact: true }).click();
 const labels = (screen: Screen) =>
   [...progression(screen).elements()].map((item) => item.textContent.trim());
 
@@ -48,7 +48,7 @@ test('loading Axis replaces the progression', async () => {
   const { screen } = await app();
 
   await openPresets(screen);
-  await screen.getByRole('button', { name: 'Axis: I–V–vi–IV', exact: true }).click();
+  await screen.getByRole('button', { name: /^Axis/ }).click();
   expect(labels(screen)).toEqual(['C · I', 'G · V', 'Am · vi', 'F · IV']);
 });
 
@@ -57,9 +57,7 @@ test('loading Minor riff sets the scale and keeps the home note; Undo takes it b
 
   await openPresets(screen);
   await screen.getByRole('button', { name: 'Rock', exact: true }).click();
-  await screen
-    .getByRole('button', { name: 'Minor riff: i–♭VI–♭VII–i · Natural minor', exact: true })
-    .click();
+  await screen.getByRole('button', { name: /^Minor riff/ }).click();
   expect(labels(screen)).toEqual(['Cm · i', 'A♭ · ♭VI', 'B♭ · ♭VII', 'Cm · i']);
   await expect.element(screen.getByText(/^C natural minor/)).toBeVisible();
 
@@ -68,7 +66,7 @@ test('loading Minor riff sets the scale and keeps the home note; Undo takes it b
   await undo.click();
   expect(labels(screen)).toEqual(['C · I', 'F · IV']);
   await expect.element(screen.getByText(/^C major/)).toBeVisible();
-  await expect.element(undo).not.toBeInTheDocument();
+  await expect.element(undo).toBeDisabled();
 });
 
 test('after Clear, Undo brings back the chords', async () => {
@@ -94,7 +92,7 @@ test('loading a preset while the loop plays keeps it playing within the new chip
   await expect.element(progression(screen).nth(LATE_BAR)).toHaveAttribute('aria-current', 'true');
 
   await openPresets(screen);
-  await screen.getByRole('button', { name: 'Axis: I–V–vi–IV', exact: true }).click();
+  await screen.getByRole('button', { name: /^Axis/ }).click();
   s.tickThrough(IN_BAR_5, IN_BAR_5 + AFTER_LOAD);
   expect(labels(screen)).toEqual(['C · I', 'G · V', 'Am · vi', 'F · IV']);
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
@@ -108,10 +106,10 @@ test('loading a preset while the loop plays keeps it playing within the new chip
   expect(current).toHaveLength(1);
 });
 
-test('Roll a progression gives four chords from the tonic', async () => {
+test('Roll dice gives four chords from the tonic', async () => {
   const { screen } = await app();
 
-  await screen.getByRole('button', { name: 'Roll a progression' }).click();
+  await screen.getByRole('button', { name: 'Roll dice' }).click();
   expect(labels(screen)).toHaveLength(4);
   expect(labels(screen)[0]).toBe('C · I');
 });

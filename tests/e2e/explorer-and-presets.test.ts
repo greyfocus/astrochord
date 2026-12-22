@@ -4,7 +4,6 @@ import {
   clearProgression,
   closeDetail,
   closeKey,
-  disclosure,
   expectChosen,
   expectSoundOnOnce,
   expectTouchTargets,
@@ -13,7 +12,8 @@ import {
   lane,
   MAX_CHORDS,
   NARROW,
-  open,
+  rollDice,
+  showBorrowed,
   openChord,
   openExplain,
   openKey,
@@ -27,7 +27,7 @@ import {
   onOff,
 } from './helpers.ts';
 
-/** What Roll a progression gives. */
+/** What Roll dice gives. */
 const ROLLED_CHORDS = 4;
 const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
 const UNDO = 'Undo: bring back your previous progression';
@@ -43,13 +43,16 @@ async function expectScale(page: Page, scale: string): Promise<void> {
   await closeKey(page);
 }
 
+/** Loads a preset from its card, then closes the card. */
 async function loadPreset(page: Page, style: string, name: string): Promise<void> {
-  await open(page, 'Presets');
+  await tap(page, 'Presets');
   await page
     .getByRole('group', { name: 'Style', exact: true })
     .getByRole('button', { name: style, exact: true })
     .click();
-  await page.getByRole('button', { name: new RegExp(`^${name}:`) }).click();
+  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByText(`Loaded "${name}".`)).toBeVisible();
+  await closeDetail(page);
 }
 
 async function addChords(page: Page, ...names: string[]): Promise<void> {
@@ -93,7 +96,7 @@ test('takes back a cleared progression', async ({ page }) => {
 
 test('rolls a progression and a voicing and pattern', async ({ page }) => {
   await page.goto('/');
-  await tap(page, 'Roll a progression');
+  await rollDice(page);
   await expect(progressionChips(page)).toHaveCount(ROLLED_CHORDS);
   await expect(progressionChips(page).first()).toHaveText('C · I');
 
@@ -195,7 +198,7 @@ test('starts with every new section closed', async ({ page }) => {
   await addChords(page, 'C · I', 'G · V');
   await expectSoundOnOnce(page);
 
-  await expect(disclosure(page, 'Presets').first()).not.toHaveAttribute('open', /.*/);
+  await expect(button(page, 'Presets')).toHaveAttribute('aria-expanded', 'false');
 
   for (const part of ['chords', 'arp'] as const)
     await expect(lane(page, part)).toHaveAttribute('aria-expanded', 'false');
@@ -212,6 +215,7 @@ test('fits a narrow phone with every section open', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await tap(page, 'Sevenths');
+  await showBorrowed(page);
   await addChords(page, 'Cmaj7 · Imaj7', 'A♭maj7 · ♭VImaj7', 'Fm7 · iv7', 'G7 · V7');
   await addChords(page, 'Dm7 · ii7', 'Cmaj7 · Imaj7', 'Fm7 · iv7', 'G7 · V7');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
@@ -242,5 +246,35 @@ test('fits a narrow phone with every section open', async ({ page }) => {
     await expectFitsPhone(page);
   }
 
+  await expectSoundOnOnce(page);
+});
+
+test('goes from the first visit to a playing loop', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Start here')).toBeVisible();
+  await page
+    .getByRole('region', { name: 'Your progression' })
+    .getByRole('button', { name: 'Roll dice' })
+    .click();
+  await expect(progressionChips(page)).toHaveCount(ROLLED_CHORDS);
+  await expect(page.getByRole('heading', { name: 'Your progression' })).toBeFocused();
+  await play(page);
+  await expect(button(page, 'Stop')).toBeVisible();
+  await expectSoundOnOnce(page);
+});
+
+test('starts again from the menu and takes it back', async ({ page }) => {
+  await page.goto('/');
+  await addChords(page, 'C · I', 'G · V');
+  await openLane(page, 'arp');
+  await onOff(page, 'Arpeggiator').click();
+  await closeDetail(page);
+  await tap(page, 'Menu');
+  await tap(page, 'Start again');
+  await expect(progressionChips(page)).toHaveCount(0);
+  await expect(lane(page, 'arp')).toContainText('Off · tap to add an arpeggio');
+  await tap(page, UNDO);
+  await expect(progressionChips(page)).toHaveText(['C · I', 'G · V']);
+  await expect(lane(page, 'arp')).not.toContainText('Off');
   await expectSoundOnOnce(page);
 });

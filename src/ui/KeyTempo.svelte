@@ -101,6 +101,12 @@
     width: 12rem;
   }
 
+  /* The value beside its label, clear of the next control's. */
+  .tempo :global(.row) {
+    justify-content: flex-start;
+    gap: var(--space-s);
+  }
+
   .under {
     margin: 0;
   }

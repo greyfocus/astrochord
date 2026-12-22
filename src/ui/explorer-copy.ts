@@ -4,7 +4,7 @@ import type { ChordQuality, ChordTone, IntervalName, NoteName } from '$core/theo
 
 import { chordLabel } from './chord-label.js';
 import type { PairRole } from './keys.js';
-import { SCALE_LABELS } from './scale-copy.js';
+import { keyName } from './scale-copy.js';
 
 export const QUALITY_TEXT: Readonly<Record<ChordQuality, string>> = {
   major: 'Major chord: a root, a major third and a perfect fifth.',
@@ -72,9 +72,6 @@ const list = (notes: readonly NoteName[]): string => {
 };
 
 const rootOf = (chord: Move['from']): string => displayName(chord.notes[0]);
-
-const keyName = (key: Key): string =>
-  `${displayName(key.tonic)} ${SCALE_LABELS[key.scale].toLowerCase()}`;
 
 function borrowedLead(key: Key, move: Move): string {
   const parallel = parallelScale(key.scale);
