@@ -8,10 +8,24 @@
     onchange: (index: number) => void;
     /** Names the select for finding focus again after a change of layout. */
     focusKey?: string;
+    /** Shown, not to be chosen, while `selected` is -1: no option is the current one. */
+    placeholder?: string;
+    /** Keeps the label for screen readers only, where the select's own text says what it is. */
+    hideLabel?: boolean;
   }
 
-  const { label, options, groups, selected, onchange, focusKey }: Props = $props();
+  const {
+    label,
+    options,
+    groups,
+    selected,
+    onchange,
+    focusKey,
+    placeholder,
+    hideLabel = false,
+  }: Props = $props();
   const id = $props.id();
+  const unchosen = $derived(placeholder !== undefined && selected === -1);
 
   const grouped = $derived(
     (groups ?? []).map((group, index, all) => {
@@ -23,14 +37,18 @@
 </script>
 
 <div class="field">
-  <label for={id}>{label}</label>
+  <label for={id} class:hidden={hideLabel}>{label}</label>
   <select
     {id}
     data-focus-key={focusKey}
     onchange={(event) => {
-      onchange(event.currentTarget.selectedIndex);
+      // The placeholder is an option too, ahead of the others.
+      onchange(event.currentTarget.selectedIndex - (unchosen ? 1 : 0));
     }}
   >
+    {#if unchosen}
+      <option disabled selected>{placeholder}</option>
+    {/if}
     {#if groups === undefined}
       {#each options as option, index (option)}
         <option selected={index === selected}>{option}</option>
@@ -48,6 +66,14 @@
 </div>
 
 <style>
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   select {
     min-height: var(--touch-target);
     padding: var(--space-s);

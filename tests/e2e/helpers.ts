@@ -57,6 +57,11 @@ export async function tap(page: Page, name: string): Promise<void> {
   await button(page, name).click();
 }
 
+/** The on/off switch with this name. */
+export function onOff(page: Page, name: string) {
+  return page.getByRole('switch', { name, exact: true });
+}
+
 /** The tiles of the progression, apart from the lists of the views below it. */
 export function progressionChips(page: Page) {
   return page.getByLabel('Your progression').getByRole('listitem');
@@ -200,6 +205,45 @@ export async function play(page: Page): Promise<void> {
 export async function openChord(page: Page, label: string): Promise<void> {
   await tap(page, label);
   await expect(page.getByRole('tablist')).toBeVisible();
+}
+
+/** A part's lane in the stage. */
+export function lane(page: Page, part: 'chords' | 'arp') {
+  return page.locator(`[data-focus-key="lane-${part}"]`);
+}
+
+/** Opens a part's sheet from its lane; over another part's sheet, use its row of parts. */
+export async function openLane(page: Page, part: 'chords' | 'arp'): Promise<void> {
+  await lane(page, part).click();
+  await expect(page.getByRole('group', { name: 'Parts', exact: true })).toBeVisible();
+}
+
+/** Switches the open part sheet to another part. */
+export async function switchPart(page: Page, name: RegExp): Promise<void> {
+  await page
+    .getByRole('group', { name: 'Parts', exact: true })
+    .getByRole('button', { name })
+    .click();
+}
+
+/** Shows the lit keyboard, after closing any sheet: compact keeps it behind a row. */
+export async function showKeyboard(page: Page): Promise<void> {
+  if (await isWide(page)) return;
+
+  const row = button(page, 'Keyboard');
+
+  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
+}
+
+/** The lines of Notes to copy: under the keyboard on wide, a row of the open part sheet else. */
+export async function noteLines(page: Page): Promise<Locator> {
+  if (!(await isWide(page))) {
+    const row = button(page, 'Notes to copy');
+
+    if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
+  }
+
+  return page.getByRole('region', { name: 'Notes to copy' }).getByRole('listitem');
 }
 
 /** Opens the progression card: in the sheet on compact screens, in the pane on wide ones. */

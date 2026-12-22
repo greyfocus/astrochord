@@ -31,6 +31,7 @@ function props(
     selected: null,
     full: false,
     showHint: true,
+    position: '',
     explaining: false,
     onopen: vi.fn(),
     onexplain: vi.fn(),

@@ -6,6 +6,7 @@ import {
   INTO_BAR,
   clearProgression,
   memoryStore,
+  openLane,
   progression,
   renderApp,
   setup,
@@ -115,14 +116,16 @@ test('Roll a progression gives four chords from the tonic', async () => {
   expect(labels(screen)[0]).toBe('C · I');
 });
 
-test('Roll voicing and pattern changes the chord part summary', async () => {
-  const { screen } = await app();
-  const summary = () => screen.getByText(/^Chord part:/).element().textContent;
-  const before = summary();
+test('Roll voicing and pattern changes the saved chord part', async () => {
+  const { screen, store } = await app();
+  const chordPart = () =>
+    (JSON.parse(store.getItem(STORAGE_KEY) ?? '{}') as { parts?: { chords?: object } }).parts
+      ?.chords;
 
-  await screen.getByText(/^Chord part:/).click();
+  await openLane(screen, 'chords');
   await screen.getByRole('button', { name: 'Roll voicing and pattern' }).click();
-  expect(summary()).not.toBe(before);
+  expect(chordPart()).toBeDefined();
+  expect(chordPart()).not.toMatchObject({ voicing: 'close', pattern: 'block' });
 });
 
 const SAVED_SEED = 7;
@@ -144,7 +147,7 @@ test.each(['random', 'invent'] as const)(
       (JSON.parse(store.getItem(STORAGE_KEY) ?? '{}') as { parts?: { arp?: { seed?: number } } })
         .parts?.arp?.seed;
 
-    await screen.getByText(/^Arpeggiator:/).click();
+    await openLane(screen, 'arp');
 
     const notes = arpGrid(screen);
 
@@ -159,6 +162,6 @@ test.each(['random', 'invent'] as const)(
 test('Roll again is hidden in Up mode', async () => {
   const { screen } = await app({ ...BASE, parts: { arp: { on: true, mode: 'up' } } });
 
-  await screen.getByText(/^Arpeggiator:/).click();
+  await openLane(screen, 'arp');
   await expect.element(screen.getByRole('button', { name: 'Roll again' })).not.toBeInTheDocument();
 });

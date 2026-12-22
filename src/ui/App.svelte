@@ -11,22 +11,22 @@
   import ChordPalette from './ChordPalette.svelte';
   import { Conductor } from './conductor.svelte.js';
   import FunctionLegend from './FunctionLegend.svelte';
-  import ArpControls from './ArpControls.svelte';
-  import ChordPartControls from './ChordPartControls.svelte';
+  import Keyboard from './Keyboard.svelte';
   import DetailView from './DetailView.svelte';
   import { Layout } from './layout.svelte.js';
+  import NoteList from './NoteList.svelte';
   import PlayBar from './PlayBar.svelte';
   import Presets from './Presets.svelte';
   import ProgressionTools from './ProgressionTools.svelte';
   import { Reveal } from './reveal.svelte.js';
   import Shell from './Shell.svelte';
+  import { shownBar } from './shown-bar.js';
   import { spaceTogglesPlay } from './shortcuts.js';
   import Stage from './Stage.svelte';
   import { positionLabel, STATUS_TEXT } from './stage-copy.js';
   import { Studio } from './studio.svelte.js';
   import Theme from './Theme.svelte';
   import TopBar from './TopBar.svelte';
-  import WhatPlays from './WhatPlays.svelte';
 
   const {
     connectAudio,
@@ -58,9 +58,10 @@
   const layout = new Layout();
 
   const settings = $derived(studio.settings);
-  const shownBar = $derived(conductor.currentBar ?? studio.selected ?? 0);
   const status = $derived(STATUS_TEXT[link.status]);
   const covered = $derived(!layout.wide && reveal.detail !== null);
+  /** A short window under a sheet has no room for a status that asks for nothing. */
+  const quiet = $derived(covered && layout.short && !['failed', 'paused'].includes(link.status));
 
   /** Escape closes what is open; Space plays or stops, once there is a chord. */
   function shortcut(event: KeyboardEvent): void {
@@ -94,7 +95,7 @@
 <svelte:window onkeydown={shortcut} />
 <Theme />
 
-<Shell wide={layout.wide} {reveal} {covered}>
+<Shell wide={layout.wide} short={layout.short} {reveal} {covered}>
   {#snippet top()}
     <TopBar {studio} {conductor} {actions} {reveal} wide={layout.wide} {status} />
   {/snippet}
@@ -102,31 +103,21 @@
     <Stage {studio} {conductor} {actions} {reveal} wide={layout.wide} {covered} />
   {/snippet}
   {#snippet views()}
-    <ChordPartControls
-      settings={studio.parts.chords}
-      sound={studio.chordSound}
-      sounds={catalogue.sounds}
-      onchange={actions.changeChordPart}
-      onroll={actions.rollChordPart}
-    />
-    <ArpControls
-      settings={studio.parts.arp}
-      sound={studio.arpSound}
-      sounds={catalogue.sounds}
-      meter={settings.meter}
-      onchange={actions.changeArp}
-      onroll={actions.rollArpSeed}
-    />
-    <WhatPlays
-      sequence={studio.sequence}
-      chords={studio.chords}
-      meter={settings.meter}
-      {shownBar}
-      position={conductor.position}
-    />
-    {#each studio.soundNotices as notice (notice)}
-      <p class="hint">{notice}</p>
-    {/each}
+    {#if studio.chords.length > 0}
+      <Keyboard
+        sequence={studio.sequence}
+        meter={settings.meter}
+        bar={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
+        position={conductor.position}
+      />
+      <NoteList
+        sequence={studio.sequence}
+        chords={studio.chords}
+        meter={settings.meter}
+        current={conductor.currentBar}
+        part="chords"
+      />
+    {/if}
   {/snippet}
   {#snippet chords()}
     <ChordPalette
@@ -147,7 +138,7 @@
     />
   {/snippet}
   {#snippet detail()}
-    <DetailView {studio} {actions} {reveal} wide={layout.wide} />
+    <DetailView {studio} {conductor} {actions} {reveal} wide={layout.wide} />
   {/snippet}
   {#snippet bottom()}
     <PlayBar
@@ -155,6 +146,7 @@
       disabled={studio.progression.length === 0}
       position={positionLabel(conductor.currentBar, studio.chords)}
       {status}
+      {quiet}
       ontoggle={actions.toggle}
     />
   {/snippet}

@@ -28,7 +28,13 @@ const view = (wide: boolean) => {
 
   return {
     ...given,
-    props: { studio: given.studio, actions: given.actions, reveal: given.reveal, wide },
+    props: {
+      studio: given.studio,
+      conductor: given.conductor,
+      actions: given.actions,
+      reveal: given.reveal,
+      wide,
+    },
   };
 };
 

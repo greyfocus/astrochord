@@ -1,8 +1,35 @@
-import { SEEDED_ARP_MODES } from '$core/arpeggio';
-import type { ArpGate, ArpMode, ArpOctaves, SeededArpMode } from '$core/arpeggio';
+import { ARP_SEED, SEEDED_ARP_MODES, fittedRotate, isSeeded } from '$core/arpeggio';
+import type { ArpGate, ArpMode, SeededArpMode } from '$core/arpeggio';
 import type { Part } from '$core/arrangement';
 import type { PatternId } from '$core/rhythm';
+import type { StepCount } from '$core/time';
 import type { VoicingStyle } from '$core/voicing';
+import type { ArpPartSettings } from '$state/parts';
+
+/** How each part is named on its lane and in the sheet's row of parts. */
+export const LANE_NAMES: Readonly<Record<Part, string>> = { chords: 'Chords', arp: 'Arp' };
+
+export const PART_PURPOSES: Readonly<Record<Part, string>> = {
+  chords: 'The chords themselves, struck in a rhythm.',
+  arp: "Play an arpeggio. The chord's notes one at a time, in a pattern.",
+};
+
+export const OFF_LANE_NOTE = 'Off · tap to add an arpeggio';
+
+export const PARTS_LABEL = 'Parts';
+
+/** A part in the sheet's row, saying whether it plays when it can be switched off. */
+export const partRowLabel = (part: Part, arpOn: boolean): string =>
+  part === 'arp' ? `${LANE_NAMES.arp} · ${arpOn ? 'on' : 'off'}` : LANE_NAMES[part];
+
+export const ORDER_LABEL = 'Order';
+
+export const MORE_ORDERS_LABEL = 'More ▾';
+
+/** The accessible name of that menu, which says what there is more of. */
+export const MORE_ORDERS_NAME = 'More orders';
+
+export const MORE_LABEL = 'More';
 
 export const VOICING_LABELS: Readonly<Record<VoicingStyle, string>> = {
   close: 'Close',
@@ -80,27 +107,14 @@ export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {
   long: 'Long',
 };
 
-export const ARP_HINT = "An arpeggiator plays the chord's notes one after another.";
 export const ARP_RATE_HINT = 'Rate: how often a new note starts. 1/16 is the fastest.';
 export const ARP_OCTAVES_HINT =
   'Octaves: how many octaves the notes climb before starting again from the bottom.';
 export const ARP_GATE_HINT = 'Gate: how long each note is held before the next one.';
 
-const OCTAVE_LABELS: Readonly<Record<ArpOctaves, string>> = {
-  1: '1 octave',
-  2: '2 octaves',
-  3: '3 octaves',
-};
-
-export function octavesLabel(octaves: ArpOctaves): string {
-  return OCTAVE_LABELS[octaves];
-}
-
-const PART_NAMES: Readonly<Record<Part, string>> = { chords: 'chord part', arp: 'arpeggiator' };
-
 /** The note shown when a part's saved sound is not in the catalogue. */
-export function soundNotice(part: Part, replacement: string): string {
-  return `Your saved sound isn't available, so the ${PART_NAMES[part]} uses ${replacement}.`;
+export function soundNotice(replacement: string): string {
+  return `${replacement} is playing instead.`;
 }
 
 /** The button that draws a new voicing and pattern. */
@@ -159,4 +173,17 @@ const NAMED_RHYTHMS: readonly { hits: number; steps: number; hint: string }[] = 
 /** The hint for a well-known Euclidean rhythm, if `k` hits in `n` steps is one. */
 export function namedRhythm(k: number, n: number): string | undefined {
   return NAMED_RHYTHMS.find((rhythm) => rhythm.hits === k && rhythm.steps === n)?.hint;
+}
+
+/** What the More row says after its name: each setting inside that is not at its default. */
+export function moreSummary(settings: ArpPartSettings, steps: StepCount, fitted: number): string {
+  const thinned = fitted < steps;
+  const rotate = fittedRotate(settings.rotate, steps);
+  const changed = [
+    thinned ? `${hitsLabel(fitted, steps)} rhythm` : null,
+    thinned && rotate !== 0 ? `rotated ${String(rotate)}` : null,
+    isSeeded(settings.mode) && settings.seed !== ARP_SEED ? `seed ${String(settings.seed)}` : null,
+  ].filter((part) => part !== null);
+
+  return changed.map((change) => ` · ${change}`).join('');
 }

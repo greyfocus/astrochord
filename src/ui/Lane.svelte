@@ -1,0 +1,133 @@
+<!--
+  One part's lane: its notes over the whole loop, on the columns of the tiles above it. The whole
+  lane is the button that opens the part's sheet.
+-->
+<script lang="ts">
+  import type { Part, Sequence } from '$core/arrangement';
+  import { partSequence } from '$core/readout';
+  import { stepsPerBar } from '$core/time';
+  import type { Meter, Position } from '$core/time';
+
+  import { LANE_NAMES, OFF_LANE_NOTE } from './part-copy.js';
+  import PianoRoll from './PianoRoll.svelte';
+  import { laneKey } from './reveal.svelte.js';
+  import { EMPTY_LANE_NOTE } from './stage-copy.js';
+
+  interface Props {
+    part: Part;
+    /** The whole loop; the lane draws its part's events. */
+    sequence: Sequence;
+    meter: Meter;
+    /** The loop position sounding now; null when stopped. */
+    position: Position | null;
+    on: boolean;
+    notice: string | null;
+    /** Whether the part's sheet is open. */
+    expanded: boolean;
+    /** Whether an open sheet concerns something else. */
+    hidden: boolean;
+    onopen: (opener: HTMLElement) => void;
+  }
+
+  const { part, sequence, meter, position, on, notice, expanded, hidden, onopen }: Props = $props();
+
+  const bars = $derived(sequence.length / stepsPerBar(meter));
+  const notes = $derived(partSequence(sequence, part));
+</script>
+
+<button
+  type="button"
+  class="lane"
+  data-focus-key={laneKey(part)}
+  aria-expanded={expanded}
+  {hidden}
+  style:grid-column={bars > 0 ? `1 / span ${String(bars)}` : '1 / -1'}
+  onclick={(event) => {
+    onopen(event.currentTarget);
+  }}
+>
+  <span class="head">
+    <span>{LANE_NAMES[part]} <span aria-hidden="true">▸</span></span>
+    {#if notice !== null}
+      <span class="notice">{notice}</span>
+    {/if}
+  </span>
+  <span class="roll">
+    <PianoRoll sequence={notes} {meter} {position} />
+    {#if !on}
+      <span class="note">{OFF_LANE_NOTE}</span>
+    {:else if bars === 0}
+      <span class="note">{EMPTY_LANE_NOTE}</span>
+    {/if}
+  </span>
+</button>
+
+<style>
+  .lane {
+    display: flex;
+    flex-direction: column;
+    /* Its text never widens the columns. */
+    contain: inline-size;
+    min-height: var(--touch-target);
+    /* Half a column gap over each side, so each bar line falls midway between two tiles. */
+    margin: 0 calc(var(--column-gap) / -2);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    outline-offset: 0;
+  }
+
+  .lane[hidden] {
+    display: none;
+  }
+
+  .lane[aria-expanded='true'] {
+    outline: var(--marker-width) solid var(--selected);
+  }
+
+  /* After the selected outline: focus shows on an open lane too. */
+  .lane:focus-visible {
+    outline: calc(2 * var(--marker-width)) double var(--text);
+  }
+
+  /* In view while a long row scrolls sideways under it. */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-s);
+    align-self: flex-start;
+    position: sticky;
+    left: 0;
+    padding: var(--space-xs) var(--space-s);
+    font-size: var(--small-text);
+  }
+
+  :global(main.short) .head {
+    padding-block: 0;
+  }
+
+  .notice {
+    color: var(--muted);
+  }
+
+  .roll {
+    display: block;
+    position: relative;
+  }
+
+  .note {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-s);
+    color: var(--muted);
+    font-size: var(--small-text);
+    text-align: center;
+  }
+</style>

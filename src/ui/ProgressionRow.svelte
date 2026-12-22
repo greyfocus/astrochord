@@ -26,6 +26,8 @@
     selected: number | null;
     full: boolean;
     showHint: boolean;
+    /** Said beside the title; empty when it shows elsewhere. */
+    position: string;
     /** Whether Explain's card is open. */
     explaining: boolean;
     onopen: (index: number, opener: HTMLElement) => void;
@@ -39,6 +41,7 @@
     selected,
     full,
     showHint,
+    position,
     explaining,
     onopen,
     onexplain,
@@ -60,6 +63,7 @@
   >
     ⓘ
   </button>
+  {#if position !== ''}<p class="position">{position}</p>{/if}
 </div>
 {#if chords.length > 0}
   <ol style:grid-column="1 / span {chords.length}">
@@ -127,6 +131,27 @@
     margin: 0;
   }
 
+  /*
+   * A short window has room over a sheet for the tiles and a lane only. The heading stays, unseen,
+   * for where focus goes when nothing else can take it.
+   */
+  :global(main.short) .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :global(main.short) .explain,
+  :global(main.short) .hint {
+    display: none;
+  }
+
+  :global(main.short) .tile {
+    padding-block: 0;
+  }
+
   .explain[aria-expanded='true'] {
     border-color: var(--selected);
     background: var(--accent-bg);
@@ -186,6 +211,11 @@
 
   .tile[aria-expanded='true'] {
     outline: var(--marker-width) solid var(--selected);
+  }
+
+  /* After the selected outline: focus shows on an open tile too. */
+  .tile:focus-visible {
+    outline: calc(2 * var(--marker-width)) double var(--text);
   }
 
   .tile[data-borrowed] {

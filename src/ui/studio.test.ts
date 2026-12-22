@@ -117,7 +117,7 @@ test('each part plays its own default sound when none was saved', () => {
 
   expect(studio.chordSound).toBe(TEST_SOUND);
   expect(studio.arpSound).toBe(TEST_SOUND_2);
-  expect(studio.soundNotices).toEqual([]);
+  expect(studio.soundNoticeOf).toEqual({ chords: null, arp: null });
 });
 
 test('a part setting changes the sequence and is saved', () => {
@@ -158,9 +158,7 @@ test('an unknown saved sound gives the default sound and a notice', () => {
   );
 
   expect(studio.chordSound).toBe(TEST_SOUND);
-  expect(studio.soundNotices).toEqual([
-    "Your saved sound isn't available, so the chord part uses Test sound.",
-  ]);
+  expect(studio.soundNoticeOf).toEqual({ chords: 'Test sound is playing instead.', arp: null });
 });
 
 test('two unknown sounds give two notices, the arpeggiator replaced by the fallback', () => {
@@ -172,10 +170,10 @@ test('two unknown sounds give two notices, the arpeggiator replaced by the fallb
   );
 
   expect(studio.arpSound).toBe(TEST_SOUND);
-  expect(studio.soundNotices).toEqual([
-    "Your saved sound isn't available, so the chord part uses Test sound.",
-    "Your saved sound isn't available, so the arpeggiator uses Test sound.",
-  ]);
+  expect(studio.soundNoticeOf).toEqual({
+    chords: 'Test sound is playing instead.',
+    arp: 'Test sound is playing instead.',
+  });
 });
 
 test.each([
@@ -192,9 +190,7 @@ test.each([
   );
 
   studio.setChordPart(change);
-  expect(studio.soundNotices).toEqual([
-    "Your saved sound isn't available, so the arpeggiator uses Test sound.",
-  ]);
+  expect(studio.soundNoticeOf).toEqual({ chords: null, arp: 'Test sound is playing instead.' });
   expect(studio.parts.chords.sound).toBe('sound' in change ? change.sound : TEST_SOUND.id);
   expect(save).toHaveBeenCalledOnce();
 });
@@ -209,9 +205,9 @@ test('changing an arpeggiator setting clears its notice and saves the sound', ()
 
   studio.setArp({ mode: 'down' });
   expect(studio.parts.arp.sound).toBe(TEST_SOUND.id);
-  expect(studio.soundNotices).toHaveLength(1);
+  expect(studio.soundNoticeOf).toEqual({ chords: 'Test sound is playing instead.', arp: null });
   studio.setChordPart({ voiceLeading: false });
-  expect(studio.soundNotices).toEqual([]);
+  expect(studio.soundNoticeOf).toEqual({ chords: null, arp: null });
 });
 
 test('a setting changed while no sound is saved keeps the default unsaved', () => {
@@ -254,4 +250,10 @@ test('starts again, and its undo point brings everything back', () => {
   studio.undo();
   expect(studio.progression).toEqual(ONE.progression);
   expect(studio.undoPoint).toBeNull();
+});
+
+test('offers the catalogue’s sounds', () => {
+  const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE, seededRandom(1));
+
+  expect(studio.sounds).toBe(TEST_CATALOGUE.sounds);
 });

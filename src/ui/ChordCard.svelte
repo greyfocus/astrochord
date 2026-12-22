@@ -264,6 +264,12 @@
     box-shadow: 0 var(--space-m) var(--ink);
   }
 
+  /* A short window has no room to hold it: it ends the card. */
+  :global(main.short) .footer {
+    position: static;
+    box-shadow: none;
+  }
+
   /* What takes focus scrolls up clear of the footer and the scroller's padding under it. */
   .panel :global(*) {
     scroll-margin-bottom: calc(var(--footer) + var(--space-m));

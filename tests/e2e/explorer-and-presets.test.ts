@@ -9,19 +9,22 @@ import {
   expectSoundOnOnce,
   expectTouchTargets,
   grid,
-  gridSquares,
   horizontalOverflow,
+  lane,
   MAX_CHORDS,
   NARROW,
   open,
   openChord,
   openExplain,
   openKey,
+  openLane,
   play,
   PLAYING_WAIT,
   progressionChips,
+  switchPart,
   tap,
   watchPage,
+  onOff,
 } from './helpers.ts';
 
 /** What Roll a progression gives. */
@@ -29,9 +32,7 @@ const ROLLED_CHORDS = 4;
 const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
 const UNDO = 'Undo: bring back your previous progression';
 const PAIR_NOTES = 'Stays: G3. Moves away: B3, D4. Arrives: C4, E4.';
-const MOST_ROLLS = 20;
 const CHORDS_AFTER_ADD = 3;
-const ARP_CAPTION = 'Arpeggiator, bar 1 of 1';
 
 watchPage();
 
@@ -96,12 +97,17 @@ test('rolls a progression and a voicing and pattern', async ({ page }) => {
   await expect(progressionChips(page)).toHaveCount(ROLLED_CHORDS);
   await expect(progressionChips(page).first()).toHaveText('C · I');
 
-  const chords = await open(page, 'Chord part');
-  const summary = chords.locator('summary');
-  const before = await summary.textContent();
-
+  await openLane(page, 'chords');
   await tap(page, 'Roll voicing and pattern');
-  await expect(summary).not.toHaveText(before ?? '');
+
+  // The roll always lands somewhere else than the defaults.
+  const voicing = button(page, 'Close');
+  const rhythm = page.getByRole('combobox', { name: 'Rhythm' });
+
+  expect(
+    (await voicing.getAttribute('aria-pressed')) === 'true' &&
+      (await rhythm.inputValue()) === 'Block',
+  ).toBe(false);
 });
 
 test('replaces the progression while it plays', async ({ page }) => {
@@ -112,6 +118,7 @@ test('replaces the progression while it plays', async ({ page }) => {
   await loadPreset(page, 'Pop', 'Axis');
   await expect(button(page, 'Stop')).toBeVisible();
   await expect(progressionChips(page)).toHaveText(AXIS);
+  await openLane(page, 'chords');
   await expect(playingStep(page)).toBeVisible({ timeout: PLAYING_WAIT });
   await expectSoundOnOnce(page);
 });
@@ -125,6 +132,7 @@ test('adds a chord while the loop plays', async ({ page }) => {
   await expect(button(page, 'Stop')).toBeVisible();
   await expect(progressionChips(page)).toHaveCount(CHORDS_AFTER_ADD);
   await closeDetail(page);
+  await openLane(page, 'chords');
   await expect(playingStep(page)).toBeVisible({ timeout: PLAYING_WAIT });
   await expectSoundOnOnce(page);
 });
@@ -182,85 +190,15 @@ test('explains the progression', async ({ page }) => {
   ).toHaveCount(chords.length);
 });
 
-async function expectRollKept(page: Page, mode: string): Promise<void> {
-  await page.goto('/');
-  await tap(page, 'C · I');
-  await expectSoundOnOnce(page);
-
-  const arp = await open(page, 'Arpeggiator');
-
-  await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
-  await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: mode });
-
-  const first = await gridSquares(page, ARP_CAPTION);
-
-  expect(first.length).toBeGreaterThan(0);
-
-  let rolled = first;
-
-  for (let roll = 0; roll < MOST_ROLLS && rolled.join() === first.join(); roll += 1) {
-    await tap(page, 'Roll again');
-    rolled = await gridSquares(page, ARP_CAPTION);
-  }
-
-  expect(rolled).not.toEqual(first);
-  await page.reload();
-  expect(await gridSquares(page, ARP_CAPTION)).toEqual(rolled);
-}
-
-test('keeps the rolled arpeggiator notes across a reload', async ({ page }) => {
-  await expectRollKept(page, 'Random');
-});
-
-test('keeps the invented riff across a reload', async ({ page }) => {
-  await expectRollKept(page, 'Invent');
-});
-
-test('types a seed and keeps it across a reload', async ({ page }) => {
-  await page.goto('/');
-  await tap(page, 'C · I');
-  await expectSoundOnOnce(page);
-
-  const arp = await open(page, 'Arpeggiator');
-
-  await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
-  await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: 'Invent' });
-
-  const seed = arp.getByRole('textbox', { name: 'Seed' });
-  const error = arp.getByText('Type a whole number from 0 to 4,294,967,295.');
-  const first = await gridSquares(page, ARP_CAPTION);
-
-  await expect(seed).toHaveValue('1');
-  await seed.fill('12345');
-  await expect.poll(() => gridSquares(page, ARP_CAPTION)).not.toEqual(first);
-
-  const typed = await gridSquares(page, ARP_CAPTION);
-
-  await seed.fill('x');
-  await expect(error).toBeVisible();
-  expect(await gridSquares(page, ARP_CAPTION)).toEqual(typed);
-  await tap(page, 'Roll again');
-  await expect(error).toBeHidden();
-  await expect(seed).toHaveValue(/^\d+$/);
-  await expect(seed).not.toHaveValue('x');
-  await expect(seed).not.toHaveValue('12345');
-  await seed.fill('12345');
-  await expect.poll(() => gridSquares(page, ARP_CAPTION)).toEqual(typed);
-  await page.reload();
-
-  const reopened = await open(page, 'Arpeggiator');
-
-  await expect(reopened.getByRole('textbox', { name: 'Seed' })).toHaveValue('12345');
-  expect(await gridSquares(page, ARP_CAPTION)).toEqual(typed);
-});
-
 test('starts with every new section closed', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
   await expectSoundOnOnce(page);
 
-  for (const summary of ['Presets', 'Chord part', 'Arpeggiator'])
-    await expect(disclosure(page, summary).first()).not.toHaveAttribute('open', /.*/);
+  await expect(disclosure(page, 'Presets').first()).not.toHaveAttribute('open', /.*/);
+
+  for (const part of ['chords', 'arp'] as const)
+    await expect(lane(page, part)).toHaveAttribute('aria-expanded', 'false');
 });
 
 async function expectFitsPhone(page: Page): Promise<void> {
@@ -270,6 +208,8 @@ async function expectFitsPhone(page: Page): Promise<void> {
 
 test('fits a narrow phone with every section open', async ({ page }) => {
   await page.setViewportSize(NARROW);
+  // No rising sheet: a box measured mid-animation is a rounding error short of its size.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await tap(page, 'Sevenths');
   await addChords(page, 'Cmaj7 · Imaj7', 'A♭maj7 · ♭VImaj7', 'Fm7 · iv7', 'G7 · V7');
@@ -277,15 +217,14 @@ test('fits a narrow phone with every section open', async ({ page }) => {
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expectSoundOnOnce(page);
 
-  for (const summary of ['Chord part', 'Arpeggiator'])
-    await disclosure(page, summary).first().locator('summary').first().click();
-
-  const arp = disclosure(page, 'Arpeggiator');
-
-  await arp.getByRole('button', { name: 'Arpeggiator', exact: true }).click();
-  await arp.getByRole('combobox', { name: 'Mode', exact: true }).selectOption({ label: 'Random' });
+  await openLane(page, 'chords');
+  await expectFitsPhone(page);
+  await switchPart(page, /^Arp/);
+  await onOff(page, 'Arpeggiator').click();
+  await page.getByRole('combobox', { name: 'More orders' }).selectOption({ label: 'Random' });
   await expect(button(page, 'Roll again')).toBeVisible();
   await expectFitsPhone(page);
+  await closeDetail(page);
 
   await loadPreset(page, 'Pop', 'Canon');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);

@@ -8,10 +8,12 @@
     /** Empty when there is nothing to say, or the position shows elsewhere. */
     position: string;
     status: string;
+    /** Keeps what the sound is doing for screen readers only, where there is no room for it. */
+    quiet?: boolean;
     ontoggle: () => void;
   }
 
-  const { playing, disabled, position, status, ontoggle }: Props = $props();
+  const { playing, disabled, position, status, quiet = false, ontoggle }: Props = $props();
 </script>
 
 <div class="play">
@@ -21,7 +23,7 @@
   {#if position !== ''}<p class="position">{position}</p>{/if}
   <div class="messages">
     {#if disabled}<p class="hint">{PLAY_HINT}</p>{/if}
-    <p class="hint" role="status">{status}</p>
+    <p class="hint" class:quiet role="status">{status}</p>
   </div>
 </div>
 
@@ -49,5 +51,14 @@
 
   .messages {
     flex-basis: 100%;
+  }
+
+  .quiet {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 </style>

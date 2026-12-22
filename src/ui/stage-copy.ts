@@ -25,6 +25,10 @@ export const TILE_HINT = 'Tap a chord to explore it.';
 
 export const FULL_NOTE = 'Eight chords is the most.';
 
+export const LANE_HINT = 'Tap a lane to change how it plays.';
+
+export const EMPTY_LANE_NOTE = 'Add chords to hear them here.';
+
 export const PLAY_HINT = 'Add a chord to play.';
 
 /** The text of the button that opens the key and tempo sheet: `C major · 96 · 4/4 ▾`. */
