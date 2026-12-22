@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { MAX_CHORDS } from '$state/progression';
+import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 import {
   add,
@@ -15,10 +16,12 @@ import {
   setArp,
   setChordKind,
   setChordPart,
+  setKeyboardOpen,
   setMeter,
   setScale,
   setTempo,
   setTonic,
+  startAgain,
   undo,
   type Session,
 } from './session';
@@ -72,6 +75,7 @@ describe('replaceProgression', () => {
       scale: before.saved.settings.scale,
       progression: before.saved.progression,
       selected: 1,
+      parts: null,
     });
   });
 
@@ -160,5 +164,102 @@ describe('what keeps or drops the undo point', () => {
     expect(remove(s, 9)).toBe(s);
     expect(setScale(s, s.saved.settings.scale)).toBe(s);
     expect(setTonic(s, s.saved.settings.tonic)).toBe(s);
+  });
+});
+
+/** Triads on degrees 1, 6, 4, 5 of D dorian; every setting and both parts away from defaults. */
+function busy(): Session {
+  const six = { degree: 6, borrowed: false, seventh: false } as const;
+  const settings = {
+    tonic: pitchClass(noteName('D')),
+    scale: 'dorian',
+    meter: '3/4',
+    tempo: bpm(120),
+    chordKind: 'seventh',
+  } as const;
+  const saved = { ...start.saved, settings, progression: [one, six, four, five] };
+
+  return setArp(setChordPart({ ...start, selected: 2, saved }, { voicing: 'open' }), { on: true });
+}
+
+describe('startAgain', () => {
+  it('clears the chords, the selection and both parts, and keeps the settings', () => {
+    const before = busy();
+    const next = startAgain(before);
+
+    expect(next.saved.progression).toEqual([]);
+    expect(next.saved.parts).toEqual(DEFAULT_PARTS);
+    expect(next.saved.settings).toBe(before.saved.settings);
+    expect(next.selected).toBeNull();
+  });
+
+  it('is undone as a whole, parts included', () => {
+    const before = busy();
+    const restored = undo(startAgain(before));
+
+    expect(restored.saved.progression).toBe(before.saved.progression);
+    expect(restored.saved.parts).toEqual(before.saved.parts);
+    expect(restored.saved.parts.arp.on).toBe(true);
+    expect(restored.saved.parts.chords.voicing).toBe('open');
+    expect(restored.selected).toBe(2);
+    expect(restored.undo).toBeNull();
+  });
+
+  it('returns the same session when there is nothing to reset', () => {
+    expect(startAgain(start)).toBe(start);
+  });
+
+  it.each([
+    ['chords alone', { ...start, saved: { ...start.saved, progression: [one] } }],
+    ['a chord part setting alone', setChordPart(start, { voicing: 'open' })],
+    ['an arpeggiator setting alone', setArp(start, { on: true })],
+  ])('resets %s', (_name, before) => {
+    const next = startAgain(before);
+
+    expect(next.saved.progression).toEqual([]);
+    expect(next.saved.parts).toEqual(DEFAULT_PARTS);
+    expect(undo(next).saved).toEqual(before.saved);
+  });
+
+  it.each([
+    ['a chord part', (s: Session) => setChordPart(s, { voicing: 'spread' })],
+    ['an arpeggiator', (s: Session) => setArp(s, { on: true })],
+  ])('loses its undo point to %s change, so that change stays', (_name, change) => {
+    const changed = change(startAgain(busy()));
+
+    expect(changed.undo).toBeNull();
+    expect(undo(changed)).toBe(changed);
+  });
+
+  it('keeps its undo point when a part change changes nothing', () => {
+    const next = startAgain(busy());
+
+    expect(setChordPart(next, {})).toBe(next);
+    expect(setArp(next, { on: false })).toBe(next);
+  });
+});
+
+describe('a part change after a replacement', () => {
+  it('stays through Undo, which brings only the progression back', () => {
+    const changed = setChordPart(undoable(), { voicing: 'spread' });
+    const restored = undo(changed);
+
+    expect(restored.saved.progression).toEqual([one, four, five]);
+    expect(restored.saved.parts.chords.voicing).toBe('spread');
+  });
+});
+
+describe('setKeyboardOpen', () => {
+  it('changes only the keyboard row, keeping the undo point', () => {
+    const s = undoable();
+    const next = setKeyboardOpen(s, true);
+
+    expect(next.saved).toEqual({ ...s.saved, keyboardOpen: true });
+    expect(next.selected).toBe(s.selected);
+    expect(next.undo).toBe(s.undo);
+  });
+
+  it('returns the same session when nothing changes', () => {
+    expect(setKeyboardOpen(start, false)).toBe(start);
   });
 });

@@ -54,6 +54,7 @@ describe('the saved record', () => {
         chords: { ...DEFAULT_PARTS.chords, voicing: 'open', sound: soundId('soft-pad') },
         arp: { ...DEFAULT_PARTS.arp, on: true, octaves: 2 },
       },
+      keyboardOpen: true,
     };
     const store = memory();
 
@@ -90,6 +91,21 @@ describe('the saved record', () => {
 
     expect(parsed.settings[field]).toBe(DEFAULT_STATE.settings[field]);
     expect({ ...parsed.settings, [field]: 0 }).toEqual({ ...kept.settings, [field]: 0 });
+  });
+
+  it.each([
+    ['no keyboardOpen field', undefined],
+    ['a keyboardOpen that is not a boolean', 'yes'],
+  ])('keeps the keyboard row closed, and the rest, for %s', (_name, keyboardOpen) => {
+    const parsed = parseState({ ...valid, keyboardOpen });
+
+    expect(parsed.keyboardOpen).toBe(false);
+    expect(parsed.progression).toEqual(parseState(valid).progression);
+    expect(parsed.progression).toHaveLength(valid.progression.length);
+  });
+
+  it('reads an open keyboard row', () => {
+    expect(parseState({ ...valid, keyboardOpen: true }).keyboardOpen).toBe(true);
   });
 
   it('keeps a valid record whole', () => {

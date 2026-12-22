@@ -2,6 +2,7 @@ import { normaliseRef, sameRefs } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
+import { DEFAULT_PARTS } from '$state/parts';
 import type { ArpPartSettings, ChordPartSettings, Parts } from '$state/parts';
 import {
   addChord,
@@ -16,11 +17,13 @@ import type { Progression } from '$state/progression';
 import type { SavedState } from '$state/saved';
 import type { Settings } from '$state/settings';
 
-/** What replacing the progression took away, so one Undo can bring it back. */
+/** What replacing the progression or starting again took away, so one Undo can bring it back. */
 export interface UndoPoint {
   readonly scale: ScaleName;
   readonly progression: Progression;
   readonly selected: number | null;
+  /** The parts as they were, when they were reset too; null leaves the current ones. */
+  readonly parts: Parts | null;
 }
 
 /** The saved state, which chord (if any) is selected, and the one level of undo (not saved). */
@@ -49,10 +52,16 @@ function withSettings(session: Session, change: Partial<Settings>): Session {
   };
 }
 
-function withParts(session: Session, change: Partial<Parts>): Session {
-  const { parts } = session.saved;
+/** A change to a part; it drops an undo point holding the parts, so Undo cannot throw it away. */
+function changeParts(session: Session, change: Partial<Parts>): Session {
+  const { saved, undo } = session;
+  const undoHoldsParts = undo !== null && undo.parts !== null;
 
-  return { ...session, saved: { ...session.saved, parts: { ...parts, ...change } } };
+  return {
+    ...session,
+    saved: { ...saved, parts: { ...saved.parts, ...change } },
+    undo: undoHoldsParts ? null : undo,
+  };
 }
 
 function withProgression(
@@ -95,14 +104,20 @@ export function setChordPart(session: Session, change: Partial<ChordPartSettings
   const { chords } = session.saved.parts;
 
   return differs(chords, change)
-    ? withParts(session, { chords: { ...chords, ...change } })
+    ? changeParts(session, { chords: { ...chords, ...change } })
     : session;
 }
 
 export function setArp(session: Session, change: Partial<ArpPartSettings>): Session {
   const { arp } = session.saved.parts;
 
-  return differs(arp, change) ? withParts(session, { arp: { ...arp, ...change } }) : session;
+  return differs(arp, change) ? changeParts(session, { arp: { ...arp, ...change } }) : session;
+}
+
+export function setKeyboardOpen(session: Session, keyboardOpen: boolean): Session {
+  return differs(session.saved, { keyboardOpen })
+    ? { ...session, saved: { ...session.saved, keyboardOpen } }
+    : session;
 }
 
 export function add(session: Session, ref: ChordRef): Session {
@@ -157,6 +172,7 @@ function undoPoint(session: Session): UndoPoint {
     scale: session.saved.settings.scale,
     progression: session.saved.progression,
     selected: session.selected,
+    parts: null,
   };
 }
 
@@ -183,6 +199,21 @@ export function clear(session: Session): Session {
   return { ...withProgression(session, [], null), undo: undoPoint(session) };
 }
 
+/** Clears the progression and resets both parts, keeping the settings and one undo point. */
+export function startAgain(session: Session): Session {
+  const { progression, parts } = session.saved;
+  const partsChanged =
+    differs(parts.chords, DEFAULT_PARTS.chords) || differs(parts.arp, DEFAULT_PARTS.arp);
+
+  if (progression.length === 0 && !partsChanged) return session;
+
+  return {
+    saved: { ...session.saved, progression: [], parts: DEFAULT_PARTS },
+    selected: null,
+    undo: { ...undoPoint(session), parts },
+  };
+}
+
 /** Brings back what the last replacement took away; the same session without a point. */
 export function undo(session: Session): Session {
   const point = session.undo;
@@ -196,6 +227,7 @@ export function undo(session: Session): Session {
       ...session.saved,
       progression: point.progression,
       settings: { ...settings, scale: point.scale },
+      parts: point.parts ?? session.saved.parts,
     },
     selected: point.selected,
     undo: null,

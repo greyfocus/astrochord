@@ -2,6 +2,7 @@ import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { PitchName } from '$core/theory';
 import { step, stepsPerBar } from '$core/time';
 import type { Meter, Step } from '$core/time';
+import { partSequence } from './parts';
 
 /** A note counts as accented from this velocity up. */
 const ACCENTED_FROM = 0.8;
@@ -55,7 +56,7 @@ export function gridCells(
 ): readonly GridCell[] {
   const size = stepsPerBar(meter);
   const first = bar * size;
-  const events = sequence.events.filter((e) => e.part === part);
+  const events = partSequence(sequence, part).events;
   const inBar = events.filter((e) => e.step >= first && e.step < first + size);
   const pitchesInBar = new Set(inBar.map((e) => e.pitch)).size;
 
