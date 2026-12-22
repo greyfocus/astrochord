@@ -263,3 +263,11 @@ export async function showBorrowed(page: Page): Promise<void> {
 export async function rollDice(page: Page): Promise<void> {
   await page.locator('#chord-buttons').getByRole('button', { name: 'Roll dice' }).click();
 }
+
+/** How far the element reaches under the sheet; 0 or less means it is clear of it. */
+export async function underSheet(page: Page, element: Locator): Promise<number> {
+  const box = await element.boundingBox();
+  const sheet = await page.locator('.sheet').boundingBox();
+
+  return (box?.y ?? 0) + (box?.height ?? 0) - (sheet?.y ?? 0);
+}

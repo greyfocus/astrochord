@@ -300,7 +300,7 @@ What the page holds after this task: the top bar (name; compact: the key button;
 **Interfaces:**
 - Consumes: the helpers of Tasks 2 to 4 (`openKey`, `play`, `openChord`, `openLane`).
 
-- [ ] **Step 1: Write the tests** (all six projects):
+- [x] **Step 1: Write the tests** (all six projects):
   - First visit: Roll dice, then Play: the loop plays (the position reads `Bar 1 of 4 · …`, in the play bar on compact and in the stage on wide) within two taps from load.
   - Tap `Am · vi` in the chord buttons to add it, open its tile, add a Strong suggestion from Where next, then `Move ▸` it; the row shows the expected order.
   - Open the Arp lane, switch the arp on, choose `Down`: the lane draws notes and its sheet's step grid shows them.
@@ -309,8 +309,8 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - iPad projects: with the Arp sheet open in portrait, rotate to landscape (`setViewportSize` to the device's height × width): `data-layout` is `wide` and the Arp sheet shows in the right pane; rotate back: the sheet is open.
   - At 320 × 568 with each detail open in turn: the pinned row is visible, no horizontal overflow, every visible button at least 44 × 44 px.
   - Escape closes an open detail and focus returns to its tile or lane.
-- [ ] **Step 2: Run** `npm run test:e2e`; the new tests pass, and every flow the old tests covered still has a test.
-- [ ] **Step 3: Commit.** `npm run fix && npm run check`. Commit: `Test the new layout's flows in every browser`.
+- [x] **Step 2: Run** `npm run test:e2e`; the new tests pass, and every flow the old tests covered still has a test.
+- [x] **Step 3: Commit.** `npm run fix && npm run check`. Commit: `Test the new layout's flows in every browser`.
 - [ ] **Step 4: Branch review, then the pull request.** A fresh reviewer reviews the whole branch against the spec, looking for pieces missing between tasks; every finding is fixed (ADR 0017). Then push, wait for CI's `checks` and `browser-tests`, and open the PR: a **merge commit** (seven commits), and a list of what the owner should try on a phone, on an iPad in both orientations and on a desktop.
 
 ---

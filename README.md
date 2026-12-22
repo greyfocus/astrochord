@@ -3,6 +3,8 @@
 A small, playful browser toy for finding chord progressions and ways of playing them, for hobby producers with little music theory.
 The live site will be linked here once Cloudflare Pages is connected.
 
+The progression and a lane per part stay on screen, and every detail is one tap away: in a sheet from the bottom on a phone or an upright tablet, in a pane on the right on a desktop or a tablet on its side.
+
 What you can try now:
 
 - Pick any of the 12 keys and 6 scales; every note is spelled the way the key needs it.
