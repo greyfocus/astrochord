@@ -26,12 +26,20 @@
   }: Props = $props();
   const id = $props.id();
   const unchosen = $derived(placeholder !== undefined && selected === -1);
+  let select = $state<HTMLSelectElement>();
+
+  // The select's own state, not the options' `selected` attribute: browsers ignore the
+  // attribute on an option the user has picked before.
+  $effect(() => {
+    // Reading `options` also runs this again for new ones, which are built unselected.
+    if (select !== undefined && options.length > 0) select.selectedIndex = unchosen ? 0 : selected;
+  });
 
   const grouped = $derived(
     (groups ?? []).map((group, index, all) => {
       const start = all.slice(0, index).reduce((sum, g) => sum + g.size, 0);
 
-      return { label: group.label, start, options: options.slice(start, start + group.size) };
+      return { label: group.label, options: options.slice(start, start + group.size) };
     }),
   );
 </script>
@@ -39,6 +47,7 @@
 <div class="field">
   <label for={id} class:visually-hidden={hideLabel}>{label}</label>
   <select
+    bind:this={select}
     {id}
     data-focus-key={focusKey}
     onchange={(event) => {
@@ -47,17 +56,17 @@
     }}
   >
     {#if unchosen}
-      <option disabled selected>{placeholder}</option>
+      <option disabled>{placeholder}</option>
     {/if}
     {#if groups === undefined}
-      {#each options as option, index (option)}
-        <option selected={index === selected}>{option}</option>
+      {#each options as option (option)}
+        <option>{option}</option>
       {/each}
     {:else}
       {#each grouped as group (group.label)}
         <optgroup label={group.label}>
-          {#each group.options as option, index (option)}
-            <option selected={group.start + index === selected}>{option}</option>
+          {#each group.options as option (option)}
+            <option>{option}</option>
           {/each}
         </optgroup>
       {/each}
