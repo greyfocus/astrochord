@@ -4,8 +4,10 @@ import { C, G, pitchesOf } from '$playback/fake-engine';
 import {
   IN_BAR_2,
   chip,
+  chooseIn,
   chordPitches,
   memoryStore,
+  openKey,
   progression,
   renderApp,
   setup,
@@ -45,7 +47,8 @@ test('a scale change that turns a borrowed chord into its own keeps playing', as
   const { s, screen } = await mount(['Fm · iv']);
 
   s.tickThrough(0, 0.2);
-  await screen.getByRole('combobox', { name: 'Scale', exact: true }).selectOptions('Dorian');
+  await openKey(screen);
+  await chooseIn(screen, 'Scale', 'Dorian');
   await expect.element(chip(screen, 'F · IV, chord 1')).toBeVisible();
   expect(chip(screen, 'F · IV, chord 1').element().hasAttribute('data-borrowed')).toBe(false);
   s.tickThrough(0.2, 0.6);
@@ -62,6 +65,7 @@ test('pressing the meter already chosen leaves the loop alone', async () => {
   const { s, screen } = await mount(['C · I']);
   const setSequence = vi.spyOn(s.player, 'setSequence');
 
+  await openKey(screen);
   await chip(screen, '4/4').click();
   expect(setSequence).not.toHaveBeenCalled();
   await chip(screen, '3/4').click();

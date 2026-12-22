@@ -141,3 +141,63 @@ export function grid(page: Page, caption: string): Locator {
 export function gridSquares(page: Page, caption: string): Promise<(string | null)[]> {
   return grid(page, caption).evaluateAll((cells) => cells.map((cell) => cell.textContent));
 }
+
+/** Whether the page shows the wide layout. */
+export async function isWide(page: Page): Promise<boolean> {
+  const main = page.locator('main[data-layout]');
+
+  await expect(main).toBeVisible();
+
+  return (await main.getAttribute('data-layout')) === 'wide';
+}
+
+/** Shows the key, scale, tempo and meter controls: compact opens their sheet. */
+export async function openKey(page: Page): Promise<void> {
+  if (!(await isWide(page))) await page.getByRole('button', { name: /▾$/ }).click();
+}
+
+/** Closes the key and tempo sheet of the compact layout, which covers the page. */
+export async function closeKey(page: Page): Promise<void> {
+  if (!(await isWide(page))) await tap(page, 'Close sheet');
+}
+
+/** Chooses a key or scale, after `openKey`: a button on compact, a select on wide. */
+export async function choose(page: Page, label: 'Key' | 'Scale', option: string): Promise<void> {
+  if (await isWide(page)) {
+    await page.getByRole('combobox', { name: label, exact: true }).selectOption({ label: option });
+  } else {
+    await page
+      .getByRole('group', { name: label, exact: true })
+      .getByRole('button', { name: option, exact: true })
+      .click();
+  }
+}
+
+/** Expects this key or scale to be the chosen one, after `openKey`. */
+export async function expectChosen(
+  page: Page,
+  label: 'Key' | 'Scale',
+  option: string,
+): Promise<void> {
+  if (await isWide(page)) {
+    await expect(page.getByRole('combobox', { name: label, exact: true })).toHaveValue(option);
+  } else {
+    await expect(
+      page
+        .getByRole('group', { name: label, exact: true })
+        .getByRole('button', { name: option, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  }
+}
+
+export async function play(page: Page): Promise<void> {
+  await tap(page, 'Play');
+}
+
+/** Presses the progression's own Clear; the progression card of the wide layout has one too. */
+export async function clearProgression(page: Page): Promise<void> {
+  await page
+    .getByLabel('Your progression')
+    .getByRole('button', { name: 'Clear', exact: true })
+    .click();
+}

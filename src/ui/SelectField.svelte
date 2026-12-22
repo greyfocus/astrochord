@@ -6,9 +6,11 @@
     groups?: readonly { readonly label: string; readonly size: number }[];
     selected: number;
     onchange: (index: number) => void;
+    /** Names the select for finding focus again after a change of layout. */
+    focusKey?: string;
   }
 
-  const { label, options, groups, selected, onchange }: Props = $props();
+  const { label, options, groups, selected, onchange, focusKey }: Props = $props();
   const id = $props.id();
 
   const grouped = $derived(
@@ -24,6 +26,7 @@
   <label for={id}>{label}</label>
   <select
     {id}
+    data-focus-key={focusKey}
     onchange={(event) => {
       onchange(event.currentTarget.selectedIndex);
     }}

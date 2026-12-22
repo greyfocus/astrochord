@@ -17,3 +17,5 @@ export const SCALE_HINTS: Readonly<Record<ScaleName, string>> = {
   lydian: 'Lydian: major, with a dreamy raised fourth.',
   phrygian: 'Phrygian: minor, with a dark, tense second.',
 };
+
+export const KEY_HINT = 'Key: the home note the chords are built on.';

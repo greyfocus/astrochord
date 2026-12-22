@@ -6,6 +6,8 @@ import {
   horizontalOverflow,
   MAX_CHORDS,
   button,
+  clearProgression,
+  play,
   progressionChips,
   tap,
 } from './helpers.ts';
@@ -44,7 +46,7 @@ test('taps chords, then loops and stops them', async ({ page }) => {
 
   await expect(chips).toHaveCount(3);
   await expect(page.getByText('Sound on.')).toBeVisible();
-  await tap(page, 'Play');
+  await play(page);
   await expect(chips.nth(0)).toHaveAttribute('aria-current', 'true', { timeout: 1000 });
   await expect(chips.nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 4000 });
   await tap(page, 'Stop');
@@ -69,7 +71,7 @@ test('fills, removes and clears the progression', async ({ page }) => {
   await expect(page.getByText('Eight chords is the most.')).toHaveCount(0);
 
   for (const button of await palette.all()) await expect(button).toBeEnabled();
-  await tap(page, 'Clear');
+  await clearProgression(page);
   await expect(page.getByText('Tap a chord to start.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 });
@@ -90,7 +92,7 @@ test('edits the progression while it plays', async ({ page }) => {
   await tap(page, 'C · I');
   await tap(page, 'F · IV');
   await tap(page, 'G · V');
-  await tap(page, 'Play');
+  await play(page);
   await expect(chips.nth(0)).toHaveAttribute('aria-current', 'true', { timeout: 1000 });
   await tap(page, 'Am · vi');
   await expect(chips).toHaveCount(4);
@@ -99,7 +101,7 @@ test('edits the progression while it plays', async ({ page }) => {
   await page.getByRole('button', { name: /^Remove / }).click();
   await expect(chips).toHaveCount(3);
   await expect(progressionChips(page).and(page.locator('[aria-current="true"]'))).toHaveCount(1);
-  await tap(page, 'Clear');
+  await clearProgression(page);
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await expect(progressionChips(page).and(page.locator('[aria-current="true"]'))).toHaveCount(0);
   await expect(chips).toHaveCount(0);
@@ -118,7 +120,7 @@ test('rebuilds the audio when the context stays dead after a tap', async ({ page
   expectedContexts = 2;
   await tap(page, 'C · I');
   await expect(page.getByText('Sound on.')).toBeVisible();
-  await tap(page, 'Play');
+  await play(page);
   await expect(button(page, 'Stop')).toBeVisible();
   // Like Safari after the page returns: suspended, and a resume that never settles.
   await page.evaluate(async () => {
@@ -128,13 +130,25 @@ test('rebuilds the audio when the context stays dead after a tap', async ({ page
     context.resume = () => new Promise<void>(() => undefined);
   });
   await tap(page, 'Stop');
-  await tap(page, 'Play');
+  await play(page);
   // Play first starts on the dead context; only the drop, after the probe, ends it.
   await expect(button(page, 'Stop')).toBeVisible();
   expect(await contextCount(page)).toBe(1);
   await expect(button(page, 'Play')).toBeVisible();
   await expect(page.getByText('Sound is paused. Tap a chord or Play to wake it.')).toBeVisible();
-  await tap(page, 'Play');
+  await play(page);
   await expect(page.getByText('Sound on.')).toBeVisible();
   await expect(button(page, 'Stop')).toBeVisible();
+});
+
+test('Space starts and stops the loop', async ({ page }) => {
+  await tap(page, 'C · I');
+  // A click leaves focus on the button in some browsers, and Space is then the button's.
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await page.keyboard.press(' ');
+  await expect(button(page, 'Stop')).toBeVisible();
+  await page.keyboard.press(' ');
+  await expect(button(page, 'Play')).toBeVisible();
 });

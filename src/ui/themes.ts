@@ -7,6 +7,7 @@ export type ColourToken =
   | 'muted'
   | 'accent'
   | 'accent-bg'
+  | 'selected'
   | 'tonic'
   | 'subdominant'
   | 'dominant'
@@ -43,6 +44,7 @@ const DARK: ThemeDef = {
     muted: '#aab0c0',
     accent: '#8ab4ff',
     'accent-bg': '#2a3a66',
+    selected: '#8ab4ff',
     tonic: '#5ec98f',
     subdominant: '#e8c25a',
     dominant: '#f07a7a',

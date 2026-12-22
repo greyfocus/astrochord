@@ -4,6 +4,7 @@ import { TEST_SOUND_2, TEST_SOUND } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import { ARP_MODES, isSeeded } from '$core/arpeggio';
 import ArpControls from './ArpControls.svelte';
+import Theme from './Theme.svelte';
 import { ARP_MODE_GROUPS, ARP_MODE_HINTS, ARP_MODE_LABELS, ROLL_ARP_HINTS } from './part-copy';
 
 function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.fn()) {
@@ -241,4 +242,27 @@ test('the Seed box shows in Random and Invent only, and reports a typed seed', a
 
 test('the mode groups hold the modes in menu order', () => {
   expect(ARP_MODE_GROUPS.flatMap((g) => g.modes)).toEqual(ARP_MODES);
+});
+
+/** How see-through an element looks: its own opacity times that of everything around it. */
+function seenOpacity(element: Element): number {
+  let seen = 1;
+
+  for (let node: Element | null = element; node !== null; node = node.parentElement) {
+    seen *= Number(getComputedStyle(node).opacity);
+  }
+
+  return seen;
+}
+
+test('the buttons of an off arpeggiator are dimmed once, not twice', async () => {
+  await render(Theme);
+
+  const screen = await render(ArpControls, props());
+
+  await open(screen);
+
+  const rate = screen.getByRole('button', { name: '1/16' }).element();
+
+  expect(seenOpacity(rate)).toBe(0.5);
 });

@@ -102,7 +102,7 @@
   }
 
   button[aria-pressed='true'] {
-    border-color: var(--accent);
+    border-color: var(--selected);
     background: var(--accent-bg);
   }
 

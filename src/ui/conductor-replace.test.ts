@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { START_DELAY } from '$playback/player';
 import { Actions } from './actions.js';
+import { Reveal } from './reveal.svelte.js';
 import { BAR, IN_BAR_2, minorRiff, playing } from './app-fixtures';
 import type { Studio } from './studio.svelte.js';
 
@@ -20,7 +21,7 @@ async function playingInBar2() {
   s.tickThrough(0, IN_BAR_2);
   s.at(IN_BAR_2);
 
-  return { s, studio, actions: new Actions(studio, conductor), conductor };
+  return { s, studio, actions: new Actions(studio, conductor, new Reveal()), conductor };
 }
 
 type InBar2 = Awaited<ReturnType<typeof playingInBar2>>;
@@ -91,7 +92,7 @@ test('undoing while bar 2 plays a preset swaps the loop back in place, with no n
 
 test('rolling the parts while playing swaps the loop', async () => {
   const { s, studio, conductor } = await playing();
-  const actions = new Actions(studio, conductor);
+  const actions = new Actions(studio, conductor, new Reveal());
   const setSequence = vi.spyOn(s.player, 'setSequence');
 
   actions.rollChordPart();

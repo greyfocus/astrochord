@@ -5,6 +5,7 @@ import type { AudioRig } from './audio-link.svelte.js';
 import {
   ledPitches,
   memoryStore,
+  openKey,
   progression,
   renderApp,
   rigOf,
@@ -19,10 +20,7 @@ test('shows the name, the key and every chord', async () => {
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
 
   await expect.element(screen.getByRole('heading', { level: 1, name: 'Astrochord' })).toBeVisible();
-  await expect.element(screen.getByText('C major · 96 BPM · 4/4')).toBeVisible();
-  await expect
-    .element(screen.getByText('BPM is beats per minute: how fast the music goes.'))
-    .toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'C major · 96 · 4/4 ▾' })).toBeVisible();
   await expect
     .element(
       screen.getByText(
@@ -48,6 +46,10 @@ test('shows the name, the key and every chord', async () => {
     .toBeVisible();
   await expect.element(screen.getByText('Sound starts with your first tap.')).toBeVisible();
   await expect.element(screen.getByText('Tap a chord to start.')).toBeVisible();
+  await openKey(screen);
+  await expect
+    .element(screen.getByText('BPM is beats per minute: how fast the music goes.'))
+    .toBeVisible();
 });
 
 test('tapping a chord adds it, plays it and turns the sound on', async () => {

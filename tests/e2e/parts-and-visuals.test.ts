@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   button,
+  closeKey,
   contextCount,
   expectSoundOnOnce,
   expectTouchTargets,
@@ -9,6 +10,8 @@ import {
   MAX_CHORDS,
   NARROW,
   open,
+  openKey,
+  play,
   PLAYING_WAIT,
   STORAGE_KEY,
   tap,
@@ -66,7 +69,9 @@ test('shows a pattern on the grid and keeps it across meters', async ({ page }) 
 
   await expect(cells.nth(0)).toHaveText('C3');
   await expect(cells.nth(FIFTH_SQUARE)).toHaveText('E3 G3');
+  await openKey(page);
   await tap(page, '3/4');
+  await closeKey(page);
   await expect(cells).toHaveCount(TWELVE_STEPS);
   await expect(field(chords, 'Rhythm')).toHaveValue('Boom-chick');
   await expectSoundOnOnce(page);
@@ -84,7 +89,7 @@ test('plays the arpeggiator and lights both parts', async ({ page }) => {
   await toggle(arp, 'Rate', '1/16').click();
 
   await expect(arpCells.and(page.locator('[data-kind="start"]'))).toHaveCount(SIXTEENTHS_PER_BAR);
-  await tap(page, 'Play');
+  await play(page);
   await expect(page.locator('.cell[aria-current="step"]').first()).toBeVisible({
     timeout: PLAYING_WAIT,
   });
@@ -101,7 +106,7 @@ test('plays the arpeggiator and lights both parts', async ({ page }) => {
 test('changes a sound while playing', async ({ page }) => {
   await page.goto('/');
   await tap(page, 'C · I');
-  await tap(page, 'Play');
+  await play(page);
   await expectSoundOnOnce(page);
 
   const chords = await open(page, 'Chord part');

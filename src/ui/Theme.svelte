@@ -21,6 +21,11 @@
     --key-label-size: 0.5rem;
     --marker-width: 2px;
     --swatch-size: 1rem;
+    --sheet-half: 60dvh;
+    /* Capped by the screen's width, so large text leaves the middle pane room. */
+    --left-pane: min(18rem, 28vw);
+    --right-pane: min(22rem, 34vw);
+    --page-max: 100rem;
   }
 
   :global([data-function='tonic']) {
@@ -75,8 +80,17 @@
   }
 
   :global(button.choice[aria-pressed='true']) {
-    border-color: var(--accent);
+    border-color: var(--selected);
     background: var(--accent-bg);
+  }
+
+  :global(button.choice:disabled) {
+    opacity: var(--disabled-opacity);
+  }
+
+  /* A disabled fieldset dims all it holds: its buttons must not be dimmed again. */
+  :global(fieldset:disabled button.choice:disabled) {
+    opacity: 1;
   }
 
   :global(h2) {
