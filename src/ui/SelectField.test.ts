@@ -75,3 +75,24 @@ test('a hidden label still names the select', async () => {
   await expect.element(screen.getByRole('combobox', { name: 'Pick' })).toBeVisible();
   expect(screen.getByText('Pick').element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
 });
+
+test('after the user has picked, it still shows what it is given', async () => {
+  const props = { label: 'Pick', options: ['A', 'B'], selected: 0, onchange: vi.fn() };
+  const screen = await render(SelectField, props);
+  const pick = screen.getByRole('combobox', { name: 'Pick' });
+
+  await pick.selectOptions('B');
+
+  for (const selected of [1, 0, 1]) {
+    await screen.rerender({ ...props, selected });
+    await expect.element(pick).toHaveDisplayValue(props.options[selected] ?? '');
+  }
+});
+
+test('new options keep the chosen index', async () => {
+  const props = { label: 'Pick', options: ['A', 'B'], selected: 1, onchange: vi.fn() };
+  const screen = await render(SelectField, props);
+
+  await screen.rerender({ ...props, options: ['C', 'D'] });
+  await expect.element(screen.getByRole('combobox', { name: 'Pick' })).toHaveDisplayValue('D');
+});
