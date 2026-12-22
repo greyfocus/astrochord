@@ -13,6 +13,18 @@ export const STATUS_TEXT: Readonly<Record<AudioStatus, string>> = {
   failed: "Sound couldn't start. You can still build a progression.",
 };
 
+export const PROGRESSION_TITLE = 'Your progression';
+
+export const EXPLAIN_BUTTON_LABEL = 'Explain the progression';
+
+export const PLUS_TILE_LABEL = 'Add a chord';
+
+export const EMPTY_ROW_NOTE = 'Tap a chord to start.';
+
+export const TILE_HINT = 'Tap a chord to explore it.';
+
+export const FULL_NOTE = 'Eight chords is the most.';
+
 export const PLAY_HINT = 'Add a chord to play.';
 
 /** The text of the button that opens the key and tempo sheet: `C major · 96 · 4/4 ▾`. */

@@ -14,16 +14,14 @@
   import ArpControls from './ArpControls.svelte';
   import ChordPartControls from './ChordPartControls.svelte';
   import DetailView from './DetailView.svelte';
-  import Explanation from './Explanation.svelte';
-  import Explorer from './Explorer.svelte';
   import { Layout } from './layout.svelte.js';
   import PlayBar from './PlayBar.svelte';
   import Presets from './Presets.svelte';
-  import ProgressionStrip from './ProgressionStrip.svelte';
   import ProgressionTools from './ProgressionTools.svelte';
   import { Reveal } from './reveal.svelte.js';
   import Shell from './Shell.svelte';
   import { spaceTogglesPlay } from './shortcuts.js';
+  import Stage from './Stage.svelte';
   import { positionLabel, STATUS_TEXT } from './stage-copy.js';
   import { Studio } from './studio.svelte.js';
   import Theme from './Theme.svelte';
@@ -101,34 +99,9 @@
     <TopBar {studio} {conductor} {actions} {reveal} wide={layout.wide} {status} />
   {/snippet}
   {#snippet stage()}
-    <ProgressionStrip
-      chords={studio.chords}
-      current={conductor.currentBar}
-      selected={studio.selected}
-      full={isFull(studio.progression)}
-      onselect={actions.select}
-      onremove={actions.remove}
-      onmove={actions.move}
-      onclear={actions.clear}
-    />
-    <Explorer
-      key={studio.key}
-      kind={settings.chordKind}
-      sound={studio.chordSound.id}
-      explored={studio.explored}
-      exploredIndex={studio.exploredIndex}
-      next={studio.next}
-      builtVoicing={studio.builtVoicing}
-      full={isFull(studio.progression)}
-      onadd={actions.insert}
-      onhear={actions.hearPair}
-    />
-    <Explanation
-      key={studio.key}
-      chords={studio.chords}
-      explanation={studio.explanation}
-      preset={studio.preset}
-    />
+    <Stage {studio} {conductor} {actions} {reveal} wide={layout.wide} {covered} />
+  {/snippet}
+  {#snippet views()}
     <ChordPartControls
       settings={studio.parts.chords}
       sound={studio.chordSound}
@@ -156,7 +129,6 @@
     {/each}
   {/snippet}
   {#snippet chords()}
-    <Presets tonic={settings.tonic} scale={settings.scale} onload={actions.loadPreset} />
     <ChordPalette
       diatonic={studio.palette.diatonic}
       borrowed={studio.palette.borrowed}
@@ -167,6 +139,7 @@
       onkind={actions.changeKind}
     />
     <FunctionLegend />
+    <Presets tonic={settings.tonic} scale={settings.scale} onload={actions.loadPreset} />
     <ProgressionTools
       canUndo={studio.canUndo}
       onroll={actions.rollProgression}

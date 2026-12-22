@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { DEFAULT_TEMPO, secondsPerStep } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
@@ -17,6 +18,10 @@ const OCTAVE_OFFSET = 2;
 const LETTERS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 const refs = [1, 4, 5].map((degree) => ({ degree, borrowed: false, seventh: false }));
+
+afterEach(async () => {
+  await page.viewport(414, 896);
+});
 
 function record(arpSound: string, voicing = 'spread') {
   return {
@@ -242,6 +247,9 @@ test('the keyboard lights exactly the notes the engine is sounding', async () =>
 });
 
 test('with a chord chosen and the music stopped, the grid shows that chord’s bar', async () => {
+  // Wide, where the views stay in view beside the card.
+  await page.viewport(1280, 800);
+
   const screen = await renderApp({
     connectAudio: setup().connectAudio,
     store: memoryStore(record(TEST_SOUND_2.id)),

@@ -47,7 +47,7 @@
       data-focus-key="key"
       aria-expanded={reveal.isOpen({ kind: 'key' })}
       onclick={(event) => {
-        reveal.toggle({ kind: 'key' }, event.currentTarget);
+        actions.toggleDetail({ kind: 'key' }, event.currentTarget);
       }}
     >
       {keyButtonLabel(studio.settings, studio.key)}

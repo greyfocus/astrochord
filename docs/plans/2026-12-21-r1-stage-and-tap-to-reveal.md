@@ -184,7 +184,7 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - `ChordCard.svelte` props `{ key; kind; sound; chord: Chord; index: number; count: number; next; builtVoicing; explanation; full; tab: ChordTab; ontab; onadd; onhear; onmove; onremove }`.
   - `whyHere(key: Key, explanation: Explanation, index: number): readonly string[]` in `explorer-copy.ts`: the reason for the move into this chord (none for the first) and out of it (to the next, or back to the first for the last), each with its cadence name and hint when it has one, built with today's `reasonOf`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Row: C–Am–F–G shows four tiles `C · I` … `G · V` with `data-function`, then `+`; with 8 chords no `+`; tapping `Am · vi` calls `onopen(1, …)`; the playing tile has `aria-current`; the hint `Tap a chord to explore it.` shows while `showHint`; the Explain button is named `Explain the progression`.
   - Card: the header reads `Am · vi · Tonic. Tonic: home, stable and resolved.` and `Bar 2 of 4`; Where next is the default tab and lists today's Strong, Smooth and Twist with Hear and Add; Add inserts after this chord; How it's built shows today's intervals; Why it's here for F in C–Am–F–G names the move from Am and the move to G; for G it includes the perfect cadence back to C with its hint.
   - Footer: `◂ Move` disabled on the first chord, `Move ▸` on the last; moving keeps the card on the moved chord; `Remove` removes it, closes the card and focuses the tile now at that index (or the last tile, or `+`).
@@ -194,9 +194,9 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - Explain (ⓘ) opens the progression card in the sheet (compact) or the right pane (wide).
   - Wide: the stage shows the position line under the row (`4 bars`, `Bar 2 of 4 · Am` while playing).
   - The `+` tile: compact scrolls the chord buttons into view (`scrollIntoView` called on their section), closing an open sheet first; wide focuses the first chord button.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** Move Explorer's "heard pair" state, with its staleness rule, into the card's Where next tab unchanged. Update the e2e helpers (`openChord(page, label)`, `openExplain(page)`) and the e2e tests that select, move, remove, explore or explain a chord.
-- [ ] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Open a chord card from the progression`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** Move Explorer's "heard pair" state, with its staleness rule, into the card's Where next tab unchanged. Update the e2e helpers (`openChord(page, label)`, `openExplain(page)`) and the e2e tests that select, move, remove, explore or explain a chord.
+- [x] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Open a chord card from the progression`.
 
 ---
 

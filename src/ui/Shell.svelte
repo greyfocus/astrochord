@@ -16,13 +16,16 @@
     top: Snippet;
     stage: Snippet;
     chords: Snippet;
+    /** What shows under the stage, after the chord buttons on compact. */
+    views: Snippet;
     detail: Snippet;
     bottom: Snippet;
   }
 
-  const { wide, reveal, covered, top, stage, chords, detail, bottom }: Props = $props();
+  const { wide, reveal, covered, top, stage, chords, views, detail, bottom }: Props = $props();
 
   let barHeight = $state(0);
+  let stageHeight = $state(0);
 
   // A change of layout builds some controls anew: focus on one of them moves to its counterpart.
   let builtWide = untrack(() => wide);
@@ -49,10 +52,12 @@
   data-layout={wide ? 'wide' : 'compact'}
   class:covered
   style:--play-bar={wide ? undefined : `${String(barHeight)}px`}
+  style:--pinned={covered ? `${String(stageHeight)}px` : undefined}
 >
   <div class="top">{@render top()}</div>
-  <div class="pane" data-pane="middle">{@render stage()}</div>
+  <div class="pane" data-pane="middle" bind:offsetHeight={stageHeight}>{@render stage()}</div>
   <div class="pane" data-pane="left">{@render chords()}</div>
+  <div class="pane" data-pane="views">{@render views()}</div>
   <div class="pane" data-pane="right">{@render detail()}</div>
   {#if covered}
     <!-- Room to scroll what is at the end of the page out from under the sheet. -->
@@ -95,8 +100,22 @@
     display: contents;
   }
 
-  /* A control that takes focus behind the sheet scrolls up out from under it. */
-  .covered .pane :global(*) {
+  /* Behind a sheet only the stage shows, pinned at the top; the chord buttons stay below it. */
+  .covered [data-pane='middle'] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: env(safe-area-inset-top, 0px) 0 var(--space-s);
+    background: var(--ink);
+  }
+
+  .covered [data-pane='views'] {
+    display: none;
+  }
+
+  /* What takes focus here scrolls out from under the pinned stage and the sheet. */
+  .covered [data-pane='left'] :global(*) {
+    scroll-margin-top: var(--pinned);
     scroll-margin-bottom: var(--sheet-half);
   }
 
@@ -117,12 +136,18 @@
     display: grid;
     grid-template:
       'top top top' auto
-      'left middle right' minmax(0, 1fr)
+      'left middle right' auto
+      'left views right' minmax(0, 1fr)
       / var(--left-pane) minmax(0, 1fr) var(--right-pane);
     height: 100dvh;
     padding-top: max(1rem, env(safe-area-inset-top, 0px));
     padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
     gap: 1rem;
+  }
+
+  /* Scrolled to from the + tile, the chord buttons stop above the play bar. */
+  [data-layout='compact'] :global(#chord-buttons) {
+    scroll-margin-bottom: var(--play-bar);
   }
 
   [data-layout='wide'] .top {
@@ -142,6 +167,10 @@
 
   [data-layout='wide'] [data-pane='middle'] {
     grid-area: middle;
+  }
+
+  [data-layout='wide'] [data-pane='views'] {
+    grid-area: views;
   }
 
   [data-layout='wide'] [data-pane='right'] {

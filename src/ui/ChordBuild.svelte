@@ -6,7 +6,6 @@
 
   import ChordKeyboard from './ChordKeyboard.svelte';
   import { QUALITY_TEXT, toneLine } from './explorer-copy.js';
-  import { FUNCTION_TEXT } from './function-copy.js';
   import { pitchLabel } from './keys.js';
   import type { KeyMark } from './keys.js';
 
@@ -28,7 +27,6 @@
   const label = $derived(`Notes: ${voicing.map(pitchLabel).join(', ')}`);
 </script>
 
-<p>{FUNCTION_TEXT[chord.harmonicFunction]}</p>
 <p>{QUALITY_TEXT[chord.quality]}</p>
 <ul>
   {#each chordTones(chord) as tone (tone.interval)}

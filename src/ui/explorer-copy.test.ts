@@ -1,17 +1,9 @@
 import { expect, test } from 'vitest';
-import { describeMove, palette } from '$core/harmony';
+import { describeMove, explainProgression, palette, resolveChord } from '$core/harmony';
 import type { Chord, Key } from '$core/harmony';
 import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, noteName, tonicOf } from '$core/theory';
 import type { ChordKind, ScaleName } from '$core/theory';
-import {
-  addLabel,
-  builtSummary,
-  hearLabel,
-  pairCaption,
-  reasonOf,
-  toneLine,
-  whereNextSummary,
-} from './explorer-copy.js';
+import { addLabel, hearLabel, pairCaption, reasonOf, toneLine, whyHere } from './explorer-copy.js';
 
 function find(key: Key, kind: ChordKind, symbol: string): Chord {
   const { diatonic, borrowed } = palette(key, kind);
@@ -143,8 +135,6 @@ test('the sentences built around a chord read as the page shows them', () => {
   const c = find(key, 'triad', 'C');
   const g = find(key, 'triad', 'G');
 
-  expect(builtSummary(g)).toBe('How G · V is built');
-  expect(whereNextSummary(g)).toBe('Where next after G · V?');
   expect(pairCaption(g, c)).toBe('G · V to C · I');
   expect(addLabel(g, c)).toBe('Add C · I after G · V');
   expect(hearLabel(g, c)).toBe('Hear the pair: G · V then C · I');
@@ -154,4 +144,38 @@ test('the sentences built around a chord read as the page shows them', () => {
   expect(toneLine({ note: noteName('C'), interval: 'root', semitones: 0 })).toBe(
     'C: the root, the note the chord is named after.',
   );
+});
+
+/** Why each chord of C–Am–F–G is where it is. */
+function whyOf(index: number, degrees: readonly (1 | 4 | 5 | 6)[] = [1, 6, 4, 5]) {
+  const key: Key = { tonic: noteName('C'), scale: 'major' };
+  const chords = degrees.map((degree) =>
+    resolveChord(key, { degree, borrowed: false, seventh: false }),
+  );
+
+  return whyHere(key, explainProgression(key, chords), index);
+}
+
+test('a chord in the middle is explained by the move in and the move out', () => {
+  const [into, out, ...rest] = whyOf(2);
+
+  expect(rest).toEqual([]);
+  expect(into).toMatch(/^From Am · vi: .*A and C stay/);
+  expect(out).toMatch(/^To G · V: /);
+});
+
+test('the first chord has only the move out of it', () => {
+  expect(whyOf(0)).toHaveLength(1);
+  expect(whyOf(0)[0]).toMatch(/^To Am · vi: /);
+});
+
+test('the last chord leads back to the first, with the cadence named', () => {
+  const lines = whyOf(3);
+
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toMatch(/^Back to C · I: Perfect cadence: the strongest way home\./);
+});
+
+test('a chord alone has no move to explain', () => {
+  expect(whyOf(0, [1])).toEqual([]);
 });

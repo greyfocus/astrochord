@@ -2,11 +2,17 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
 
+  import type { ChordRef } from '$core/harmony';
+
+  import { isFull } from '$state/progression';
+
   import type { Actions } from './actions.js';
   import { CLOSE_PANE_LABEL, DETAIL_TITLES } from './card-copy.js';
+  import { chordLabel } from './chord-label.js';
+  import ChordCard from './ChordCard.svelte';
   import KeyTempo from './KeyTempo.svelte';
   import ProgressionCard from './ProgressionCard.svelte';
-  import type { Reveal } from './reveal.svelte.js';
+  import type { ChordTab, Reveal } from './reveal.svelte.js';
   import Sheet from './Sheet.svelte';
   import type { Studio } from './studio.svelte.js';
 
@@ -20,22 +26,32 @@
   const { studio, actions, reveal, wide }: Props = $props();
 
   let root = $state<HTMLElement>();
-  let heading = $state<HTMLElement>();
 
-  /** The pane always shows the progression card; the sheet shows only what is open. */
+  const selected = $derived(studio.selected);
+  const chord = $derived(selected === null ? undefined : studio.chords[selected]);
+  /** The pane shows the progression card unless a chord is; the sheet shows what is open. */
   const view = $derived.by(() => {
-    if (wide) return 'progression';
-
     const kind = reveal.detail?.kind;
+
+    if (kind === 'chord' && chord !== undefined) return 'chord';
+
+    if (wide) return 'progression';
 
     return kind === 'key' || kind === 'progression' ? kind : null;
   });
   /** The pane can be closed back to its own card only when something was opened in it. */
   const closable = $derived(reveal.detail !== null && reveal.detail.kind !== 'key');
+  const label = $derived.by(() => {
+    if (view === 'chord') return chord === undefined ? '' : chordLabel(chord);
+
+    return view === null ? '' : DETAIL_TITLES[view];
+  });
+
+  const heading = () => root?.querySelector<HTMLElement>('h2');
 
   // Opening moves focus to the heading.
   $effect(() => {
-    if (reveal.detail !== null) void tick().then(() => heading?.focus());
+    if (reveal.detail !== null) void tick().then(() => heading()?.focus());
   });
 
   // A change of layout builds the detail anew: focus that was in it must not fall to the body.
@@ -49,7 +65,9 @@
     if (root?.contains(document.activeElement) !== true) return;
 
     void tick().then(() => {
-      if (heading?.isConnected === true) heading.focus();
+      const next = heading();
+
+      if (next) next.focus();
       else reveal.focusProgression();
     });
   });
@@ -57,13 +75,40 @@
   function clear(): void {
     actions.clear();
     // The Clear button goes with the chords.
-    heading?.focus();
+    heading()?.focus();
+  }
+
+  function add(ref: ChordRef): void {
+    actions.insert(ref);
+    // The suggestion's button goes with the list: the new chord's heading takes its focus.
+    void tick().then(() => heading()?.focus());
   }
 </script>
 
-{#snippet content(shown: 'key' | 'progression')}
-  <h2 bind:this={heading} tabindex="-1">{DETAIL_TITLES[shown]}</h2>
-  {#if shown === 'key'}
+{#snippet content()}
+  {#if view === 'chord' && chord !== undefined && selected !== null}
+    <ChordCard
+      key={studio.key}
+      kind={studio.settings.chordKind}
+      sound={studio.chordSound.id}
+      {chord}
+      index={selected}
+      count={studio.chords.length}
+      next={studio.next}
+      builtVoicing={studio.builtVoicing}
+      explanation={studio.explanation}
+      full={isFull(studio.progression)}
+      tab={reveal.chordTab}
+      ontab={(tab: ChordTab) => {
+        reveal.chordTab = tab;
+      }}
+      onadd={add}
+      onhear={actions.hearPair}
+      onmove={actions.move}
+      onremove={actions.remove}
+    />
+  {:else if view === 'key'}
+    <h2 tabindex="-1">{label}</h2>
     <KeyTempo
       settings={studio.settings}
       {wide}
@@ -73,6 +118,7 @@
       ontempo={actions.changeTempo}
     />
   {:else}
+    <h2 tabindex="-1">{label}</h2>
     <ProgressionCard
       key={studio.key}
       chords={studio.chords}
@@ -90,17 +136,17 @@
     {#if closable}
       <button
         type="button"
-        class="choice"
+        class="choice close"
         aria-label={CLOSE_PANE_LABEL}
         onclick={actions.closeDetail}
       >
         ✕
       </button>
     {/if}
-    {@render content(view)}
+    {@render content()}
   {:else}
-    <Sheet label={DETAIL_TITLES[view]} onclose={actions.closeDetail}>
-      {@render content(view)}
+    <Sheet {label} onclose={actions.closeDetail}>
+      {@render content()}
     </Sheet>
   {/if}
 </div>
@@ -112,7 +158,7 @@
     gap: var(--space-s);
   }
 
-  button {
+  .close {
     align-self: flex-end;
   }
 

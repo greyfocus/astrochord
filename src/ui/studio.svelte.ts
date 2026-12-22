@@ -60,7 +60,7 @@ export class Studio {
   );
   /** What both parts play: the one sequence the player loops and every view reads. */
   readonly sequence = $derived(this.arrange());
-  /** The chord the explorer talks about: the selected one, else the last; null when empty. */
+  /** The chord the card talks about: the selected one, else the last; null when empty. */
   readonly exploredIndex: number | null = $derived(
     this.selected ?? (this.progression.length > 0 ? this.progression.length - 1 : null),
   );

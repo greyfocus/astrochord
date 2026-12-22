@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   button,
   choose,
+  closeDetail,
   closeKey,
   contextCount,
   expectChosen,
@@ -10,6 +11,7 @@ import {
   horizontalOverflow,
   MAX_CHORDS,
   NARROW,
+  openChord,
   openKey,
   play,
   progressionChips,
@@ -76,7 +78,7 @@ test('reorders the progression', async ({ page }) => {
   await tap(page, 'C · I');
   await tap(page, 'F · IV');
   await tap(page, 'G · V');
-  await tap(page, 'G · V, chord 3');
+  await openChord(page, 'G · V, chord 3');
   await tap(page, 'Move G · V earlier');
   await tap(page, 'Move G · V earlier');
   await expect(progressionChips(page)).toHaveText(['G · V', 'C · I', 'F · IV']);
@@ -125,11 +127,15 @@ test('opens on the defaults when the save is broken', async ({ page }) => {
 
 test('fits a narrow phone with sevenths, eight chords and borrowed chords', async ({ page }) => {
   await page.setViewportSize(NARROW);
+  // No rising sheet: a box measured mid-animation is a rounding error short of its size.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await tap(page, 'Sevenths');
 
   for (let i = 0; i < MAX_CHORDS; i += 1) await tap(page, 'Cmaj7 · Imaj7');
-  await tap(page, 'Cmaj7 · Imaj7, chord 1');
+  await openChord(page, 'Cmaj7 · Imaj7, chord 1');
+  await expectTouchTargets(page);
+  await closeDetail(page);
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(page.getByText('Borrowed chords')).toBeVisible();
   await page.locator('summary', { hasText: 'Chord part' }).click();

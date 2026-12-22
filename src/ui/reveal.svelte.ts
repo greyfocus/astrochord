@@ -12,6 +12,16 @@ export type Detail =
   | { readonly kind: 'presets' }
   | { readonly kind: 'menu' };
 
+/** The `data-focus-key` of a progression's `+` tile. */
+export const PLUS_KEY = 'plus';
+
+/** The `data-focus-key` of the tile of the chord at an index. */
+export const tileKey = (index: number): string => `tile-${String(index)}`;
+
+/** The element carrying this `data-focus-key`, if it is on the page. */
+export const keyed = (key: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`[data-focus-key="${key}"]`);
+
 function sameDetail(a: Detail, b: Detail): boolean {
   if (a.kind === 'part') return b.kind === 'part' && a.part === b.part;
 
@@ -43,12 +53,12 @@ export class Reveal {
   }
 
   /** Closes what is open and gives focus back to its opener, if that is still on the page. */
-  close(): void {
+  close(opener: HTMLElement | null = this.opener): void {
     if (this.detail === null) return;
 
     this.detail = null;
 
-    this.refocus(this.opener);
+    this.refocus(opener);
   }
 
   /**
@@ -59,12 +69,15 @@ export class Reveal {
     const key = element?.dataset['focusKey'];
     let found = element?.isConnected === true ? element : null;
 
-    if (found === null && key !== undefined) {
-      found = document.querySelector<HTMLElement>(`[data-focus-key="${key}"]`);
-    }
+    if (found === null && key !== undefined) found = keyed(key);
 
     if (found === null) this.focusProgression();
     else found.focus();
+  }
+
+  /** Focuses the element with this `data-focus-key`, else the progression heading. */
+  focusKey(key: string): void {
+    this.refocus(keyed(key));
   }
 
   /** Where focus goes when the element that had it is gone, so it never falls to the body. */

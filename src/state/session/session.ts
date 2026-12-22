@@ -21,7 +21,6 @@ import type { Settings } from '$state/settings';
 export interface UndoPoint {
   readonly scale: ScaleName;
   readonly progression: Progression;
-  readonly selected: number | null;
   /** The parts as they were, when they were reset too; null leaves the current ones. */
   readonly parts: Parts | null;
 }
@@ -171,7 +170,6 @@ function undoPoint(session: Session): UndoPoint {
   return {
     scale: session.saved.settings.scale,
     progression: session.saved.progression,
-    selected: session.selected,
     parts: null,
   };
 }
@@ -214,7 +212,10 @@ export function startAgain(session: Session): Session {
   };
 }
 
-/** Brings back what the last replacement took away; the same session without a point. */
+/**
+ * Brings back what the last replacement took away, with no chord selected, as replacing left
+ * it; the same session without a point.
+ */
 export function undo(session: Session): Session {
   const point = session.undo;
 
@@ -229,7 +230,7 @@ export function undo(session: Session): Session {
       settings: { ...settings, scale: point.scale },
       parts: point.parts ?? session.saved.parts,
     },
-    selected: point.selected,
+    selected: null,
     undo: null,
   };
 }

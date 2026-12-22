@@ -16,13 +16,10 @@ function chordOf(symbol: string, kind: 'triad' | 'seventh') {
   return found;
 }
 
-test('lists the function, the quality and a line for each note of G7', async () => {
+test('lists the quality and a line for each note of G7', async () => {
   const chord = chordOf('G7', 'seventh');
   const screen = await render(ChordBuild, { chord, voicing: closeVoicing(chord, range) });
 
-  await expect
-    .element(screen.getByText('Dominant: tension that wants to resolve home.'))
-    .toBeVisible();
   await expect
     .element(screen.getByText('Dominant seventh chord: a major chord with a minor seventh on top.'))
     .toBeVisible();
