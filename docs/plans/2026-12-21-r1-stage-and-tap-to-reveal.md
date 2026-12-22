@@ -311,7 +311,7 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - Escape closes an open detail and focus returns to its tile or lane.
 - [x] **Step 2: Run** `npm run test:e2e`; the new tests pass, and every flow the old tests covered still has a test.
 - [x] **Step 3: Commit.** `npm run fix && npm run check`. Commit: `Test the new layout's flows in every browser`.
-- [ ] **Step 4: Branch review, then the pull request.** A fresh reviewer reviews the whole branch against the spec, looking for pieces missing between tasks; every finding is fixed (ADR 0017). Then push, wait for CI's `checks` and `browser-tests`, and open the PR: a **merge commit** (seven commits), and a list of what the owner should try on a phone, on an iPad in both orientations and on a desktop.
+- [x] **Step 4: Branch review, then the pull request.** A fresh reviewer reviews the whole branch against the spec, looking for pieces missing between tasks; every finding is fixed (ADR 0017). Then push, wait for CI's `checks` and `browser-tests`, and open the PR: a **merge commit** (seven commits), and a list of what the owner should try on a phone, on an iPad in both orientations and on a desktop.
 
 ---
 

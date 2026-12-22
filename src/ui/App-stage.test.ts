@@ -161,6 +161,39 @@ test.each([
   expect(line.scrollHeight).toBeLessThanOrEqual(TOUCH_TARGET);
 });
 
+test('at 1024 by 768 the position and a hint fit the line while playing', async () => {
+  await page.viewport(1024, 768);
+
+  const s = setup();
+  const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
+
+  await screen.getByRole('combobox', { name: 'Key' }).selectOptions('D♭');
+  await chip(screen, 'Sevenths').click();
+
+  for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G♭maj7 · IVmaj7').click();
+
+  await chip(screen, 'Play').click();
+  await expect.element(chip(screen, 'Stop')).toBeVisible();
+  s.at(START_DELAY + (MAX_CHORDS - 1) * BAR + INTO_BAR);
+
+  const position = screen.getByText('Bar 8 of 8 · G♭maj7');
+
+  await expect.element(position).toBeVisible();
+
+  const line = position.element().parentElement as HTMLElement;
+
+  // The first hint only: both would wrap to a third line beside the position.
+  expect(hints(screen)).toEqual([1, 0]);
+  expect(line.scrollHeight).toBeLessThanOrEqual(line.clientHeight);
+  expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+
+  for (const text of line.querySelectorAll('p'))
+    expect(text.getBoundingClientRect().height).toBeLessThanOrEqual(TOUCH_TARGET);
+
+  await chip(screen, 'Stop').click();
+  await expect.poll(() => hints(screen)).toEqual([1, 1]);
+});
+
 /** The outline as drawn, which tells focus apart from selection. */
 const outline = (element: Element) => {
   const style = getComputedStyle(element);
@@ -210,5 +243,30 @@ test('a scale that widens the names keeps the open tile in view', async () => {
 
   await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
   await expect.poll(() => scroller.scrollWidth).toBeGreaterThan(width);
+  await expect.poll(past).toBeLessThanOrEqual(0);
+});
+
+test('a tempo or time signature change leaves a scrolled row where it is', async () => {
+  await page.viewport(1024, 768);
+
+  const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
+  const scroller = screen.container.querySelector('.scroll') as HTMLElement;
+  const last = () =>
+    screen.container.querySelector<HTMLElement>('[data-focus-key="tile-7"]') as HTMLElement;
+  const past = () => last().getBoundingClientRect().right - scroller.getBoundingClientRect().right;
+
+  for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
+
+  last().click();
+  await expect.poll(past).toBeLessThanOrEqual(0);
+  scroller.scrollLeft = 0;
+  expect(past()).toBeGreaterThan(0);
+
+  await chip(screen, 'Faster').click();
+  await chip(screen, '3/4').click();
+  await expect.element(chip(screen, '3/4')).toHaveAttribute('aria-pressed', 'true');
+  expect(scroller.scrollLeft).toBe(0);
+
+  await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
   await expect.poll(past).toBeLessThanOrEqual(0);
 });
