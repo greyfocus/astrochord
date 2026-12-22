@@ -28,7 +28,7 @@
   );
 </script>
 
-<section aria-labelledby="palette-hint">
+<section id="chord-buttons" aria-labelledby="palette-hint">
   <div class="kinds" role="group" aria-label="Chords">
     {#each CHORD_KINDS as kind (kind)}
       <button

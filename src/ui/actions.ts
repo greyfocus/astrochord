@@ -1,3 +1,5 @@
+import { tick } from 'svelte';
+
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Preset } from '$core/presets';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
@@ -7,7 +9,8 @@ import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
 import { followMeter, followMove, followRemoval } from '$state/progression';
 
 import type { Conductor } from './conductor.svelte.js';
-import type { Reveal } from './reveal.svelte.js';
+import { PLUS_KEY, keyed, tileKey } from './reveal.svelte.js';
+import type { Detail, Reveal } from './reveal.svelte.js';
 import type { Studio } from './studio.svelte.js';
 
 /** What the page's controls do: change the studio, then tell the player. */
@@ -21,6 +24,12 @@ export class Actions {
   /** The player hears about a change only when it changed the saved state. */
   private whenChanged(changed: boolean, notify: () => void): void {
     if (changed) notify();
+  }
+
+  /** The selected chord is the open chord card: after a change, neither stays without the other. */
+  private followSelection(): void {
+    if (this.reveal.detail?.kind !== 'chord') this.studio.select(null);
+    else if (this.studio.selected === null) this.reveal.detail = null;
   }
 
   changeTonic = (tonic: PitchClass): void => {
@@ -61,11 +70,20 @@ export class Actions {
     this.whenChanged(this.studio.clear(), () => {
       this.conductor.arrangementChanged();
     });
+    this.followSelection();
   };
 
+  /** Removes a chord; focus moves to the tile that takes its place, else the last, else `+`. */
   remove = (index: number): void => {
     this.whenChanged(this.studio.remove(index), () => {
       this.conductor.arrangementChanged(followRemoval(index, this.studio.settings.meter));
+    });
+    this.followSelection();
+
+    const next = Math.min(index, this.studio.progression.length - 1);
+
+    void tick().then(() => {
+      this.reveal.focusKey(next < 0 ? PLUS_KEY : tileKey(next));
     });
   };
 
@@ -87,15 +105,39 @@ export class Actions {
     });
   };
 
-  select = (index: number | null): void => {
+  /** Opens the card of the chord at `index`; its tile again closes it. */
+  openChord = (index: number, opener: HTMLElement): void => {
+    if (this.reveal.isOpen({ kind: 'chord' }) && this.studio.selected === index) {
+      this.closeDetail();
+
+      return;
+    }
+
     this.studio.select(index);
+    this.reveal.tileTapped = true;
+    this.reveal.open({ kind: 'chord' }, opener);
+  };
+
+  /** Opens a detail that is not a chord, or closes it when it is the one open. */
+  toggleDetail = (detail: Exclude<Detail, { kind: 'chord' }>, opener: HTMLElement): void => {
+    this.reveal.toggle(detail, opener);
+    this.followSelection();
   };
 
   /** Closes what is open; closing the chord card also leaves no chord selected. */
   closeDetail = (): void => {
-    if (this.reveal.detail?.kind === 'chord') this.studio.select(null);
+    const { detail } = this.reveal;
+    const { selected } = this.studio;
 
-    this.reveal.close();
+    if (detail?.kind !== 'chord' || selected === null) {
+      this.reveal.close();
+
+      return;
+    }
+
+    this.studio.select(null);
+    // The chord may have moved since its card opened: focus its own tile.
+    this.reveal.close(keyed(tileKey(selected)));
   };
 
   changeKind = (kind: ChordKind): void => {
@@ -114,12 +156,14 @@ export class Actions {
     this.whenChanged(this.studio.loadPreset(preset), () => {
       this.conductor.arrangementChanged();
     });
+    this.followSelection();
   };
 
   rollProgression = (): void => {
     this.whenChanged(this.studio.rollProgression(), () => {
       this.conductor.arrangementChanged();
     });
+    this.followSelection();
   };
 
   rollChordPart = (): void => {
@@ -138,5 +182,6 @@ export class Actions {
     this.whenChanged(this.studio.undo(), () => {
       this.conductor.arrangementChanged();
     });
+    this.followSelection();
   };
 }

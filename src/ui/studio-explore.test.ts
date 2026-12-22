@@ -102,7 +102,7 @@ test('rolling gives four chords, the same four for the same seed', () => {
   expect(second.progression).toEqual(first.progression);
 });
 
-test('undo brings back the progression, scale and selection a preset replaced', () => {
+test('undo brings back the progression and scale a preset replaced, with none selected', () => {
   const { studio } = studioOf([1, 5]);
 
   studio.select(1);
@@ -111,7 +111,7 @@ test('undo brings back the progression, scale and selection a preset replaced', 
   expect(studio.undo()).toBe(true);
   expect(studio.progression.map((ref) => ref.degree)).toEqual([1, 5]);
   expect(studio.settings.scale).toBe('major');
-  expect(studio.selected).toBe(1);
+  expect(studio.selected).toBeNull();
   expect(studio.canUndo).toBe(false);
   expect(studio.undo()).toBe(false);
 });

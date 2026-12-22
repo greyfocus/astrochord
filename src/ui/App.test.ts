@@ -4,6 +4,7 @@ import { Am, C, G, pitchesOf, rig as playbackRig } from '$playback/fake-engine';
 import type { AudioRig } from './audio-link.svelte.js';
 import {
   ledPitches,
+  clearProgression,
   memoryStore,
   openKey,
   progression,
@@ -101,7 +102,7 @@ test('Remove deletes the right chip and Clear stops and empties', async () => {
   await expect.element(progression(screen).nth(1)).toHaveTextContent('G · V');
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
-  await screen.getByRole('button', { name: 'Clear' }).click();
+  await clearProgression(screen);
   await expect.element(screen.getByText('Tap a chord to start.')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
   expect(s.player.isPlaying()).toBe(false);
@@ -215,7 +216,7 @@ test('a Play pressed before audio connects does not start after Clear', async ()
 
   await tapChord(screen, 'C · I');
   await screen.getByRole('button', { name: 'Play' }).click();
-  await screen.getByRole('button', { name: 'Clear' }).click();
+  await clearProgression(screen);
   await tapChord(screen, 'G · V');
   open(rigOf(s, s.wake));
   await expect.element(screen.getByText('Sound on.')).toBeVisible();

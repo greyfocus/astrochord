@@ -1,4 +1,4 @@
-import type { Chord, Key, Move, MoveGroup } from '$core/harmony';
+import type { Chord, Explanation, Key, Move, MoveGroup } from '$core/harmony';
 import { displayName, parallelScale, scaleChords } from '$core/theory';
 import type { ChordQuality, ChordTone, IntervalName, NoteName } from '$core/theory';
 
@@ -54,8 +54,6 @@ export const EXPLAIN_SUMMARY = 'Explain my progression';
 export const BACK_TO_START = 'Back to the start:';
 
 export const NO_SUGGESTIONS = 'None from here.';
-
-export const NOTHING_TO_EXPLORE = 'Add a chord to explore where it can go next.';
 
 /** What each key does between two chords, in words. */
 export const PAIR_ROLE_TITLES: Readonly<Record<PairRole, string>> = {
@@ -149,6 +147,27 @@ export function reasonOf(key: Key, move: Move): string {
   return move.kind === 'same' ? opening : `${opening} ${changes(move)}`;
 }
 
+/**
+ * Why the chord at `index` is where it is: the move into it, then the move out of it, which
+ * from the last chord goes back to the first.
+ */
+export function whyHere(key: Key, explanation: Explanation, index: number): readonly string[] {
+  const before = explanation.into[index] ?? null;
+  const next = explanation.into[index + 1];
+  const after = next ?? explanation.back;
+  const lines: string[] = [];
+
+  if (before !== null) lines.push(`From ${chordLabel(before.from)}: ${reasonOf(key, before)}`);
+
+  if (after !== null) {
+    const preposition = next === undefined ? 'Back to' : 'To';
+
+    lines.push(`${preposition} ${chordLabel(after.to)}: ${reasonOf(key, after)}`);
+  }
+
+  return lines;
+}
+
 /** One note of a chord: its name, its interval, the half steps from the root and a hint. */
 export function toneLine({ note, interval, semitones }: ChordTone): string {
   if (interval === 'root') return `${displayName(note)}: ${ROOT_TEXT}`;
@@ -157,12 +176,6 @@ export function toneLine({ note, interval, semitones }: ChordTone): string {
 
   return `${displayName(note)}: ${name}, ${String(semitones)} half steps. ${hint}`;
 }
-
-/** The title of the section that shows how a chord is built. */
-export const builtSummary = (chord: Chord): string => `How ${chordLabel(chord)} is built`;
-
-/** The title of the section that suggests what follows a chord. */
-export const whereNextSummary = (chord: Chord): string => `Where next after ${chordLabel(chord)}?`;
 
 /** The caption of a heard pair. */
 export const pairCaption = (from: Chord, to: Chord): string =>

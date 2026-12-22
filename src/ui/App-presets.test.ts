@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest';
 import { STORAGE_KEY } from '$state/saved';
 import { START_DELAY } from '$playback/player';
-import { BAR, INTO_BAR, chip, memoryStore, progression, renderApp, setup } from './app-fixtures';
+import {
+  BAR,
+  INTO_BAR,
+  clearProgression,
+  memoryStore,
+  progression,
+  renderApp,
+  setup,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const LONG_LENGTH = 6;
@@ -62,15 +70,13 @@ test('loading Minor riff sets the scale and keeps the home note; Undo takes it b
   await expect.element(undo).not.toBeInTheDocument();
 });
 
-test('after Clear, Undo brings back the chords and the selection', async () => {
+test('after Clear, Undo brings back the chords', async () => {
   const { screen } = await app();
 
-  await chip(screen, 'F · IV, chord 2').click();
-  await screen.getByRole('button', { name: 'Clear', exact: true }).click();
+  await clearProgression(screen);
   expect(labels(screen)).toEqual([]);
   await screen.getByRole('button', { name: 'Undo: bring back your previous progression' }).click();
   expect(labels(screen)).toEqual(['C · I', 'F · IV']);
-  await expect.element(chip(screen, 'F · IV, chord 2')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('loading a preset while the loop plays keeps it playing within the new chips', async () => {

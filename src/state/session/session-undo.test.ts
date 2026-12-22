@@ -74,7 +74,6 @@ describe('replaceProgression', () => {
     expect(next.undo).toEqual({
       scale: before.saved.settings.scale,
       progression: before.saved.progression,
-      selected: 1,
       parts: null,
     });
   });
@@ -107,11 +106,11 @@ describe('replaceProgression', () => {
 });
 
 describe('clear and undo', () => {
-  it('clear keeps an undo point that restores the selection', () => {
+  it('clear keeps an undo point that restores the chords, with none selected', () => {
     const cleared = clear(withChords(1));
 
     expect(cleared.saved.progression).toEqual([]);
-    expect(undo(cleared).selected).toBe(1);
+    expect(undo(cleared).selected).toBeNull();
     expect(undo(cleared).saved.progression).toEqual([one, four, five]);
   });
 
@@ -121,8 +120,14 @@ describe('clear and undo', () => {
 
     expect(restored.saved.settings.scale).toBe(before.saved.settings.scale);
     expect(restored.saved.progression).toBe(before.saved.progression);
-    expect(restored.selected).toBe(2);
+    expect(restored.selected).toBeNull();
     expect(restored.undo).toBeNull();
+  });
+
+  it('undo clears a selection made since the replacement', () => {
+    const replaced = replaceProgression(withChords(null), [five, four]);
+
+    expect(undo(select(replaced, 1)).selected).toBeNull();
   });
 
   it('undo without a point returns the same session', () => {
@@ -201,7 +206,7 @@ describe('startAgain', () => {
     expect(restored.saved.parts).toEqual(before.saved.parts);
     expect(restored.saved.parts.arp.on).toBe(true);
     expect(restored.saved.parts.chords.voicing).toBe('open');
-    expect(restored.selected).toBe(2);
+    expect(restored.selected).toBeNull();
     expect(restored.undo).toBeNull();
   });
 

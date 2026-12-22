@@ -36,7 +36,7 @@ test('a wide screen has three panes and the progression card on the right', asyn
 
   expect(layoutOf(screen)).toBe('wide');
 
-  for (const name of ['left', 'middle', 'right']) {
+  for (const name of ['left', 'middle', 'views', 'right']) {
     expect(getComputedStyle(pane(screen, name)).overflowY).toBe('auto');
   }
 
@@ -85,15 +85,15 @@ test('the key sheet survives a rotation, shown inline while wide', async () => {
   await expect.poll(() => document.activeElement).not.toBe(document.body);
 });
 
-test('scrolling the middle pane leaves the top bar in view', async () => {
+test('scrolling under the stage leaves the top bar in view', async () => {
   const { screen } = await mount(1280, 800);
 
   for (let i = 0; i < 8; i += 1) await tapChord(screen, 'C · I');
 
-  const middle = pane(screen, 'middle');
+  const views = pane(screen, 'views');
 
-  middle.scrollTop = middle.scrollHeight;
-  expect(middle.scrollTop).toBeGreaterThan(0);
+  views.scrollTop = views.scrollHeight;
+  expect(views.scrollTop).toBeGreaterThan(0);
   expect(window.scrollY).toBe(0);
   await expect.element(screen.getByRole('heading', { level: 1 })).toBeInViewport();
 });

@@ -57,7 +57,7 @@ test('moving the sounding chord to the front keeps it sounding and moves the hig
   );
   expect(s.sounding(IN_BAR_3 + 0.2)).not.toEqual(expect.arrayContaining([...pitchesOf(C)]));
   await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
-  await expect.element(chip(screen, 'Am · vi, chord 2')).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(chip(screen, 'Am · vi, chord 2')).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('moving the sounding chord to the end keeps it sounding and moves the highlight', async () => {
@@ -73,7 +73,7 @@ test('moving the sounding chord to the end keeps it sounding and moves the highl
   );
   expect(s.sounding(IN_BAR_2 + 0.2)).not.toEqual(expect.arrayContaining([...pitchesOf(Am)]));
   await expect.element(progression(screen).nth(2)).toHaveAttribute('aria-current', 'true');
-  await expect.element(chip(screen, 'G · V, chord 3')).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(chip(screen, 'G · V, chord 3')).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('while playing, a tapped chord joins the loop in the next bar', async () => {

@@ -1,5 +1,6 @@
 import { expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
 import type { SoundCatalogue } from '$core/arrangement';
 import { PRESETS } from '$core/presets';
 import { seededRandom } from '$core/random';
@@ -65,6 +66,13 @@ export async function chooseIn(screen: Screen, group: string, name: string): Pro
     .getByRole('group', { name: group, exact: true })
     .getByRole('button', { name, exact: true })
     .click();
+}
+
+/** Presses the progression card's Clear, then closes the sheet again. */
+export async function clearProgression(screen: Screen): Promise<void> {
+  await screen.getByRole('button', { name: 'Explain the progression' }).click();
+  await screen.getByRole('button', { name: 'Clear', exact: true }).click();
+  await screen.getByRole('button', { name: 'Close sheet' }).click();
 }
 
 /** An in-memory store, so no test touches the real `localStorage`. */
@@ -170,7 +178,7 @@ export async function playing(degrees: readonly Degree[] = C_AND_G) {
 /** Lets every pending microtask and timer-free continuation run. */
 export const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-/** The chips of the progression, apart from the lists of the views below it. */
+/** The tiles of the progression, apart from the lists of the views below it. */
 export const progression = (screen: Screen) =>
   screen.getByLabelText('Your progression').getByRole('listitem');
 
@@ -209,4 +217,19 @@ export function minorRiff() {
   if (found === undefined) throw new Error('no preset');
 
   return found;
+}
+
+/** The four chords most page tests build. */
+export const LOOP = ['C · I', 'Am · vi', 'F · IV', 'G · V'];
+
+/** The page at this size, with the four chords tapped in. */
+export async function mountLoop(width = 414, height = 896) {
+  await page.viewport(width, height);
+
+  const s = setup();
+  const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
+
+  for (const chord of LOOP) await tapChord(screen, chord);
+
+  return { s, screen };
 }

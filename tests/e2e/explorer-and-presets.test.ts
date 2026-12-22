@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   button,
   clearProgression,
+  closeDetail,
   closeKey,
   disclosure,
   expectChosen,
@@ -13,6 +14,8 @@ import {
   MAX_CHORDS,
   NARROW,
   open,
+  openChord,
+  openExplain,
   openKey,
   play,
   PLAYING_WAIT,
@@ -75,20 +78,15 @@ test('loads a preset in its own scale and takes it back', async ({ page }) => {
   await expectSoundOnOnce(page);
 });
 
-test('takes back a cleared progression and its selection', async ({ page }) => {
+test('takes back a cleared progression', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
-  await progressionChips(page).first().getByRole('button').first().click();
-  await expect(disclosure(page, 'Where next after C · I?')).toBeVisible();
   await clearProgression(page);
   await expect(progressionChips(page)).toHaveCount(0);
   await tap(page, UNDO);
   await expect(progressionChips(page)).toHaveText(['C · I', 'G · V']);
-  await expect(progressionChips(page).first().getByRole('button').first()).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(disclosure(page, 'Where next after C · I?')).toBeVisible();
+  await openChord(page, 'C · I, chord 1');
+  await expect(button(page, 'Add G · V after C · I')).toBeVisible();
   await expectSoundOnOnce(page);
 });
 
@@ -122,10 +120,11 @@ test('adds a chord while the loop plays', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
   await play(page);
-  await open(page, 'Where next after G · V?');
+  await openChord(page, 'G · V, chord 2');
   await tap(page, 'Add C · I after G · V');
   await expect(button(page, 'Stop')).toBeVisible();
   await expect(progressionChips(page)).toHaveCount(CHORDS_AFTER_ADD);
+  await closeDetail(page);
   await expect(playingStep(page)).toBeVisible({ timeout: PLAYING_WAIT });
   await expectSoundOnOnce(page);
 });
@@ -136,7 +135,7 @@ test('explores where a chord can go and hears the pair', async ({ page }) => {
 
   await page.goto('/');
   await addChords(page, ...chords);
-  await open(page, 'Where next after G · V?');
+  await openChord(page, 'G · V, chord 2');
   await tap(page, pair);
   await expectSoundOnOnce(page);
   await expect(suggestion(page, pair).getByRole('group', { name: PAIR_NOTES })).toBeVisible();
@@ -152,17 +151,22 @@ test('explores where a chord can go and hears the pair', async ({ page }) => {
   await expect(progressionChips(page).last()).toHaveText('C · I');
 });
 
-test('shows how a chord is built', async ({ page }) => {
+test('shows how a chord is built and why it is here', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
   await expectSoundOnOnce(page);
+  await openChord(page, 'G · V, chord 2');
+  await page.getByRole('tab', { name: "How it's built" }).click();
 
-  const built = await open(page, 'How G · V is built');
+  const panel = page.getByRole('tabpanel');
 
   for (const note of ['G', 'B', 'D'])
     await expect(
-      built.getByRole('listitem').filter({ hasText: new RegExp(`^${note}:`) }),
+      panel.getByRole('listitem').filter({ hasText: new RegExp(`^${note}:`) }),
     ).toHaveCount(1);
+
+  await page.getByRole('tab', { name: "Why it's here" }).click();
+  await expect(panel.getByText(/^Back to C · I: Perfect cadence/)).toBeVisible();
 });
 
 test('explains the progression', async ({ page }) => {
@@ -171,11 +175,11 @@ test('explains the progression', async ({ page }) => {
   await page.goto('/');
   await addChords(page, ...chords);
   await expectSoundOnOnce(page);
-
-  const explain = await open(page, 'Explain my progression');
-
-  await expect(explain.getByText('Back to the start:')).toBeVisible();
-  await expect(explain.locator('ol > li')).toHaveCount(chords.length);
+  await openExplain(page);
+  await expect(page.getByText('Back to the start:')).toBeVisible();
+  await expect(
+    page.getByRole('listitem').filter({ hasText: /^[CFG] · [IV]+ (Tonic|Subdominant|Dominant):/ }),
+  ).toHaveCount(chords.length);
 });
 
 async function expectRollKept(page: Page, mode: string): Promise<void> {
@@ -255,12 +259,7 @@ test('starts with every new section closed', async ({ page }) => {
   await addChords(page, 'C · I', 'G · V');
   await expectSoundOnOnce(page);
 
-  for (const summary of [
-    'Presets',
-    'How G · V is built',
-    'Where next after G · V?',
-    'Explain my progression',
-  ])
+  for (const summary of ['Presets', 'Chord part', 'Arpeggiator'])
     await expect(disclosure(page, summary).first()).not.toHaveAttribute('open', /.*/);
 });
 
@@ -278,13 +277,7 @@ test('fits a narrow phone with every section open', async ({ page }) => {
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expectSoundOnOnce(page);
 
-  for (const summary of [
-    'How ',
-    'Where next after',
-    'Explain my progression',
-    'Chord part',
-    'Arpeggiator',
-  ])
+  for (const summary of ['Chord part', 'Arpeggiator'])
     await disclosure(page, summary).first().locator('summary').first().click();
 
   const arp = disclosure(page, 'Arpeggiator');
@@ -297,9 +290,18 @@ test('fits a narrow phone with every section open', async ({ page }) => {
   await loadPreset(page, 'Pop', 'Canon');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expect(button(page, UNDO)).toBeVisible();
-  await tap(page, `G · V, chord ${String(MAX_CHORDS)}`);
+  await openExplain(page);
+  await expectFitsPhone(page);
+  await closeDetail(page);
+  await openChord(page, `G · V, chord ${String(MAX_CHORDS)}`);
   await tap(page, 'Hear the pair: G · V then Em7 · iii7');
   await expect(page.getByRole('group', { name: /^Stays: / })).toBeVisible();
   await expectFitsPhone(page);
+
+  for (const tab of ["How it's built", "Why it's here"]) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expectFitsPhone(page);
+  }
+
   await expectSoundOnOnce(page);
 });

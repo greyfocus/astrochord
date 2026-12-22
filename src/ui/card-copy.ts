@@ -1,4 +1,5 @@
 import { EXPLAIN_SUMMARY } from './explorer-copy.js';
+import type { ChordTab } from './reveal.svelte.js';
 
 /** The heading of each thing that opens. */
 export const DETAIL_TITLES = {
@@ -17,3 +18,24 @@ export const CLOSE_PANE_LABEL = 'Close pane';
 export const EXPAND_LABEL = 'Expand sheet';
 
 export const SHRINK_LABEL = 'Shrink sheet';
+
+export const TABS_LABEL = 'About this chord';
+
+export const TAB_LABELS: Readonly<Record<ChordTab, string>> = {
+  next: 'Where next',
+  built: "How it's built",
+  why: "Why it's here",
+};
+
+export const MOVE_EARLIER_LABEL = '◂ Move';
+
+export const MOVE_LATER_LABEL = 'Move ▸';
+
+export const REMOVE_LABEL = 'Remove';
+
+/** Why it's here, when there is no other chord to move from or to. */
+export const ONE_CHORD_WHY = 'Add another chord to see how this one leads on.';
+
+/** Which bar of the loop a chord is, its index counted from 0. */
+export const barOf = (index: number, count: number): string =>
+  `Bar ${String(index + 1)} of ${String(count)}`;

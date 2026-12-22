@@ -7,6 +7,7 @@ import {
   MAX_CHORDS,
   button,
   clearProgression,
+  openChord,
   play,
   progressionChips,
   tap,
@@ -55,9 +56,9 @@ test('taps chords, then loops and stops them', async ({ page }) => {
 });
 
 test('fills, removes and clears the progression', async ({ page }) => {
-  // The diatonic row only: the borrowed buttons are dashed, and [aria-pressed]
-  // excludes the progression chips and the Triads/Sevenths toggle.
-  const palette = page.locator('button[data-function]:not([data-borrowed], [aria-pressed])');
+  // The diatonic row only: the borrowed buttons are dashed, and [aria-expanded]
+  // excludes the progression tiles.
+  const palette = page.locator('button[data-function]:not([data-borrowed], [aria-expanded])');
 
   await addChords(page, MAX_CHORDS);
   await expect(page.getByText('Eight chords is the most.')).toBeVisible();
@@ -65,8 +66,8 @@ test('fills, removes and clears the progression', async ({ page }) => {
   await expect(palette).toHaveCount(7);
 
   for (const button of await palette.all()) await expect(button).toBeDisabled();
-  await page.getByRole('button', { name: 'C · I, chord 1', exact: true }).click();
-  await page.getByRole('button', { name: 'Remove C · I, chord 1', exact: true }).click();
+  await openChord(page, 'C · I, chord 1');
+  await tap(page, 'Remove C · I, chord 1');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS - 1);
   await expect(page.getByText('Eight chords is the most.')).toHaveCount(0);
 

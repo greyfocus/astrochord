@@ -57,7 +57,7 @@ export async function tap(page: Page, name: string): Promise<void> {
   await button(page, name).click();
 }
 
-/** The chips of the progression, apart from the lists of the views below it. */
+/** The tiles of the progression, apart from the lists of the views below it. */
 export function progressionChips(page: Page) {
   return page.getByLabel('Your progression').getByRole('listitem');
 }
@@ -94,6 +94,8 @@ export async function expectSoundOnOnce(page: Page): Promise<void> {
 export async function expectTouchTargets(page: Page): Promise<void> {
   const boxes = await page
     .locator('button, select, input[type="range"], input[type="text"], summary')
+    // What a sheet hides behind it cannot be touched.
+    .filter({ visible: true })
     .evaluateAll((elements) =>
       elements.map((el) => {
         const { width, height } = el.getBoundingClientRect();
@@ -158,7 +160,7 @@ export async function openKey(page: Page): Promise<void> {
 
 /** Closes the key and tempo sheet of the compact layout, which covers the page. */
 export async function closeKey(page: Page): Promise<void> {
-  if (!(await isWide(page))) await tap(page, 'Close sheet');
+  if (!(await isWide(page))) await closeDetail(page);
 }
 
 /** Chooses a key or scale, after `openKey`: a button on compact, a select on wide. */
@@ -194,10 +196,26 @@ export async function play(page: Page): Promise<void> {
   await tap(page, 'Play');
 }
 
-/** Presses the progression's own Clear; the progression card of the wide layout has one too. */
+/** Opens the card of the chord whose tile reads this, such as `G · V, chord 3`. */
+export async function openChord(page: Page, label: string): Promise<void> {
+  await tap(page, label);
+  await expect(page.getByRole('tablist')).toBeVisible();
+}
+
+/** Opens the progression card: in the sheet on compact screens, in the pane on wide ones. */
+export async function openExplain(page: Page): Promise<void> {
+  await tap(page, 'Explain the progression');
+  await expect(page.getByRole('heading', { name: 'Explain my progression' })).toBeFocused();
+}
+
+/** Closes what is open. */
+export async function closeDetail(page: Page): Promise<void> {
+  await tap(page, (await isWide(page)) ? 'Close pane' : 'Close sheet');
+}
+
+/** Clears the progression from its card, then closes the card. */
 export async function clearProgression(page: Page): Promise<void> {
-  await page
-    .getByLabel('Your progression')
-    .getByRole('button', { name: 'Clear', exact: true })
-    .click();
+  await openExplain(page);
+  await tap(page, 'Clear');
+  await closeDetail(page);
 }
