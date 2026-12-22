@@ -74,14 +74,6 @@ test('both sections start closed, and their summaries are as tall as a touch tar
   }
 });
 
-test('the transport sticks to the bottom of the screen', async () => {
-  const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
-  const transport = screen.container.querySelector('.transport');
-
-  expect(getComputedStyle(transport as Element).position).toBe('sticky');
-  expect(getComputedStyle(transport as Element).bottom).toBe('0px');
-});
-
 test('turning the arpeggiator on while playing sounds it from the next step, in its own sound', async () => {
   const { s, screen } = await playing();
 

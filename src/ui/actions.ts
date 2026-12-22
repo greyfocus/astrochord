@@ -7,6 +7,7 @@ import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
 import { followMeter, followMove, followRemoval } from '$state/progression';
 
 import type { Conductor } from './conductor.svelte.js';
+import type { Reveal } from './reveal.svelte.js';
 import type { Studio } from './studio.svelte.js';
 
 /** What the page's controls do: change the studio, then tell the player. */
@@ -14,6 +15,7 @@ export class Actions {
   constructor(
     private readonly studio: Studio,
     private readonly conductor: Conductor,
+    private readonly reveal: Reveal,
   ) {}
 
   /** The player hears about a change only when it changed the saved state. */
@@ -87,6 +89,13 @@ export class Actions {
 
   select = (index: number | null): void => {
     this.studio.select(index);
+  };
+
+  /** Closes what is open; closing the chord card also leaves no chord selected. */
+  closeDetail = (): void => {
+    if (this.reveal.detail?.kind === 'chord') this.studio.select(null);
+
+    this.reveal.close();
   };
 
   changeKind = (kind: ChordKind): void => {

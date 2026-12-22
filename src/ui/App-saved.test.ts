@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 import { SAVE_VERSION, STORAGE_KEY } from '$state/saved';
-import { memoryStore, progression, renderApp, setup } from './app-fixtures';
+import { chooseIn, memoryStore, openKey, progression, renderApp, setup } from './app-fixtures';
+import type { Screen } from './app-fixtures';
+
+const keyButton = (screen: Screen, label: string) => screen.getByRole('button', { name: label });
 
 const RECORD = {
   version: SAVE_VERSION,
@@ -19,7 +22,7 @@ test('opens with the saved key, tempo, meter and chords', async () => {
   const store = memoryStore(RECORD);
   const screen = await renderApp({ connectAudio: setup().connectAudio, store });
 
-  await expect.element(screen.getByText('B♭ natural minor · 120 BPM · 3/4')).toBeVisible();
+  await expect.element(keyButton(screen, 'B♭ natural minor · 120 · 3/4 ▾')).toBeVisible();
   await expect.element(progression(screen)).toHaveLength(2);
   await expect.element(progression(screen).nth(0)).toHaveTextContent('B♭m · i');
 });
@@ -27,26 +30,30 @@ test('opens with the saved key, tempo, meter and chords', async () => {
 test('changing the tempo writes the store', async () => {
   const store = memoryStore(RECORD);
   const screen = await renderApp({ connectAudio: setup().connectAudio, store });
+
+  await openKey(screen);
+
   const slider = screen.getByRole('slider', { name: 'Tempo' }).element() as HTMLInputElement;
 
   slider.value = '100';
   slider.dispatchEvent(new Event('input', { bubbles: true }));
   slider.dispatchEvent(new Event('change', { bubbles: true }));
-  await expect.element(screen.getByText('B♭ natural minor · 100 BPM · 3/4')).toBeVisible();
+  await expect.element(keyButton(screen, 'B♭ natural minor · 100 · 3/4 ▾')).toBeVisible();
   expect(JSON.parse(store.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ tempo: 100 });
 });
 
 test('changing key, scale and meter updates the header', async () => {
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: null });
 
-  await screen.getByRole('combobox', { name: 'Key', exact: true }).selectOptions('E♭');
-  await screen.getByRole('combobox', { name: 'Scale', exact: true }).selectOptions('Lydian');
-  await screen.getByRole('button', { name: '6/8' }).click();
-  await expect.element(screen.getByText('E♭ lydian · 96 BPM · 6/8')).toBeVisible();
+  await openKey(screen);
+  await chooseIn(screen, 'Key', 'E♭');
+  await chooseIn(screen, 'Scale', 'Lydian');
+  await chooseIn(screen, 'Time signature', '6/8');
+  await expect.element(keyButton(screen, 'E♭ lydian · 96 · 6/8 ▾')).toBeVisible();
 });
 
 test('works without a store', async () => {
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: null });
 
-  await expect.element(screen.getByText('C major · 96 BPM · 4/4')).toBeVisible();
+  await expect.element(keyButton(screen, 'C major · 96 · 4/4 ▾')).toBeVisible();
 });

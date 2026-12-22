@@ -21,7 +21,7 @@
 </script>
 
 <section aria-labelledby="progression-title">
-  <h2 id="progression-title">Your progression</h2>
+  <h2 id="progression-title" tabindex="-1">Your progression</h2>
   {#if chords.length === 0}
     <p class="note">Tap a chord to start.</p>
   {:else}
@@ -128,7 +128,7 @@
   }
 
   .chip[aria-pressed='true'] {
-    outline: var(--marker-width) solid var(--accent);
+    outline: var(--marker-width) solid var(--selected);
   }
 
   button[data-function] {

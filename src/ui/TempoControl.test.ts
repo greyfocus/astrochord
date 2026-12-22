@@ -36,3 +36,21 @@ test('follows a tempo set from outside', async () => {
   await screen.rerender({ tempo: bpm(150), onchange: vi.fn() });
   await expect.element(screen.getByText('150 BPM')).toBeVisible();
 });
+
+test.each([
+  ['Slower', SLOWEST_TEMPO + TEMPO_STEP],
+  ['Faster', FASTEST_TEMPO - TEMPO_STEP],
+])('a press of %s that reaches the limit moves focus to the slider', async (name, tempo) => {
+  const screen = await render(TempoControl, { tempo: bpm(tempo), onchange: vi.fn() });
+
+  await screen.getByRole('button', { name }).click();
+  await expect.element(screen.getByRole('slider', { name: 'Tempo' })).toHaveFocus();
+});
+
+test('a press short of the limit leaves focus on the button', async () => {
+  const screen = await render(TempoControl, { tempo: bpm(96), onchange: vi.fn() });
+  const faster = screen.getByRole('button', { name: 'Faster' });
+
+  await faster.click();
+  await expect.element(faster).toHaveFocus();
+});

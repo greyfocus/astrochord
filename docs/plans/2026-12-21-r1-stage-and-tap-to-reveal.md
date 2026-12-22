@@ -154,7 +154,7 @@ Asked in this plan's PR.
 
 What the page holds after this task: the top bar (name; compact: the key button; wide: KeyTempo inline, Play and the audio status), the left pane or the column under the stage with today's palette, legend, presets and tools, the middle with today's strip, explorer, explanation, part sections and views, the right pane (wide, the progression card) or the sheet (compact, the key and tempo sheet for now) with `DetailView`, and the compact play bar. The page grows to `--page-max` and centres; on wide the top bar stays put and each pane scrolls on its own.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `App-layout.test.ts`: at 1280 × 800 the page has `data-layout="wide"`, three panes and the progression card in the right pane with no ✕; at 1023 × 800, at 834 × 1194 and at 393 × 852 it is `compact` with no sheet. With the key sheet open at 834 × 1194, resizing to 1194 × 834 keeps `reveal.detail` as `key` (shown inline in the top bar, no sheet); back to 834 × 1194 the key sheet is open again.
   - Wide: the left, middle and right panes each have `overflow-y: auto`, and scrolling the middle pane to its end leaves the top bar in view. With `reveal.detail` set to `key` on wide, the controls are inline and the right pane shows the progression card.
   - `Reveal`: `open` then `close` focuses the opener; `close` with a detached opener focuses the progression heading; `toggle` of the open detail closes it; `isOpen` compares part details by part.
@@ -164,9 +164,9 @@ What the page holds after this task: the top bar (name; compact: the key button;
   - `PlayBar`: `Play` disabled with `Add a chord to play.`; with four chords stopped, `4 bars`; playing bar 2 of C–Am–F–G, `Bar 2 of 4 · Am`; the status line shows the audio status. Wide: the top bar shows Play and the audio status, and there is no play bar.
   - `spaceTogglesPlay`: true on `body` and a `div`; false on a button, a range input, a `[role=switch]`, with Ctrl held, and for a key other than Space. `App`: Space on `body` starts and stops the loop.
   - `keyButtonLabel` gives `C major · 96 · 4/4 ▾`; `ProgressionCard` with no chords says `Add chords to see why they work together.` and has no Clear; with chords it lists today's explanation and Clear.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** Move the moved sections' checks from the old App tests into the new components' tests, so no behaviour loses its test. Update `tests/e2e/helpers.ts` with `openKey(page)` (the key button on compact, nothing on wide) and `play(page)`, and the e2e tests that change the key, scale, tempo or meter or press Play.
-- [ ] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Place the page in a shell with a sheet and a pane`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run --project component src/ui`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** Move the moved sections' checks from the old App tests into the new components' tests, so no behaviour loses its test. Update `tests/e2e/helpers.ts` with `openKey(page)` (the key button on compact, nothing on wide) and `play(page)`, and the e2e tests that change the key, scale, tempo or meter or press Play.
+- [x] **Step 4: Verify and commit.** `npm run fix && npm run check` and `npm run test:e2e`. Commit: `Place the page in a shell with a sheet and a pane`.
 
 ---
 

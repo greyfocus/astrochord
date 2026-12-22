@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { Actions } from './actions.js';
+import { Reveal } from './reveal.svelte.js';
 import { BAR, IN_BAR_2, deferLoads, finishLoads, playing, settle } from './app-fixtures';
 import { chordOn, sorted, stopped } from './conductor-fixtures';
 
@@ -11,7 +12,7 @@ const EPSILON = 1e-9;
 
 test('inserting before the playing bar keeps its chord under a moved playhead and previews the new chord', async () => {
   const { s, studio, conductor } = await playing([1, 4, 5]);
-  const actions = new Actions(studio, conductor);
+  const actions = new Actions(studio, conductor, new Reveal());
   const preview = vi.spyOn(s.player, 'preview');
 
   studio.select(0);
@@ -38,7 +39,7 @@ test('inserting before the playing bar keeps its chord under a moved playhead an
 
 test('hearing a pair while playing stops the loop, then strikes each chord for half a bar', async () => {
   const { s, studio, conductor } = await playing();
-  const actions = new Actions(studio, conductor);
+  const actions = new Actions(studio, conductor, new Reveal());
 
   s.tickThrough(0, IN_BAR_2);
   s.at(IN_BAR_2);
@@ -196,7 +197,7 @@ test('a tap still waiting for its sound when a pair is asked for plays nothing',
 
 test('an insert whose sound loads after a waiting swap keeps its preview', async () => {
   const { s, studio, conductor } = await playing();
-  const actions = new Actions(studio, conductor);
+  const actions = new Actions(studio, conductor, new Reveal());
   const finish = deferLoads(s);
   const preview = vi.spyOn(s.player, 'preview');
 
@@ -215,7 +216,7 @@ test('an insert whose sound loads after a waiting swap keeps its preview', async
 
 test('a failed load leaves a pair silent and a playing loop alone', async () => {
   const { s, studio, conductor } = await playing();
-  const actions = new Actions(studio, conductor);
+  const actions = new Actions(studio, conductor, new Reveal());
   const preview = vi.spyOn(s.player, 'preview');
 
   vi.spyOn(s.engine, 'load').mockRejectedValue(new Error('offline'));

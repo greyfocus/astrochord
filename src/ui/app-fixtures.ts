@@ -54,6 +54,19 @@ export async function tapChord(screen: Screen, label: string): Promise<void> {
   await screen.getByRole('button', { name: label, exact: true }).click();
 }
 
+/** Opens the key and tempo sheet of the compact layout, which the tests run in by default. */
+export async function openKey(screen: Screen): Promise<void> {
+  await screen.getByRole('button', { name: /▾$/ }).click();
+}
+
+/** Presses one of the buttons of a group in the key and tempo sheet, such as `Scale`. */
+export async function chooseIn(screen: Screen, group: string, name: string): Promise<void> {
+  await screen
+    .getByRole('group', { name: group, exact: true })
+    .getByRole('button', { name, exact: true })
+    .click();
+}
+
 /** An in-memory store, so no test touches the real `localStorage`. */
 export function memoryStore(record?: unknown): KeyValueStore {
   const items = new Map<string, string>();

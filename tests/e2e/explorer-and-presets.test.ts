@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   button,
+  clearProgression,
+  closeKey,
   disclosure,
+  expectChosen,
   expectSoundOnOnce,
   expectTouchTargets,
   grid,
@@ -10,6 +13,8 @@ import {
   MAX_CHORDS,
   NARROW,
   open,
+  openKey,
+  play,
   PLAYING_WAIT,
   progressionChips,
   tap,
@@ -27,8 +32,11 @@ const ARP_CAPTION = 'Arpeggiator, bar 1 of 1';
 
 watchPage();
 
-function scale(page: Page) {
-  return page.getByRole('combobox', { name: 'Scale', exact: true });
+/** Expects the scale in the key and tempo controls, opening and closing them around the look. */
+async function expectScale(page: Page, scale: string): Promise<void> {
+  await openKey(page);
+  await expectChosen(page, 'Scale', scale);
+  await closeKey(page);
 }
 
 async function loadPreset(page: Page, style: string, name: string): Promise<void> {
@@ -60,10 +68,10 @@ test('loads a preset in its own scale and takes it back', async ({ page }) => {
   await expectSoundOnOnce(page);
   await loadPreset(page, 'Rock', 'Minor riff');
   await expect(progressionChips(page)).toHaveText(['Cm · i', 'A♭ · ♭VI', 'B♭ · ♭VII', 'Cm · i']);
-  await expect(scale(page)).toHaveValue('Natural minor');
+  await expectScale(page, 'Natural minor');
   await tap(page, UNDO);
   await expect(progressionChips(page)).toHaveText(['C · I', 'F · IV']);
-  await expect(scale(page)).toHaveValue('Major');
+  await expectScale(page, 'Major');
   await expectSoundOnOnce(page);
 });
 
@@ -72,7 +80,7 @@ test('takes back a cleared progression and its selection', async ({ page }) => {
   await addChords(page, 'C · I', 'G · V');
   await progressionChips(page).first().getByRole('button').first().click();
   await expect(disclosure(page, 'Where next after C · I?')).toBeVisible();
-  await tap(page, 'Clear');
+  await clearProgression(page);
   await expect(progressionChips(page)).toHaveCount(0);
   await tap(page, UNDO);
   await expect(progressionChips(page)).toHaveText(['C · I', 'G · V']);
@@ -101,7 +109,7 @@ test('rolls a progression and a voicing and pattern', async ({ page }) => {
 test('replaces the progression while it plays', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
-  await tap(page, 'Play');
+  await play(page);
   await expectSoundOnOnce(page);
   await loadPreset(page, 'Pop', 'Axis');
   await expect(button(page, 'Stop')).toBeVisible();
@@ -113,7 +121,7 @@ test('replaces the progression while it plays', async ({ page }) => {
 test('adds a chord while the loop plays', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
-  await tap(page, 'Play');
+  await play(page);
   await open(page, 'Where next after G · V?');
   await tap(page, 'Add C · I after G · V');
   await expect(button(page, 'Stop')).toBeVisible();
@@ -134,7 +142,7 @@ test('explores where a chord can go and hears the pair', async ({ page }) => {
   await expect(suggestion(page, pair).getByRole('group', { name: PAIR_NOTES })).toBeVisible();
   await expect(page.getByRole('group', { name: PAIR_NOTES })).toHaveCount(1);
 
-  await tap(page, 'Play');
+  await play(page);
   await expect(button(page, 'Stop')).toBeVisible();
   await tap(page, pair);
   await expect(button(page, 'Play')).toBeVisible();

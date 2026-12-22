@@ -8,6 +8,7 @@ const TEXT_TOKENS: readonly ColourToken[] = ['text', 'muted'];
 const TEXT_BACKGROUNDS: readonly ColourToken[] = ['ink', 'surface'];
 const MARK_TOKENS: readonly ColourToken[] = [
   'accent',
+  'selected',
   'tonic',
   'subdominant',
   'dominant',
@@ -98,6 +99,10 @@ function faintPairs(theme: ThemeDef): string[] {
 test('the contrast measure spans 1 to 21', () => {
   expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21);
   expect(contrastRatio('#1c2030', '#1c2030')).toBe(1);
+});
+
+test.each(THEMES)('$name: what is selected takes the one accent', (theme) => {
+  expect(theme.colours.selected).toBe(theme.colours.accent);
 });
 
 test.each(THEMES)('$name: every colour is six hex digits', (theme) => {

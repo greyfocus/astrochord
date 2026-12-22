@@ -4,6 +4,7 @@ import type { SoundId } from '$core/sound';
 import type { Degree } from '$core/theory';
 import type { Parts } from '$state/parts';
 import { Actions } from './actions.js';
+import { Reveal } from './reveal.svelte.js';
 import { C_AND_G, setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
@@ -29,7 +30,7 @@ export function stopped(degrees: readonly Degree[] = C_AND_G, parts: Partial<Par
   const studio = studioOf(degrees, parts);
   const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
 
-  return { s, studio, conductor, actions: new Actions(studio, conductor) };
+  return { s, studio, conductor, actions: new Actions(studio, conductor, new Reveal()) };
 }
 
 /** Makes loading `id` wait, other sounds loading at once; the returned function finishes every wait. */

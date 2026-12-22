@@ -7,10 +7,12 @@
 
   interface Props {
     meter: Meter;
+    /** Whether to explain the time signatures under the buttons. */
+    hint?: boolean;
     onchange: (meter: Meter) => void;
   }
 
-  const { meter, onchange }: Props = $props();
+  const { meter, hint = true, onchange }: Props = $props();
 
   function choose(index: number): void {
     onchange(pick(METERS, index, meter));
@@ -23,7 +25,9 @@
   selected={METERS.indexOf(meter)}
   onchange={choose}
 />
-<p class="hint">
-  Time signature: how beats group in a bar. 4/4 counts four, 3/4 three, like a waltz, and 6/8 two
-  groups of three.
-</p>
+{#if hint}
+  <p class="hint">
+    Time signature: how beats group in a bar. 4/4 counts four, 3/4 three, like a waltz, and 6/8 two
+    groups of three.
+  </p>
+{/if}
