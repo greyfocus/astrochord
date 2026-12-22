@@ -47,7 +47,7 @@ export const GROUP_NAMES: Readonly<Record<MoveGroup, string>> = {
   twist: 'Twist',
 };
 
-/** The explanation's disclosure title. */
+/** The progression card's title. */
 export const EXPLAIN_SUMMARY = 'Explain my progression';
 
 /** The label of the explanation's last paragraph, the move back to the first chord. */

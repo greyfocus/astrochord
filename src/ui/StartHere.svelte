@@ -18,7 +18,7 @@
   <p>{START_HERE}</p>
   <button
     type="button"
-    class="choice"
+    class="choice opens"
     data-focus-key={TRY_PRESET_KEY}
     aria-expanded={choosingPreset}
     onclick={(event) => {
@@ -53,11 +53,6 @@
     width: 100%;
     margin: 0;
     text-align: center;
-  }
-
-  button[aria-expanded='true'] {
-    border-color: var(--selected);
-    background: var(--accent-bg);
   }
 
   :global(main.short) .start {

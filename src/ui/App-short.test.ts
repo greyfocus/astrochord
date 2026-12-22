@@ -20,8 +20,24 @@ const title = (screen: Screen) => screen.getByRole('heading', { name: 'Your prog
 const status = (screen: Screen) => screen.container.querySelector('.bottom [role="status"]');
 const close = (screen: Screen) => screen.getByRole('button', { name: 'Close sheet' });
 
-/** Once the sheet has risen. */
-const risen = () => new Promise((resolve) => setTimeout(resolve, 300));
+const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+/**
+ * Once the sheet rests: its top moves to where the stage, measured after it opens, ends. Waiting
+ * for that movement, not for a time, holds however slowly a busy run draws.
+ */
+async function risen(): Promise<void> {
+  do {
+    // What has just been opened or measured starts moving by the second frame.
+    await frame();
+    await frame();
+    await Promise.allSettled(
+      sheet()
+        .getAnimations()
+        .map((each) => each.finished),
+    );
+  } while (sheet().getAnimations().length > 0);
+}
 
 const hidden = (element: Element) =>
   element.getBoundingClientRect().bottom - sheet().getBoundingClientRect().top;

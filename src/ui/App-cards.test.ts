@@ -34,12 +34,12 @@ const explain = (screen: Screen) => chip(screen, 'Explain the progression');
 test('compact: a tile opens its card in the sheet and pins the row', async () => {
   const { screen } = await mount();
 
-  await expect.element(screen.getByText('Tap a chord to explore it.')).toBeVisible();
+  await expect.element(screen.getByText(/Tap a chord to explore it\./)).toBeVisible();
   await tile(screen, 1).click();
   await expect.element(card(screen, /^Am · vi · Tonic\./)).toHaveFocus();
   await expect.element(screen.getByRole('region', { name: 'Am · vi' })).toBeVisible();
   await expect.element(tile(screen, 1)).toHaveAttribute('aria-expanded', 'true');
-  expect(screen.getByText('Tap a chord to explore it.').elements()).toHaveLength(0);
+  expect(screen.getByText(/Tap a chord to explore it\./).elements()).toHaveLength(0);
   await expect.element(lane(screen, 'arp')).not.toBeVisible();
   await expect.element(chip(screen, 'Dm · ii')).toBeInTheDocument();
   expect(getComputedStyle(title(screen).element().closest('.pane') as Element).position).toBe(
@@ -47,7 +47,7 @@ test('compact: a tile opens its card in the sheet and pins the row', async () =>
   );
   await screen.getByRole('button', { name: 'Close sheet' }).click();
   await expect.element(lane(screen, 'arp')).toBeVisible();
-  expect(screen.getByText('Tap a chord to explore it.').elements()).toHaveLength(0);
+  expect(screen.getByText(/Tap a chord to explore it\./).elements()).toHaveLength(0);
 });
 
 test.each(['✕', 'Escape', 'its tile'])(
@@ -160,12 +160,13 @@ test('wide: the pane shows the card, and its ✕ returns to the progression card
   await expect.element(tile(screen, 1)).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('wide: Explain opens the progression card in the pane, with a ✕', async () => {
+test('wide: Explain moves focus to the progression card, which has no ✕', async () => {
   const { screen } = await mount(...WIDE);
 
   await explain(screen).click();
   await expect.element(card(screen, /^Explain my progression/)).toHaveFocus();
-  await chip(screen, 'Close pane').click();
+  expect(screen.getByRole('button', { name: 'Close pane' }).elements()).toHaveLength(0);
+  await userEvent.keyboard('{Escape}');
   await expect.element(explain(screen)).toHaveFocus();
 });
 

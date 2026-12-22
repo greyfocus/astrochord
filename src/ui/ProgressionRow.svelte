@@ -8,7 +8,7 @@
   import { displayName } from '$core/theory';
 
   import { chordLabel } from './chord-label.js';
-  import { PLUS_KEY, tileKey } from './reveal.svelte.js';
+  import { EXPLAIN_KEY, PLUS_KEY, tileKey } from './reveal.svelte.js';
   import { EXPLAIN_BUTTON_LABEL, PLUS_TILE_LABEL, PROGRESSION_TITLE } from './stage-copy.js';
   import StartHere from './StartHere.svelte';
 
@@ -51,8 +51,8 @@
   <h2 id="progression-title" tabindex="-1">{PROGRESSION_TITLE}</h2>
   <button
     type="button"
-    class="choice explain"
-    data-focus-key="explain"
+    class="choice opens explain"
+    data-focus-key={EXPLAIN_KEY}
     aria-label={EXPLAIN_BUTTON_LABEL}
     aria-expanded={explaining}
     onclick={(event) => {
@@ -82,9 +82,9 @@
           }}
         >
           <!-- One run of text, "C · I", shown on two lines. -->
-          <span>{displayName(chord.symbol)}</span><span class="dot">{SEPARATOR}</span><span
-            class="numeral"
-          >
+          <span>{displayName(chord.symbol)}</span><span class="visually-hidden">
+            {SEPARATOR}
+          </span><span class="numeral">
             {displayName(chord.roman)}
           </span>
         </button>
@@ -145,11 +145,6 @@
     padding-block: 0;
   }
 
-  .explain[aria-expanded='true'] {
-    border-color: var(--selected);
-    background: var(--accent-bg);
-  }
-
   ol {
     display: grid;
     grid-template-columns: subgrid;
@@ -180,14 +175,6 @@
     color: inherit;
     font: inherit;
     white-space: nowrap;
-  }
-
-  .dot {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .numeral {

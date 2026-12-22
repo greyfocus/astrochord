@@ -53,8 +53,6 @@
 
     return kind === 'key' || kind === 'progression' ? kind : null;
   });
-  /** The pane can be closed back to its own card only when something was opened in it. */
-  const closable = $derived(reveal.detail !== null && reveal.detail.kind !== 'key');
   const label = $derived.by(() => {
     if (view === 'chord') return chord === undefined ? '' : chordLabel(chord);
 
@@ -95,7 +93,7 @@
     heading()?.focus();
   }
 
-  /** The menu closes, so that the empty page and Undo are in view. */
+  /** The menu closes, so that the empty page is in view. */
   function startAgain(): void {
     actions.startAgain();
     actions.closeDetail();
@@ -158,6 +156,7 @@
       tonic={studio.settings.tonic}
       scale={studio.settings.scale}
       style={reveal.presetStyle}
+      current={studio.preset}
       onstyle={(style: PresetStyle) => {
         reveal.presetStyle = style;
       }}
@@ -182,7 +181,8 @@
   {#if view === null}
     <!-- Nothing is open. -->
   {:else if wide}
-    {#if closable}
+    <!-- The progression card is the pane's own: there is nothing to close it back to. -->
+    {#if view !== 'progression'}
       <button
         type="button"
         class="choice close"

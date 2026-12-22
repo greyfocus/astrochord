@@ -11,6 +11,7 @@
   import MeterControl from './MeterControl.svelte';
   import { pick } from './pick.js';
   import { KEY_HINT, SCALE_HINTS, SCALE_LABELS } from './scale-copy.js';
+  import { KEY_BUTTON_KEY } from './reveal.svelte.js';
   import SelectField from './SelectField.svelte';
   import TempoControl from './TempoControl.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
@@ -42,7 +43,7 @@
   <div class="inline">
     <SelectField
       label="Key"
-      focusKey="key"
+      focusKey={KEY_BUTTON_KEY}
       options={keys}
       selected={PITCH_CLASSES.indexOf(settings.tonic)}
       onchange={chooseTonic}

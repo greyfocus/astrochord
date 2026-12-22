@@ -5,7 +5,7 @@ import type { SoundInfo } from '$core/sound';
 import { stepsPerBar } from '$core/time';
 import type { Position } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
-import { followInsert, isFull } from '$state/progression';
+import { followInsert } from '$state/progression';
 
 import type { AudioLink, AudioRig } from './audio-link.svelte.js';
 import { SoundLoader } from './sound-loader.js';
@@ -55,10 +55,9 @@ export class Conductor {
     this.sounds = new SoundLoader(link, () => studio.sequence);
   }
 
+  /** Adds a chord to a progression with room for it, and previews it. */
   tap(chord: Chord): void {
     const pending = this.link.get();
-
-    if (isFull(this.studio.progression)) return;
 
     this.studio.add(chord.ref);
     this.previewChange(pending, this.studio.progression.length - 1);

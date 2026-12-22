@@ -8,6 +8,7 @@
   import KeyTempo from './KeyTempo.svelte';
   import PlayBar from './PlayBar.svelte';
   import { UNDO_LABEL, UNDO_TEXT } from './preset-copy.js';
+  import { KEY_BUTTON_KEY, MENU_KEY, UNDO_KEY } from './reveal.svelte.js';
   import type { Reveal } from './reveal.svelte.js';
   import { keyButtonLabel, MENU_LABEL } from './stage-copy.js';
   import type { Studio } from './studio.svelte.js';
@@ -46,7 +47,7 @@
       <button
         type="button"
         class="choice"
-        data-focus-key="undo"
+        data-focus-key={UNDO_KEY}
         aria-label={UNDO_LABEL}
         disabled={!studio.canUndo}
         onclick={undo}
@@ -64,8 +65,8 @@
   {:else}
     <button
       type="button"
-      class="choice key"
-      data-focus-key="key"
+      class="choice opens key"
+      data-focus-key={KEY_BUTTON_KEY}
       aria-expanded={reveal.isOpen({ kind: 'key' })}
       onclick={(event) => {
         actions.toggleDetail({ kind: 'key' }, event.currentTarget);
@@ -80,8 +81,8 @@
 {#snippet menu()}
   <button
     type="button"
-    class="choice"
-    data-focus-key="menu"
+    class="choice opens"
+    data-focus-key={MENU_KEY}
     aria-label={MENU_LABEL}
     aria-expanded={reveal.isOpen({ kind: 'menu' })}
     onclick={(event) => {
@@ -125,11 +126,6 @@
     .key {
       padding-inline: var(--space-xs);
     }
-  }
-
-  button[aria-expanded='true'] {
-    border-color: var(--selected);
-    background: var(--accent-bg);
   }
 
   /*

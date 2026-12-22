@@ -71,7 +71,7 @@ export const ARP_MODE_LABELS: Readonly<Record<ArpMode, string>> = {
   invent: 'Invent',
 };
 
-/** The Mode menu's option groups, in menu order. */
+/** The option groups of the arpeggiator's other orders, in menu order. */
 export const ARP_MODE_GROUPS: readonly {
   readonly label: string;
   readonly modes: readonly ArpMode[];

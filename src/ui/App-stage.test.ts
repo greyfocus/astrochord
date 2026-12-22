@@ -3,8 +3,21 @@ import { page, userEvent } from 'vitest/browser';
 import { PRESETS } from '$core/presets';
 import { START_DELAY } from '$playback/player';
 import { UNDO_LABEL } from './preset-copy.js';
-import { BAR, INTO_BAR, chip, lane, mountLoop, openLane } from './app-fixtures';
+import {
+  BAR,
+  INTO_BAR,
+  chip,
+  lane,
+  memoryStore,
+  mountLoop,
+  openLane,
+  renderApp,
+  setup,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
+
+const MAX_CHORDS = 8;
+const TOUCH_TARGET = 44;
 
 afterEach(async () => {
   await page.viewport(414, 896);
@@ -109,18 +122,43 @@ test.each([1280, 1024])('wide %i shows both lanes in full at 600 high', async (w
   expect(pane.scrollTop).toBe(0);
 });
 
-test('one hint at a time: the chord hint, then the lane hint', async () => {
-  const { screen } = await mountLoop();
-  const chordHint = () => screen.getByText('Tap a chord to explore it.').elements().length;
-  const laneHint = () => screen.getByText('Tap a lane to change how it plays.').elements().length;
+const CHORD_HINT = 'Tap a chord to explore it.';
+const LANE_HINT = 'Tap a lane to change how it plays.';
 
-  expect([chordHint(), laneHint()]).toEqual([1, 0]);
-  await chip(screen, 'C · I, chord 1').click();
-  await close(screen);
-  expect([chordHint(), laneHint()]).toEqual([0, 1]);
-  await openLane(screen, 'chords');
-  await close(screen);
-  expect([chordHint(), laneHint()]).toEqual([0, 0]);
+const hints = (screen: Screen) =>
+  [CHORD_HINT, LANE_HINT].map((hint) => screen.getByText(hint, { exact: false }).elements().length);
+
+test.each([
+  ['tile', 'lane'],
+  ['lane', 'tile'],
+])('each hint shows until its own is tapped: %s, then %s', async (first, second) => {
+  const { screen } = await mountLoop();
+
+  const tap = async (what: string) => {
+    if (what === 'tile') await chip(screen, 'C · I, chord 1').click();
+    else await openLane(screen, 'chords');
+
+    await close(screen);
+  };
+
+  expect(hints(screen)).toEqual([1, 1]);
+  await tap(first);
+  expect(hints(screen)).toEqual(first === 'tile' ? [0, 1] : [1, 0]);
+  await tap(second);
+  expect(hints(screen)).toEqual([0, 0]);
+});
+
+test.each([
+  [320, 640],
+  [1024, 768],
+])('at %i by %i both hints fit the one message line', async (width, height) => {
+  const { screen } = await mountLoop(width, height);
+  const text = screen.getByText(`${CHORD_HINT} ${LANE_HINT}`).element();
+  const line = text.parentElement as HTMLElement;
+
+  expect(line.getBoundingClientRect().height).toBe(TOUCH_TARGET);
+  expect(text.getBoundingClientRect().height).toBeLessThanOrEqual(TOUCH_TARGET);
+  expect(line.scrollHeight).toBeLessThanOrEqual(TOUCH_TARGET);
 });
 
 /** The outline as drawn, which tells focus apart from selection. */
@@ -149,4 +187,28 @@ test.each(['chords', 'tile'] as const)('focus shows on an open %s', async (what)
   await userEvent.keyboard('{Tab}');
   expect(document.activeElement).toBe(element);
   expect(outline(element)).not.toBe(selected);
+});
+
+test('a scale that widens the names keeps the open tile in view', async () => {
+  await page.viewport(1024, 768);
+
+  const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
+  const scroller = screen.container.querySelector('.scroll') as HTMLElement;
+  // Its name changes with the scale.
+  const last = () =>
+    screen.container.querySelector<HTMLElement>('[data-focus-key="tile-7"]') as HTMLElement;
+
+  for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
+
+  last().click();
+
+  const past = () => last().getBoundingClientRect().right - scroller.getBoundingClientRect().right;
+
+  await expect.poll(past).toBeLessThanOrEqual(0);
+
+  const width = scroller.scrollWidth;
+
+  await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
+  await expect.poll(() => scroller.scrollWidth).toBeGreaterThan(width);
+  await expect.poll(past).toBeLessThanOrEqual(0);
 });
