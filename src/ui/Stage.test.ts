@@ -55,7 +55,7 @@ test('a full progression has only the bar columns', async () => {
 test('behind a sheet the stage shows no hint', async () => {
   const screen = await render(Stage, props(EIGHT, false, true));
 
-  expect(screen.getByText('Tap a chord to explore it.').elements()).toHaveLength(0);
+  expect(screen.getByText(/Tap a chord to explore it\./).elements()).toHaveLength(0);
 });
 
 test.each([

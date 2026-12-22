@@ -32,16 +32,13 @@ function fail(): never {
 const names = (notes: readonly { name: string; pitch: number }[]) =>
   notes.map((n) => `${n.name}${String(Math.floor(n.pitch / 12) - 2)}`);
 
-test('the explored chord is the selected one, else the last, else none', () => {
+test('the explored chord is the selected one, else none', () => {
   const { studio } = studioOf([1, 4, 5]);
 
-  expect(studio.exploredIndex).toBe(2);
-  expect(studio.explored?.symbol).toBe('G');
+  expect(studio.explored).toBeNull();
   studio.select(1);
-  expect(studio.exploredIndex).toBe(1);
   expect(studio.explored?.symbol).toBe('F');
   studio.clear();
-  expect(studio.exploredIndex).toBeNull();
   expect(studio.explored).toBeNull();
   expect(studio.next).toEqual({ strong: [], smooth: [], twist: [] });
   expect(studio.builtVoicing).toEqual([]);
@@ -51,6 +48,7 @@ test('the explored chord is the selected one, else the last, else none', () => {
 test('where next from G in C major: strong is only C', () => {
   const { studio } = studioOf([1, 5]);
 
+  studio.select(1);
   expect(studio.next.strong.map((move) => move.to.symbol)).toEqual(['C']);
 });
 
@@ -61,15 +59,14 @@ test('inserting after the selected chord selects the new one', () => {
   expect(studio.insertAfterExplored(triad(6))).toBe(1);
   expect(studio.progression.map((ref) => ref.degree)).toEqual([1, 6, 5]);
   expect(studio.selected).toBe(1);
-  expect(studio.exploredIndex).toBe(1);
   expect(save).toHaveBeenCalledWith(studio.session.saved);
 });
 
-test('inserting without a selection appends, and nothing is inserted when full', () => {
+test('nothing is inserted without a selection, or when full', () => {
   const { studio } = studioOf([1, 5]);
 
-  expect(studio.insertAfterExplored(triad(6))).toBe(2);
-  expect(studio.progression.map((ref) => ref.degree)).toEqual([1, 5, 6]);
+  expect(studio.insertAfterExplored(triad(6))).toBeNull();
+  expect(studio.progression.map((ref) => ref.degree)).toEqual([1, 5]);
   expect(studio.selected).toBeNull();
 
   const full = studioOf([1, 2, 3, 4, 5, 6, 7, 1]).studio;
@@ -119,6 +116,9 @@ test('undo brings back the progression and scale a preset replaced, with none se
 test('the pair from G to C is voice-led in close position', () => {
   const { studio } = studioOf([5]);
   const c = studio.palette.diatonic[0] ?? fail();
+
+  studio.select(0);
+
   const [first = [], second = []] = studio.pairVoicings(c);
 
   expect(names(first)).toEqual(['G3', 'B3', 'D4']);
@@ -128,6 +128,7 @@ test('the pair from G to C is voice-led in close position', () => {
 test('the built voicing of G7 is G3 B3 D4 F4', () => {
   const { studio } = studioOf([], { progression: [{ degree: 5, borrowed: false, seventh: true }] });
 
+  studio.select(0);
   expect(names(studio.builtVoicing)).toEqual(['G3', 'B3', 'D4', 'F4']);
 });
 

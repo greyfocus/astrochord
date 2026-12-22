@@ -1,5 +1,5 @@
 import { render } from 'vitest-browser-svelte';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { Degree } from '$core/theory';
 import ChordButtons from './ChordButtons.svelte';
 import { controls, stopped, sorted } from './conductor-fixtures';
@@ -23,7 +23,7 @@ async function mount(degrees: readonly Degree[] = [1, 5], wide = false) {
   return { ...rig, reveal, screen, button };
 }
 
-const UNDO = 'Undo: bring back your previous progression';
+const UNDO = 'Undo: bring back what was replaced or cleared';
 
 test('the heading names the key, with a legend that explains each function', async () => {
   const { screen, button } = await mount();
@@ -109,6 +109,7 @@ test('a full progression plays the chord as How it is built voices it, and adds 
 
 test('compact: Presets, Roll dice and Undo under the buttons', async () => {
   const { studio, reveal, button } = await mount();
+  const focused = vi.spyOn(reveal, 'focusProgression');
 
   await expect.element(button(UNDO)).toBeDisabled();
   await button('Presets').click();
@@ -119,7 +120,7 @@ test('compact: Presets, Roll dice and Undo under the buttons', async () => {
   await button(UNDO).click();
   expect(studio.chords).toHaveLength(2);
   await expect.element(button(UNDO)).toBeDisabled();
-  await expect.element(button('Roll dice')).toHaveFocus();
+  expect(focused).toHaveBeenCalledOnce();
 });
 
 test('wide: Undo is in the top bar, not here', async () => {

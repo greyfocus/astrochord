@@ -30,7 +30,7 @@ import {
 /** What Roll dice gives. */
 const ROLLED_CHORDS = 4;
 const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
-const UNDO = 'Undo: bring back your previous progression';
+const UNDO = 'Undo: bring back what was replaced or cleared';
 const PAIR_NOTES = 'Stays: G3. Moves away: B3, D4. Arrives: C4, E4.';
 const CHORDS_AFTER_ADD = 3;
 
@@ -193,7 +193,7 @@ test('explains the progression', async ({ page }) => {
   ).toHaveCount(chords.length);
 });
 
-test('starts with every new section closed', async ({ page }) => {
+test('starts with nothing open', async ({ page }) => {
   await page.goto('/');
   await addChords(page, 'C · I', 'G · V');
   await expectSoundOnOnce(page);

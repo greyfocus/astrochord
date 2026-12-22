@@ -25,8 +25,8 @@ export const ROLL_PROGRESSION_LABEL = 'Roll dice';
 
 export const UNDO_TEXT = 'Undo';
 
-/** The name of the button that brings back the previous progression. */
-export const UNDO_LABEL = 'Undo: bring back your previous progression';
+/** The name of the button that takes back the last change that replaced or cleared something. */
+export const UNDO_LABEL = 'Undo: bring back what was replaced or cleared';
 
 export const ROLL_PROGRESSION_HINT =
   'Roll dice: four chords that lead into each other and back home, at random.';

@@ -49,6 +49,10 @@ export function controls(link: AudioLink, studio: Studio, conductor: Conductor, 
 export function stopped(degrees: readonly Degree[] = C_AND_G, parts: Partial<Parts> = {}) {
   const s = setup();
   const studio = studioOf(degrees, parts);
+
+  // The last chord's card is open: what the pair and an insert start from.
+  if (degrees.length > 0) studio.select(degrees.length - 1);
+
   const link = new AudioLink(s.connectAudio);
   const conductor = new Conductor(link, studio);
   const reveal = new Reveal();

@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { chooseIn, mountLoop, openKey, openLane, tapChord } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
-const UNDO = 'Undo: bring back your previous progression';
+const UNDO = 'Undo: bring back what was replaced or cleared';
 
 const button = (screen: Screen, name: string) => screen.getByRole('button', { name, exact: true });
 const line = (screen: Screen) => screen.getByText(/^Loaded "Axis"\./);

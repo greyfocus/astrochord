@@ -243,11 +243,12 @@ export async function closeDetail(page: Page): Promise<void> {
   await tap(page, (await isWide(page)) ? 'Close pane' : 'Close sheet');
 }
 
-/** Clears the progression from its card, then closes the card. */
+/** Clears the progression from its card, then closes the sheet; the wide pane keeps the card. */
 export async function clearProgression(page: Page): Promise<void> {
   await openExplain(page);
   await tap(page, 'Clear');
-  await closeDetail(page);
+
+  if (!(await isWide(page))) await closeDetail(page);
 }
 
 /** Shows the borrowed chords: compact keeps them behind a row, wide under their heading. */

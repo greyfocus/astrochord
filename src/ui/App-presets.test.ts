@@ -61,7 +61,9 @@ test('loading Minor riff sets the scale and keeps the home note; Undo takes it b
   expect(labels(screen)).toEqual(['Cm · i', 'A♭ · ♭VI', 'B♭ · ♭VII', 'Cm · i']);
   await expect.element(screen.getByText(/^C natural minor/)).toBeVisible();
 
-  const undo = screen.getByRole('button', { name: 'Undo: bring back your previous progression' });
+  const undo = screen.getByRole('button', {
+    name: 'Undo: bring back what was replaced or cleared',
+  });
 
   await undo.click();
   expect(labels(screen)).toEqual(['C · I', 'F · IV']);
@@ -74,7 +76,9 @@ test('after Clear, Undo brings back the chords', async () => {
 
   await clearProgression(screen);
   expect(labels(screen)).toEqual([]);
-  await screen.getByRole('button', { name: 'Undo: bring back your previous progression' }).click();
+  await screen
+    .getByRole('button', { name: 'Undo: bring back what was replaced or cleared' })
+    .click();
   expect(labels(screen)).toEqual(['C · I', 'F · IV']);
 });
 

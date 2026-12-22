@@ -93,6 +93,12 @@
     background: var(--accent-bg);
   }
 
+  /* A button that opens something, while that is open. */
+  :global(button.choice.opens[aria-expanded='true']) {
+    border-color: var(--selected);
+    background: var(--accent-bg);
+  }
+
   :global(button.choice:disabled) {
     opacity: var(--disabled-opacity);
   }

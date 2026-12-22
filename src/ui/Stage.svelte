@@ -66,11 +66,13 @@
       ? reveal.loaded.preset
       : null,
   );
-  /** One hint at a time, the chord's first; neither over a loaded preset or behind a sheet. */
+  /** Each hint until what it names is tapped; none over a loaded preset or behind a sheet. */
   const hint = $derived.by(() => {
-    if (covered || loaded !== null || (reveal.tileTapped && reveal.laneTapped)) return '';
+    if (covered || loaded !== null) return '';
 
-    return reveal.tileTapped ? LANE_HINT : TILE_HINT;
+    const hints = [reveal.tileTapped ? '' : TILE_HINT, reveal.laneTapped ? '' : LANE_HINT];
+
+    return hints.filter((each) => each !== '').join(' ');
   });
 
   let scroller = $state<HTMLElement>();
@@ -99,12 +101,18 @@
   // the open card's chord (moved or added from it), the playing one.
   $effect(() => {
     const now = studio.progression;
+    // The chords, not only the progression: a new scale renames them, which moves their tiles.
+    const count = studio.chords.length;
     const change = rowChange(chordsBefore, now);
 
-    if (change === 'appended') bringIntoView(now.length - 1);
-    else if (change === 'replaced') scroller?.scrollTo({ left: 0 });
-
     chordsBefore = now;
+
+    if (change === 'appended') bringIntoView(count - 1);
+    else if (change === 'replaced') scroller?.scrollTo({ left: 0 });
+    else
+      untrack(() => {
+        bringIntoView(studio.selected ?? conductor.currentBar);
+      });
   });
   $effect(() => {
     bringIntoView(studio.selected);

@@ -5,6 +5,7 @@
   import type { Actions } from './actions.js';
   import ChordPalette from './ChordPalette.svelte';
   import { PRESETS_LABEL, ROLL_PROGRESSION_LABEL, UNDO_LABEL, UNDO_TEXT } from './preset-copy.js';
+  import { PRESETS_KEY, UNDO_KEY } from './reveal.svelte.js';
   import type { Reveal } from './reveal.svelte.js';
   import type { Studio } from './studio.svelte.js';
 
@@ -17,12 +18,10 @@
 
   const { studio, actions, reveal, wide }: Props = $props();
 
-  let roll = $state<HTMLButtonElement>();
-
-  /** Undo disables its own button, so focus moves to the roll button. */
+  /** Undo disables its own button: the progression it brought back takes focus. */
   function undo(): void {
     actions.undo();
-    roll?.focus();
+    reveal.focusProgression();
   }
 </script>
 
@@ -40,8 +39,8 @@
   <div class="tools">
     <button
       type="button"
-      class="choice"
-      data-focus-key="presets"
+      class="choice opens"
+      data-focus-key={PRESETS_KEY}
       aria-expanded={reveal.isOpen({ kind: 'presets' })}
       onclick={(event) => {
         actions.toggleDetail({ kind: 'presets' }, event.currentTarget);
@@ -49,14 +48,14 @@
     >
       {PRESETS_LABEL}
     </button>
-    <button type="button" class="choice" bind:this={roll} onclick={actions.rollProgression}>
+    <button type="button" class="choice" onclick={actions.rollProgression}>
       {ROLL_PROGRESSION_LABEL}
     </button>
     {#if !wide}
       <button
         type="button"
         class="choice"
-        data-focus-key="undo"
+        data-focus-key={UNDO_KEY}
         aria-label={UNDO_LABEL}
         disabled={!studio.canUndo}
         onclick={undo}
@@ -78,10 +77,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-s);
-  }
-
-  button[aria-expanded='true'] {
-    border-color: var(--selected);
-    background: var(--accent-bg);
   }
 </style>

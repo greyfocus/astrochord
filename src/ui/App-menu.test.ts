@@ -14,7 +14,7 @@ import {
 import type { Screen } from './app-fixtures';
 
 const WIDE = [1280, 800] as const;
-const UNDO = 'Undo: bring back your previous progression';
+const UNDO = 'Undo: bring back what was replaced or cleared';
 const ROLLED = 4;
 
 async function empty(width = 414, height = 896) {
@@ -96,6 +96,9 @@ test('loading a preset keeps the card open and says so, with Undo', async () => 
   await loadAxis(screen);
   await expect.element(heading(screen, 'Presets')).toBeVisible();
   await expect.element(loadedLine(screen)).toBeVisible();
+  await expect
+    .element(screen.getByRole('button', { name: /^Axis/ }))
+    .toHaveAttribute('aria-pressed', 'true');
   expect(tiles(screen)).toEqual(['C · I', 'G · V', 'Am · vi', 'F · IV']);
   await button(screen, 'Undo').click();
   expect(tiles(screen)).toEqual(LOOP);
@@ -207,4 +210,14 @@ test('wide: Presets opens in the pane', async () => {
 
   await screen.getByRole('button', { name: 'Presets', exact: true }).click();
   await expect.element(heading(screen, 'Presets')).toHaveFocus();
+});
+
+test('compact: after Undo under the chords, Space does not roll again', async () => {
+  const { screen } = await mountLoop();
+
+  await screen.getByRole('button', { name: 'Roll dice', exact: true }).click();
+  await button(screen, UNDO).click();
+  await expect.element(heading(screen, 'Your progression')).toHaveFocus();
+  await userEvent.keyboard(' ');
+  expect(tiles(screen)).toEqual(LOOP);
 });

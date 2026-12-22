@@ -149,17 +149,17 @@ test('the lane hint goes with the first lane tapped', async () => {
   // The chord hint comes first.
   await chip(screen, 'C · I, chord 1').click();
   await chip(screen, 'Close sheet').click();
-  await expect.element(screen.getByText(HINT)).toBeVisible();
+  await expect.element(screen.getByText(HINT, { exact: false })).toBeVisible();
   await openLane(screen, 'chords');
   await screen.getByRole('button', { name: 'Close sheet' }).click();
   await expect.element(lane(screen, 'arp')).toBeVisible();
-  expect(screen.getByText(HINT).elements()).toHaveLength(0);
+  expect(screen.getByText(HINT, { exact: false }).elements()).toHaveLength(0);
 });
 
 test('with no chords there is no lane hint', async () => {
   const { screen } = await mount(414, 896, {});
 
-  expect(screen.getByText(HINT).elements()).toHaveLength(0);
+  expect(screen.getByText(HINT, { exact: false }).elements()).toHaveLength(0);
 });
 
 test('a lane tapped again closes its sheet and keeps focus', async () => {
@@ -183,7 +183,7 @@ test.each(PARTS)(
     await expect.element(lane(screen, other)).not.toBeVisible();
     await expect.element(chip(screen, 'C · I, chord 1')).toBeVisible();
     expect(keyboardRow(screen).elements()).toHaveLength(0);
-    expect(screen.getByText(HINT).elements()).toHaveLength(0);
+    expect(screen.getByText(HINT, { exact: false }).elements()).toHaveLength(0);
   },
 );
 

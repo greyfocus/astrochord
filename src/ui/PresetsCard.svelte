@@ -12,11 +12,13 @@
     tonic: PitchClass;
     scale: ScaleName;
     style: PresetStyle;
+    /** The preset the progression is, if any: its row shows as chosen. */
+    current: Preset | null;
     onstyle: (style: PresetStyle) => void;
     onload: (preset: Preset) => void;
   }
 
-  const { tonic, scale, style, onstyle, onload }: Props = $props();
+  const { tonic, scale, style, current, onstyle, onload }: Props = $props();
 </script>
 
 <p class="hint">{PRESETS_HINT}</p>
@@ -34,6 +36,7 @@
       <button
         type="button"
         class="choice"
+        aria-pressed={preset.id === current?.id}
         onclick={() => {
           onload(preset);
         }}

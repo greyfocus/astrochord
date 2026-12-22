@@ -58,12 +58,9 @@ export class Studio {
   );
   /** What both parts play: the one sequence the player loops and every view reads. */
   readonly sequence = $derived(this.arrange());
-  /** The chord the card talks about: the selected one, else the last; null when empty. */
-  readonly exploredIndex: number | null = $derived(
-    this.selected ?? (this.progression.length > 0 ? this.progression.length - 1 : null),
-  );
+  /** The chord the card talks about: the selected one, else null. */
   readonly explored: Chord | null = $derived(
-    this.exploredIndex === null ? null : (this.chords[this.exploredIndex] ?? null),
+    this.selected === null ? null : (this.chords[this.selected] ?? null),
   );
   /** Where the explored chord can go next, in the setting's chord kind. */
   readonly next = $derived(
@@ -170,7 +167,9 @@ export class Studio {
 
   /** Inserts a chord straight after the explored one; the inserted index, or null when none was. */
   insertAfterExplored(ref: ChordRef): number | null {
-    const index = this.exploredIndex === null ? 0 : this.exploredIndex + 1;
+    if (this.selected === null) return null;
+
+    const index = this.selected + 1;
 
     return this.apply(transitions.insert(this.session, index, ref)) ? index : null;
   }

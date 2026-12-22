@@ -25,6 +25,15 @@ export type Detail =
   | { readonly kind: 'presets' }
   | { readonly kind: 'menu' };
 
+// The `data-focus-key`s of the buttons there is one of.
+/** The compact layout's key button, and the key select that takes its place on wide screens. */
+export const KEY_BUTTON_KEY = 'key';
+export const MENU_KEY = 'menu';
+export const PRESETS_KEY = 'presets';
+export const EXPLAIN_KEY = 'explain';
+export const UNDO_KEY = 'undo';
+export const PLAY_KEY = 'play';
+
 /** The `data-focus-key` of a progression's `+` tile. */
 export const PLUS_KEY = 'plus';
 

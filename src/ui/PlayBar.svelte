@@ -1,5 +1,6 @@
 <!-- Play or Stop, where the loop is, and what the sound is doing. -->
 <script lang="ts">
+  import { PLAY_KEY } from './reveal.svelte.js';
   import { PLAY_HINT } from './stage-copy.js';
 
   interface Props {
@@ -30,14 +31,14 @@
 </script>
 
 <div class="play">
-  <button type="button" class="choice" data-focus-key="play" {disabled} onclick={ontoggle}>
+  <button type="button" class="choice" data-focus-key={PLAY_KEY} {disabled} onclick={ontoggle}>
     {playing ? 'Stop' : 'Play'}
   </button>
   {#if position !== ''}<p class="position">{position}</p>{/if}
   {#if disabled && hintBeside}<p class="hint">{PLAY_HINT}</p>{/if}
   <div class="messages">
     {#if disabled && !hintBeside}<p class="hint">{PLAY_HINT}</p>{/if}
-    <p class="hint" class:quiet role="status">{status}</p>
+    <p class="hint" class:visually-hidden={quiet} role="status">{status}</p>
   </div>
 </div>
 
@@ -65,14 +66,5 @@
 
   .messages {
     flex-basis: 100%;
-  }
-
-  .quiet {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 </style>

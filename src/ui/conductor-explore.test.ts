@@ -38,6 +38,9 @@ test('inserting before the playing bar keeps its chord under a moved playhead an
 
 test('hearing a pair while playing stops the loop, then strikes each chord for half a bar', async () => {
   const { s, studio, link, conductor } = await playing();
+
+  studio.select(1);
+
   const actions = controls(link, studio, conductor, new Reveal()).actions;
 
   s.tickThrough(0, IN_BAR_2);
@@ -200,6 +203,7 @@ test('an insert whose sound loads after a waiting swap keeps its preview', async
   const finish = deferLoads(s);
   const preview = vi.spyOn(s.player, 'preview');
 
+  studio.select(1);
   s.tickThrough(0, A_LITTLE);
   s.at(A_LITTLE);
   s.engine.unload(TEST_SOUND_2.id);
@@ -215,6 +219,9 @@ test('an insert whose sound loads after a waiting swap keeps its preview', async
 
 test('a failed load leaves a pair silent and a playing loop alone', async () => {
   const { s, studio, link, conductor } = await playing();
+
+  studio.select(1);
+
   const actions = controls(link, studio, conductor, new Reveal()).actions;
   const preview = vi.spyOn(s.player, 'preview');
 

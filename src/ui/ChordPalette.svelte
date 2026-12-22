@@ -49,7 +49,7 @@
     <h2 id="chords-title">{chordsIn(key)}</h2>
     <button
       type="button"
-      class="choice"
+      class="choice opens"
       aria-label={ABOUT_CHORDS_LABEL}
       aria-expanded={about}
       onclick={() => {
@@ -194,11 +194,6 @@
     height: var(--space-m);
     border-radius: var(--space-xs);
     background: var(--function);
-  }
-
-  .heading button[aria-expanded='true'] {
-    border-color: var(--selected);
-    background: var(--accent-bg);
   }
 
   button.chord {

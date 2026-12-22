@@ -73,13 +73,15 @@ test('wide with nothing open shows the progression card with no close button', a
   expect(screen.getByRole('button', { name: 'Close pane' }).elements()).toHaveLength(0);
 });
 
-test('wide with the progression card opened offers a close button', async () => {
+test('wide with the progression card opened still has no close button', async () => {
   const { props, reveal } = view(true);
   const screen = await render(DetailView, props);
 
   reveal.open({ kind: 'progression' }, null);
-  await screen.getByRole('button', { name: 'Close pane' }).click();
-  expect(reveal.detail).toBeNull();
+  await expect
+    .element(screen.getByRole('heading', { name: 'Explain my progression' }))
+    .toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Close pane' }).elements()).toHaveLength(0);
 });
 
 test('clearing from the card leaves focus on its heading', async () => {

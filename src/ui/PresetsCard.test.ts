@@ -8,7 +8,14 @@ import PresetsCard from './PresetsCard.svelte';
 const C = pitchClass(noteName('C'));
 
 function props(style: PresetStyle = 'pop') {
-  return { tonic: C, scale: 'major' as const, style, onstyle: vi.fn(), onload: vi.fn() };
+  return {
+    tonic: C,
+    scale: 'major' as const,
+    style,
+    current: null,
+    onstyle: vi.fn(),
+    onload: vi.fn(),
+  };
 }
 
 test('starts with the hint and offers six styles, the given one chosen', async () => {
@@ -61,4 +68,17 @@ test('a Dorian preset in C major shows its scale tag', async () => {
   const screen = await render(PresetsCard, props('lofi'));
 
   await expect.element(screen.getByText('Cm7 · Dm7 · Dorian')).toBeVisible();
+});
+
+test('the row the progression now is shows as pressed, and only that one', async () => {
+  const current = PRESETS.find((preset) => preset.id === 'axis') ?? null;
+  const screen = await render(PresetsCard, { ...props(), current });
+
+  await expect
+    .element(screen.getByRole('button', { name: /^Axis/ }))
+    .toHaveAttribute('aria-pressed', 'true');
+
+  const pressed = screen.container.querySelectorAll('li [aria-pressed="true"]');
+
+  expect(pressed).toHaveLength(1);
 });
