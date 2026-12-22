@@ -1,14 +1,16 @@
 import type { Sequence } from '$core/arrangement';
 import type { SoundId, SoundInfo } from '$core/sound';
 
-import type { AudioRig } from './audio-link.svelte.js';
+import type { AudioLink, AudioRig } from './audio-link.svelte.js';
 
 /** Loads the sounds the loop needs, and one more when asked, before anything plays. */
 export class SoundLoader {
+  private readonly link: AudioLink;
   private readonly sequence: () => Sequence;
 
   /** `sequence` is read again on every check, so a change made while loading is loaded too. */
-  constructor(sequence: () => Sequence) {
+  constructor(link: AudioLink, sequence: () => Sequence) {
+    this.link = link;
     this.sequence = sequence;
   }
 
@@ -32,7 +34,7 @@ export class SoundLoader {
         if (key === tried) return this.ready(rig, also);
 
         tried = key;
-        await Promise.all(ids.map((id) => rig.engine.load(id)));
+        await Promise.all(ids.map((id) => this.link.load(rig, id)));
       }
     } catch {
       return false;
@@ -42,7 +44,7 @@ export class SoundLoader {
   /** Loads `sound` alone, whatever the loop needs. False when the load fails or does not take. */
   async soundLoaded(rig: AudioRig, sound: SoundInfo): Promise<boolean> {
     try {
-      await rig.engine.load(sound.id);
+      await this.link.load(rig, sound.id);
 
       return rig.engine.isLoaded(sound.id);
     } catch {

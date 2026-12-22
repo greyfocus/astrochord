@@ -18,10 +18,12 @@ export interface Credit {
   readonly licence: string;
 }
 
-/** What the app shows and checks about a sound: its range, articulations, size and credit. */
+/** What the app shows and checks about a sound: its character, range, articulations, size and credit. */
 export interface SoundInfo {
   readonly id: SoundId;
   readonly name: string;
+  /** How it feels and what it suits, as one sentence (ADR 0025). */
+  readonly character: string;
   readonly range: MidiRange;
   readonly articulations: readonly Articulation[];
   readonly hasPedal: boolean;

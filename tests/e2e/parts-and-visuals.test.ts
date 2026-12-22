@@ -37,6 +37,17 @@ function field(page: Page, label: string): Locator {
   return page.getByRole('combobox', { name: label, exact: true });
 }
 
+/** The part's Sound control, which names the sound the part plays. */
+function soundControl(page: Page, sound: string): Locator {
+  return button(page, `Sound: ${sound}`);
+}
+
+/** Opens the part's list of sounds and taps one. */
+async function chooseSound(page: Page, sound: string): Promise<void> {
+  await page.getByRole('button', { name: /^Sound: / }).click();
+  await page.getByRole('button', { name: new RegExp(`^${sound}`) }).click();
+}
+
 function toggle(page: Page, group: string, name: string): Locator {
   return page
     .getByRole('group', { name: group, exact: true })
@@ -120,8 +131,8 @@ test('changes a sound while playing', async ({ page }) => {
   await play(page);
   await expectSoundOnOnce(page);
   await openLane(page, 'chords');
-  await field(page, 'Sound').selectOption({ label: 'Soft pad' });
-  await expect(field(page, 'Sound')).toHaveValue('Soft pad');
+  await chooseSound(page, 'Soft pad');
+  await expect(soundControl(page, 'Soft pad')).toBeVisible();
   await closeDetail(page);
   await showKeyboard(page);
   await expect(page.locator('.key[data-lit~="chords"]').first()).toBeVisible({
@@ -136,7 +147,7 @@ test('finds the parts again on the next visit', async ({ page }) => {
   await openLane(page, 'chords');
   await toggle(page, 'Voicing', 'Spread').click();
   await field(page, 'Rhythm').selectOption({ label: 'Boom-chick' });
-  await field(page, 'Sound').selectOption({ label: 'Soft pad' });
+  await chooseSound(page, 'Soft pad');
   await switchPart(page, /^Arp/);
   await onOff(page, 'Arpeggiator').click();
   await field(page, 'More orders').selectOption({ label: 'Pedal' });
@@ -147,7 +158,7 @@ test('finds the parts again on the next visit', async ({ page }) => {
   await openLane(page, 'chords');
   await expect(toggle(page, 'Voicing', 'Spread')).toHaveAttribute('aria-pressed', 'true');
   await expect(field(page, 'Rhythm')).toHaveValue('Boom-chick');
-  await expect(field(page, 'Sound')).toHaveValue('Soft pad');
+  await expect(soundControl(page, 'Soft pad')).toBeVisible();
   await switchPart(page, /^Arp · on/);
   await expect(onOff(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true');
   await expect(field(page, 'More orders')).toHaveValue('Pedal');
@@ -169,7 +180,7 @@ test('replaces a saved sound the engine lacks and says so', async ({ page }) => 
   await expect(lane(page, 'chords').getByText(notice)).toBeVisible();
   await openLane(page, 'chords');
   await expect(page.getByText(notice).filter({ visible: true })).toHaveCount(2);
-  await expect(field(page, 'Sound')).toHaveValue('Electric piano');
+  await expect(soundControl(page, 'Electric piano')).toBeVisible();
 });
 
 async function expectFitsPhone(page: Page): Promise<void> {
@@ -188,6 +199,8 @@ test('fits a narrow phone with every part sheet and row open', async ({ page }) 
 
   await openLane(page, 'chords');
   await toggle(page, 'Voicing', 'Spread').click();
+  await page.getByRole('button', { name: /^Sound: / }).click();
+  await expect(page.getByText('Warm and bell-like, for chords.')).toBeVisible();
   await noteLines(page);
   await expectFitsPhone(page);
 

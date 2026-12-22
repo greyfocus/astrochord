@@ -5,6 +5,7 @@
 <script lang="ts">
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
+  import type { SoundId, SoundInfo } from '$core/sound';
 
   import type { Actions } from './actions.js';
   import ArpPartBody from './ArpPartBody.svelte';
@@ -15,6 +16,8 @@
   import { PARTS_LABEL, partRowLabel } from './part-copy.js';
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
+  import type { SoundChooser } from './sound-chooser.svelte.js';
+  import SoundPicker from './SoundPicker.svelte';
   import StepGrid from './StepGrid.svelte';
   import type { Studio } from './studio.svelte.js';
   import { NOTES_TITLE, STEPS_HINT, STEPS_TITLE } from './views-copy.js';
@@ -24,18 +27,23 @@
     studio: Studio;
     conductor: Conductor;
     actions: Actions;
+    chooser: SoundChooser;
     reveal: Reveal;
     wide: boolean;
     onpart: (part: Part) => void;
   }
 
-  const { part, studio, conductor, actions, reveal, wide, onpart }: Props = $props();
+  const { part, studio, conductor, actions, chooser, reveal, wide, onpart }: Props = $props();
 
   const meter = $derived(studio.settings.meter);
   const notice = $derived(studio.soundNoticeOf[part]);
   /** Whether there is anything of this part to show as notes. */
   const sounds = $derived(studio.chords.length > 0 && (part === 'chords' || studio.parts.arp.on));
   let notesOpen = $state(false);
+
+  function isLoaded(id: SoundId): boolean {
+    return studio.sounds.some((sound) => sound.id === id && chooser.isLoaded(sound));
+  }
 </script>
 
 {#snippet steps()}
@@ -51,6 +59,24 @@
       position={conductor.position}
     />
   {/if}
+{/snippet}
+
+{#snippet picker()}
+  <SoundPicker
+    sound={part === 'chords' ? studio.chordSound : studio.arpSound}
+    sounds={studio.sounds}
+    load={chooser.loads[part]}
+    {isLoaded}
+    onchoose={(sound: SoundInfo) => {
+      chooser.choose(part, sound);
+    }}
+    oncancel={() => {
+      chooser.cancel(part);
+    }}
+    onretry={() => {
+      chooser.retry(part);
+    }}
+  />
 {/snippet}
 
 <div class="sheet-body">
@@ -74,8 +100,7 @@
   {#if part === 'chords'}
     <ChordsPartBody
       settings={studio.parts.chords}
-      sound={studio.chordSound}
-      sounds={studio.sounds}
+      {picker}
       onchange={actions.changeChordPart}
       onroll={actions.rollChordPart}
       {steps}
@@ -83,8 +108,7 @@
   {:else}
     <ArpPartBody
       settings={studio.parts.arp}
-      sound={studio.arpSound}
-      sounds={studio.sounds}
+      {picker}
       {meter}
       onchange={actions.changeArp}
       onroll={actions.rollArpSeed}

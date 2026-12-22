@@ -2,11 +2,12 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import type { Part } from '$core/arrangement';
 import type { Degree } from '$core/theory';
+import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { Parts } from '$state/parts';
-import { Actions } from './actions.js';
 import { setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
+import { controls } from './conductor-fixtures';
 import { Conductor } from './conductor.svelte.js';
 import PartSheet from './PartSheet.svelte';
 import { Reveal } from './reveal.svelte.js';
@@ -16,7 +17,8 @@ const ARP_ON: Partial<Parts> = { arp: { ...DEFAULT_PARTS.arp, on: true } };
 
 function props(part: Part, parts: Partial<Parts> = {}, degrees: readonly Degree[] = [1, 5]) {
   const studio = studioOf(degrees, parts);
-  const conductor = new Conductor(new AudioLink(setup().connectAudio), studio);
+  const link = new AudioLink(setup().connectAudio);
+  const conductor = new Conductor(link, studio);
   const reveal = new Reveal();
 
   return {
@@ -24,7 +26,7 @@ function props(part: Part, parts: Partial<Parts> = {}, degrees: readonly Degree[
     studio,
     conductor,
     reveal,
-    actions: new Actions(studio, conductor, reveal),
+    ...controls(link, studio, conductor, reveal),
     wide: false,
     onpart: vi.fn(),
   };
@@ -55,7 +57,7 @@ test('the chord part shows its sound, settings, the shown bar’s steps and the 
   const screen = await render(PartSheet, props('chords', ARP_ON));
 
   await expect.element(chip(screen, 'Arp · on')).toBeVisible();
-  await expect.element(screen.getByRole('combobox', { name: 'Sound' })).toBeVisible();
+  await expect.element(chip(screen, 'Sound: Test sound')).toBeVisible();
   await expect.element(screen.getByRole('group', { name: 'Voicing' })).toBeVisible();
   await expect.element(screen.getByRole('combobox', { name: 'Rhythm' })).toBeVisible();
   await expect.element(screen.getByRole('heading', { name: 'Steps in one bar' })).toBeVisible();
@@ -135,4 +137,24 @@ test('a change in a body reaches the studio', async () => {
   await screen.rerender({ ...given, part: 'chords' });
   await chip(screen, 'Spread').click();
   expect(given.studio.parts.chords.voicing).toBe('spread');
+});
+
+test('the Sound list sits in each part and a choice reaches that part', async () => {
+  const given = props('chords', ARP_ON);
+  const screen = await render(PartSheet, given);
+
+  await chip(screen, 'Sound: Test sound').click();
+  await screen.getByRole('button', { name: /^Second test sound/ }).click();
+  expect(given.studio.parts.chords.sound).toBe(TEST_SOUND_2.id);
+  await screen.rerender({ ...given, part: 'arp' });
+  await chip(screen, 'Sound: Second test sound').click();
+  await screen.getByRole('button', { name: /^Test sound/ }).click();
+  expect(given.studio.parts.arp.sound).toBe(TEST_SOUND.id);
+  expect(given.studio.parts.chords.sound).toBe(TEST_SOUND_2.id);
+});
+
+test('the Sound control of an arpeggiator that is off stays in use', async () => {
+  const screen = await render(PartSheet, props('arp'));
+
+  await expect.element(chip(screen, 'Sound: Second test sound')).toBeEnabled();
 });

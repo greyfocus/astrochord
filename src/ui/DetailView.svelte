@@ -16,6 +16,7 @@
   import ProgressionCard from './ProgressionCard.svelte';
   import type { ChordTab, Reveal } from './reveal.svelte.js';
   import Sheet from './Sheet.svelte';
+  import type { SoundChooser } from './sound-chooser.svelte.js';
   import type { Studio } from './studio.svelte.js';
   import { PART_CAPTIONS } from './views-copy.js';
 
@@ -23,11 +24,12 @@
     studio: Studio;
     conductor: Conductor;
     actions: Actions;
+    chooser: SoundChooser;
     reveal: Reveal;
     wide: boolean;
   }
 
-  const { studio, conductor, actions, reveal, wide }: Props = $props();
+  const { studio, conductor, actions, chooser, reveal, wide }: Props = $props();
 
   let root = $state<HTMLElement>();
 
@@ -119,7 +121,16 @@
     />
   {:else if view === 'part' && part !== null}
     <h2 tabindex="-1">{label}</h2>
-    <PartSheet {part} {studio} {conductor} {actions} {reveal} {wide} onpart={actions.switchPart} />
+    <PartSheet
+      {part}
+      {studio}
+      {conductor}
+      {actions}
+      {chooser}
+      {reveal}
+      {wide}
+      onpart={actions.switchPart}
+    />
   {:else if view === 'key'}
     <h2 tabindex="-1">{label}</h2>
     <KeyTempo

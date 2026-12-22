@@ -1,18 +1,17 @@
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
-import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import ChordsPartBody from './ChordsPartBody.svelte';
 
 const SETTINGS = DEFAULT_PARTS.chords;
 const steps = createRawSnippet(() => ({ render: () => '<p>The steps</p>' }));
+const picker = createRawSnippet(() => ({ render: () => '<button>The sound</button>' }));
 
 function props(overrides: Partial<typeof SETTINGS> = {}, onchange = vi.fn()) {
   return {
     settings: { ...SETTINGS, ...overrides },
-    sound: TEST_SOUND,
-    sounds: [TEST_SOUND, TEST_SOUND_2],
+    picker,
     onchange,
     onroll: vi.fn(),
     steps,
@@ -28,7 +27,7 @@ test('starts with the part’s purpose and shows the steps', async () => {
   await expect.element(screen.getByText('The steps')).toBeVisible();
 });
 
-test('shows the voicing, the switch, the rhythm and the sound as set', async () => {
+test('shows the voicing, the switch, the rhythm and the sound control', async () => {
   const screen = await render(
     ChordsPartBody,
     props({ voicing: 'open', voiceLeading: false, pattern: 'ballad' }),
@@ -46,9 +45,7 @@ test('shows the voicing, the switch, the rhythm and the sound as set', async () 
   await expect
     .element(screen.getByRole('combobox', { name: 'Rhythm' }))
     .toHaveDisplayValue('Ballad');
-  await expect
-    .element(screen.getByRole('combobox', { name: 'Sound' }))
-    .toHaveDisplayValue('Test sound');
+  await expect.element(screen.getByRole('button', { name: 'The sound' })).toBeVisible();
 });
 
 test('calls back with each change', async () => {
@@ -61,8 +58,6 @@ test('calls back with each change', async () => {
   expect(onchange).toHaveBeenLastCalledWith({ voiceLeading: false });
   await screen.getByRole('combobox', { name: 'Rhythm' }).selectOptions('Pulse');
   expect(onchange).toHaveBeenLastCalledWith({ pattern: 'pulse' });
-  await screen.getByRole('combobox', { name: 'Sound' }).selectOptions('Second test sound');
-  expect(onchange).toHaveBeenLastCalledWith({ sound: TEST_SOUND_2.id });
 });
 
 test('lists the six rhythms', async () => {

@@ -2,20 +2,21 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import { seededRandom } from '$core/random';
 import { DEFAULT_STATE } from '$state/saved';
-import { Actions } from './actions.js';
 import { TEST_CATALOGUE, settle, setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Reveal } from './reveal.svelte.js';
 import { Studio } from './studio.svelte.js';
 import TopBar from './TopBar.svelte';
+import { controls } from './conductor-fixtures';
 
 async function mount(wide: boolean) {
   const s = setup();
   const studio = new Studio(DEFAULT_STATE, () => undefined, TEST_CATALOGUE, seededRandom(1));
-  const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
+  const link = new AudioLink(s.connectAudio);
+  const conductor = new Conductor(link, studio);
   const reveal = new Reveal();
-  const actions = new Actions(studio, conductor, reveal);
+  const actions = controls(link, studio, conductor, reveal).actions;
   const screen = await render(TopBar, {
     studio,
     conductor,

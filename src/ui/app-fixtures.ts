@@ -179,14 +179,15 @@ export async function playing(degrees: readonly Degree[] = C_AND_G) {
     TEST_CATALOGUE,
     seededRandom(1),
   );
-  const conductor = new Conductor(new AudioLink(s.connectAudio), studio);
+  const link = new AudioLink(s.connectAudio);
+  const conductor = new Conductor(link, studio);
 
   conductor.toggle();
   await vi.waitFor(() => {
     expect(s.player.isPlaying()).toBe(true);
   });
 
-  return { s, studio, conductor };
+  return { s, studio, link, conductor };
 }
 
 /** Lets every pending microtask and timer-free continuation run. */

@@ -58,14 +58,22 @@ test('two gets connect once', async () => {
   expect(link.status).toBe('on');
 });
 
-test('a rejecting connect fails the link and resolves null', async () => {
-  const connect = vi.fn(() => Promise.reject(new Error('no audio')));
+test('a rejecting connect fails the link and resolves null; the next get tries again', async () => {
+  const { rig } = makeRig();
+  const connect = vi.fn(() => Promise.resolve(rig)).mockRejectedValueOnce(new Error('no audio'));
   const link = new AudioLink(connect);
+  const attempts = [link.get(), link.get()];
 
-  await expect(link.get()).resolves.toBeNull();
+  await expect(Promise.all(attempts)).resolves.toEqual([null, null]);
   expect(link.status).toBe('failed');
-  await expect(link.get()).resolves.toBeNull();
   expect(connect).toHaveBeenCalledOnce();
+
+  const again = link.get();
+
+  expect(link.status).toBe('starting');
+  await expect(again).resolves.toBe(rig);
+  expect(link.status).toBe('on');
+  expect(connect).toHaveBeenCalledTimes(2);
 });
 
 test('a throwing connect fails the link too', async () => {

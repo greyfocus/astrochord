@@ -71,6 +71,7 @@ describe('SYNTH_SOUNDS', () => {
       expect(sound.articulations).toEqual(['sustain']);
       expect(sound.hasPedal).toBe(false);
       expect(sound.downloadBytes).toBe(0);
+      expect(sound.character).toMatch(/\S.*\.$/);
       expect(sound.credit).toBeNull();
     }
   });

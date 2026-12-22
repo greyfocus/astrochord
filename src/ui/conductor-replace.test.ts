@@ -1,9 +1,10 @@
 import { expect, test, vi } from 'vitest';
+import type { Actions } from './actions.js';
 import { START_DELAY } from '$playback/player';
-import { Actions } from './actions.js';
 import { Reveal } from './reveal.svelte.js';
 import { BAR, IN_BAR_2, minorRiff, playing } from './app-fixtures';
 import type { Studio } from './studio.svelte.js';
+import { controls } from './conductor-fixtures';
 
 /** Long enough after the swap for the next step to have joined. */
 const AFTER_SWAP = 0.3;
@@ -16,12 +17,17 @@ const pitchesOfBar = (studio: Studio, bar: number): number[] =>
 
 /** Plays C G into bar 2 (index 1) and stops the clock within it. */
 async function playingInBar2() {
-  const { s, studio, conductor } = await playing();
+  const { s, studio, link, conductor } = await playing();
 
   s.tickThrough(0, IN_BAR_2);
   s.at(IN_BAR_2);
 
-  return { s, studio, actions: new Actions(studio, conductor, new Reveal()), conductor };
+  return {
+    s,
+    studio,
+    actions: controls(link, studio, conductor, new Reveal()).actions,
+    conductor,
+  };
 }
 
 type InBar2 = Awaited<ReturnType<typeof playingInBar2>>;
@@ -91,8 +97,8 @@ test('undoing while bar 2 plays a preset swaps the loop back in place, with no n
 });
 
 test('rolling the parts while playing swaps the loop', async () => {
-  const { s, studio, conductor } = await playing();
-  const actions = new Actions(studio, conductor, new Reveal());
+  const { s, studio, link, conductor } = await playing();
+  const actions = controls(link, studio, conductor, new Reveal()).actions;
   const setSequence = vi.spyOn(s.player, 'setSequence');
 
   actions.rollChordPart();

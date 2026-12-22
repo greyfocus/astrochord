@@ -21,6 +21,7 @@
   import { Reveal } from './reveal.svelte.js';
   import Shell from './Shell.svelte';
   import { shownBar } from './shown-bar.js';
+  import { SoundChooser } from './sound-chooser.svelte.js';
   import { spaceTogglesPlay } from './shortcuts.js';
   import Stage from './Stage.svelte';
   import { positionLabel, STATUS_TEXT } from './stage-copy.js';
@@ -54,7 +55,10 @@
   );
   const conductor = new Conductor(link, studio);
   const reveal = new Reveal();
-  const actions = new Actions(studio, conductor, reveal);
+  const chooser: SoundChooser = new SoundChooser(link, (part, sound) => {
+    actions.choosePartSound(part, sound);
+  });
+  const actions: Actions = new Actions(studio, conductor, reveal, chooser);
   const layout = new Layout();
 
   const settings = $derived(studio.settings);
@@ -138,7 +142,7 @@
     />
   {/snippet}
   {#snippet detail()}
-    <DetailView {studio} {conductor} {actions} {reveal} wide={layout.wide} />
+    <DetailView {studio} {conductor} {actions} {chooser} {reveal} wide={layout.wide} />
   {/snippet}
   {#snippet bottom()}
     <PlayBar

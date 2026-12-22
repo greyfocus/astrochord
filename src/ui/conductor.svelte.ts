@@ -52,7 +52,7 @@ export class Conductor {
   constructor(link: AudioLink, studio: Studio) {
     this.link = link;
     this.studio = studio;
-    this.sounds = new SoundLoader(() => studio.sequence);
+    this.sounds = new SoundLoader(link, () => studio.sequence);
   }
 
   tap(chord: Chord): void {

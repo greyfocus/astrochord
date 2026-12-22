@@ -31,7 +31,14 @@ const connectAudio: ConnectAudio = () => {
   const context = new AudioContext({ latencyHint: 'interactive' });
 
   // The first resume is not awaited: one that stays pending or fails is retried on the next tap.
-  return buildRig(context, controlContext(context));
+  const controls = controlContext(context);
+
+  // The next tap starts over with a new context, so one that got no engine is closed.
+  return buildRig(context, controls).catch((error: unknown) => {
+    controls.close();
+
+    throw error;
+  });
 };
 
 /** One seed from the browser's entropy: the only randomness the app draws (ADR 0006). */

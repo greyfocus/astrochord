@@ -4,7 +4,7 @@
 
   interface Props {
     label: string;
-    /** Said after the arrow: what is set differently inside. */
+    /** Said after the arrow: what is set differently inside, or what goes on there. */
     summary?: string;
     open: boolean;
     ontoggle: () => void;
