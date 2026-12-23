@@ -231,43 +231,40 @@ test.each(['chords', 'tile'] as const)('focus shows on an open %s', async (what)
   expect(outline(element)).not.toBe(selected);
 });
 
+/** How far the last of a full row's tiles goes past the row's right edge. */
+const past = (screen: Screen) =>
+  tile(screen, MAX_CHORDS).getBoundingClientRect().right -
+  scroller(screen).getBoundingClientRect().right;
+
 test('a scale that widens the names keeps the open tile in view', async () => {
   await page.viewport(1024, 768);
 
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
-  // Its name changes with the scale.
-  const last = () => tile(screen, MAX_CHORDS);
 
   for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
 
-  last().click();
+  tile(screen, MAX_CHORDS).click();
 
-  const past = () =>
-    last().getBoundingClientRect().right - scroller(screen).getBoundingClientRect().right;
-
-  await expect.poll(past).toBeLessThanOrEqual(0);
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
 
   const width = scroller(screen).scrollWidth;
 
   await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
   await expect.poll(() => scroller(screen).scrollWidth).toBeGreaterThan(width);
-  await expect.poll(past).toBeLessThanOrEqual(0);
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
 });
 
 test('a tempo or time signature change leaves a scrolled row where it is', async () => {
   await page.viewport(1024, 768);
 
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
-  const last = () => tile(screen, MAX_CHORDS);
-  const past = () =>
-    last().getBoundingClientRect().right - scroller(screen).getBoundingClientRect().right;
 
   for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
 
-  last().click();
-  await expect.poll(past).toBeLessThanOrEqual(0);
+  tile(screen, MAX_CHORDS).click();
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
   scroller(screen).scrollLeft = 0;
-  expect(past()).toBeGreaterThan(0);
+  expect(past(screen)).toBeGreaterThan(0);
 
   await chip(screen, 'Faster').click();
   await chip(screen, '3/4').click();
@@ -275,7 +272,7 @@ test('a tempo or time signature change leaves a scrolled row where it is', async
   expect(scroller(screen).scrollLeft).toBe(0);
 
   await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
-  await expect.poll(past).toBeLessThanOrEqual(0);
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
 });
 
 /** Playing on wide, up to `bar`, over a row of 16 G, whose names change with the scale. */
