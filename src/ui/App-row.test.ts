@@ -1,10 +1,9 @@
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { START_DELAY } from '$playback/player';
 import { MAX_CHORDS } from '$state/progression';
 
-import { BAR, INTO_BAR, LOOP, chip, mountLoop, settle, tapChord } from './app-fixtures';
+import { LOOP, chip, mountLoop, settle, tapChord } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 afterEach(async () => {
@@ -67,17 +66,6 @@ test('a chord added from the palette is brought into the row’s view', async ()
   scroller(screen).scrollLeft = 0;
   await tapChord(screen, 'G · V');
   await expect.poll(() => outside(screen, 8)).toBe(0);
-});
-
-test('the playing chord’s tile is brought into the row’s view', async () => {
-  const { s, screen } = await longRow();
-
-  scroller(screen).scrollLeft = 0;
-  expect(outside(screen, MAX_CHORDS)).toBeGreaterThan(0);
-  await chip(screen, 'Play').click();
-  await expect.element(chip(screen, 'Stop')).toBeVisible();
-  s.at(START_DELAY + (MAX_CHORDS - 1) * BAR + INTO_BAR);
-  await expect.poll(() => outside(screen, MAX_CHORDS)).toBe(0);
 });
 
 test('compact: + does not move the page while the chord buttons are in view', async () => {

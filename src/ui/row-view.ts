@@ -1,4 +1,4 @@
-/** Where a chord's tile stands in the row's scroller, and the way to scroll to it. */
+/** Where a chord's tile stands in the row's scroller, and the two ways to scroll to it. */
 import { keyed, tileKey } from './reveal.svelte.js';
 
 export type InView = 'whole' | 'part' | 'none';
@@ -50,7 +50,7 @@ function placeOf(scroller: HTMLElement, tile: HTMLElement): InView {
 export function inView(scroller: HTMLElement | undefined, index: number | null): InView {
   const tile = tileOf(index);
 
-  return scroller === undefined || tile === null ? 'none' : placeOf(scroller, tile);
+  return !scroller || tile === null ? 'none' : placeOf(scroller, tile);
 }
 
 /** Scrolls the row sideways, never the page, until the tile is whole in view. */
@@ -72,5 +72,18 @@ export function bringTileIntoView(scroller: HTMLElement, tile: HTMLElement): voi
 export function bringIntoView(scroller: HTMLElement | undefined, index: number | null): void {
   const tile = tileOf(index);
 
-  if (scroller !== undefined && tile !== null) bringTileIntoView(scroller, tile);
+  if (scroller && tile !== null) bringTileIntoView(scroller, tile);
+}
+
+/** Turns the page: the tile becomes the first whole one, or the row goes to its end. */
+export function turnPage(scroller: HTMLElement | undefined, index: number | null): void {
+  const tile = tileOf(index);
+
+  if (!scroller || tile === null) return;
+
+  const view = scroller.getBoundingClientRect();
+  const box = tile.getBoundingClientRect();
+
+  // Just clear of the fade; past the row's ends the scroller stops by itself.
+  scroller.scrollBy({ left: box.left - view.left - fadeOf(scroller) });
 }
