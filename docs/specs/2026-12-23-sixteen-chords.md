@@ -1,7 +1,7 @@
 # Up to 16 chords, on a stage that scrolls sideways
 
 - **Date:** 2026-12-23
-- **Status:** Draft
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). Replaces
   "1–8 chords" in section 5.3 of the v1 design
   (`2026-12-13-astrochord-v1-design.md`) and "up to 8 chords" in
