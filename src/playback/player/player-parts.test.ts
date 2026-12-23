@@ -167,77 +167,6 @@ describe('Player.setSequence changes again within one step', () => {
   });
 });
 
-describe('Player with one sound for both parts', () => {
-  const oneSound = {
-    degrees: [C],
-    arp: EIGHTHS,
-    chordSound: TEST_SOUND,
-    arpSound: TEST_SOUND,
-  } as const;
-
-  function playedAsRows(notes: readonly { time: number; pitch: number; duration: number }[]) {
-    return notes
-      .map((n) => `${n.time.toFixed(6)} ${String(n.pitch)} ${n.duration.toFixed(6)}`)
-      .sort();
-  }
-
-  it('plays exactly the notes of the sequence, the damper rule applied', () => {
-    const { player, engine, tickThrough, sounding } = started();
-    const sequence = loopWithArp({ ...oneSound, pitches: [60, 67, 76] });
-
-    player.play(sequence, DEFAULT_TEMPO);
-    tickThrough(10.025, 12.4);
-
-    const expected = sequence.events.map((e) => ({
-      time: t(e.step),
-      pitch: e.pitch,
-      duration: e.length * STEP,
-    }));
-
-    expect(sequence.events.find((e) => e.part === 'chords' && e.pitch === 76)?.length).toBe(2);
-    expect(playedAsRows(engine.played)).toEqual(playedAsRows(expected));
-    [1.5, 2.5].forEach((x) => {
-      const covering = sequence.events.filter((e) => e.step <= x && x < e.step + e.length);
-
-      expect(sounding(t(x))).toEqual(covering.map((e) => e.pitch).sort((a, b) => a - b));
-    });
-  });
-
-  it('plays a note both parts share once, as the sequence says', () => {
-    const { player, engine, tickThrough } = started();
-    const sequence = loopWithArp({ ...oneSound, pitches: [69, 72, 77] });
-    const shared = (e: { step: number; pitch: number }) => e.step === 0 && e.pitch === 77;
-
-    player.play(sequence, DEFAULT_TEMPO);
-    tickThrough(10.025, 10.2);
-
-    const atZero = engine.played.filter((n) => Math.abs(n.time - t(0)) < 1e-9 && n.pitch === 77);
-
-    expect(sequence.events.filter(shared)).toHaveLength(1);
-    expect(atZero).toHaveLength(1);
-  });
-
-  it('changing the arpeggio releases the chord too, and it rejoins at the next step', () => {
-    const { player, at, tickThrough, sounding } = started();
-    const after = loopWithArp({ ...oneSound, arp: { ...EIGHTHS, rate: '1/4' } });
-    const covering = (e: NoteEvent) => e.step <= 3 && 3 < e.step + e.length;
-
-    player.play(loopWithArp(oneSound), DEFAULT_TEMPO);
-    tickThrough(10.025, t(2.1));
-    at(t(2.1));
-    player.setSequence(after);
-    tickThrough(t(2.1) + 0.025, t(6));
-
-    expect(sounding(t(2.2))).toEqual([]);
-    expect(sounding(t(3.01))).toEqual(
-      after.events
-        .filter(covering)
-        .map((e) => e.pitch)
-        .sort((a, b) => a - b),
-    );
-  });
-});
-
 describe('Player.setSequence with one sound and a change that sounds the same', () => {
   const same = {
     degrees: [C],
@@ -259,14 +188,13 @@ describe('Player.setSequence with one sound and a change that sounds the same', 
     return { played: engine.played.length, sounding: sounding(t(3.2)), later: sounding(t(4.05)) };
   }
 
-  it('ignores a respelled note and a note moved to the other part', () => {
+  it('ignores a respelled note', () => {
     const reference = rows((sequence) => sequence);
     const changed = rows((sequence) => ({
       ...sequence,
       events: sequence.events.map((e) => ({
         ...e,
         name: e.pitch % 12 === 0 ? pitchName(noteName('B#'), e.pitch) : e.name,
-        part: e.part === 'chords' ? 'arp' : 'chords',
       })),
     }));
 

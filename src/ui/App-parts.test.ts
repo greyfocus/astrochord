@@ -180,7 +180,7 @@ test('a tap plays the first chord of an empty progression in the chord part', as
   });
 });
 
-test('turning the arpeggiator off while playing stops its notes and releases its sound', async () => {
+test('turning the arpeggiator off while playing stops its notes and releases its channel', async () => {
   const { s, screen } = await playing();
 
   s.tickThrough(0, START_DELAY + 0.2);
@@ -197,7 +197,7 @@ test('turning the arpeggiator off while playing stops its notes and releases its
   s.at(offAt);
   await arpSwitch(screen).click();
   await vi.waitFor(() => {
-    expect(release).toHaveBeenCalledWith(expect.anything(), TEST_SOUND_2.id);
+    expect(release).toHaveBeenCalledWith(expect.anything(), 'arp');
   });
 
   const already = s.engine.played.length;
@@ -207,7 +207,7 @@ test('turning the arpeggiator off while playing stops its notes and releases its
   expect(s.engine.played.slice(already).some((n) => n.sound === TEST_SOUND_2.id)).toBe(false);
 });
 
-test('changing the chord sound while playing moves the chords to it and releases the old one', async () => {
+test('changing the chord sound while playing moves the chords to it and releases what sounds', async () => {
   const { s, screen } = await playing();
 
   s.tickThrough(0, START_DELAY + 0.2);
@@ -218,7 +218,7 @@ test('changing the chord sound while playing moves the chords to it and releases
   await screen.getByRole('button', { name: 'Sound: Test sound' }).click();
   await screen.getByRole('button', { name: /^Second test sound/ }).click();
   await vi.waitFor(() => {
-    expect(release).toHaveBeenCalledWith(expect.anything(), TEST_SOUND.id);
+    expect(release).toHaveBeenCalledWith(expect.anything(), 'chords');
   });
   s.tickThrough(START_DELAY + 0.2, START_DELAY + BAR);
 

@@ -1,7 +1,13 @@
 import type { Midi } from '$core/theory';
 import { seconds, type Seconds } from '$core/time';
 import type { SoundId, SoundInfo } from '$core/sound';
-import { NoteLedger, type LoadOptions, type SoundEngine, type SoundNote } from '$playback/player';
+import {
+  NoteLedger,
+  type Channel,
+  type LoadOptions,
+  type SoundEngine,
+  type SoundNote,
+} from '$playback/player';
 
 interface Played {
   readonly note: SoundNote;
@@ -16,6 +22,7 @@ export class FakeSoundEngine implements SoundEngine {
   private readonly loaded = new Set<SoundId>();
   private readonly records: Played[] = [];
   private readonly ledger = new NoteLedger<number>();
+  private readonly gains = new Map<Channel, number>();
 
   constructor(sounds: readonly SoundInfo[], options: { loaded?: boolean } = {}) {
     const [first] = sounds;
@@ -65,6 +72,15 @@ export class FakeSoundEngine implements SoundEngine {
     return this.loaded.has(sound);
   }
 
+  setGain(channel: Channel, gain: number): void {
+    this.gains.set(channel, gain);
+  }
+
+  /** The last gain set for a channel; 1 until one is set. */
+  gainOf(channel: Channel): number {
+    return this.gains.get(channel) ?? 1;
+  }
+
   play(note: SoundNote): void {
     if (!this.isLoaded(note.sound)) {
       throw new Error(`Sound not loaded: ${note.sound}`);
@@ -76,6 +92,7 @@ export class FakeSoundEngine implements SoundEngine {
     this.records.push({ note, end, cancelled: false });
 
     for (const { handle: h, at } of this.ledger.add({
+      channel: note.channel,
       sound: note.sound,
       pitch: note.pitch,
       time: note.time,
@@ -92,8 +109,8 @@ export class FakeSoundEngine implements SoundEngine {
     }
   }
 
-  releaseAll(time: Seconds, sound?: SoundId): void {
-    for (const handle of this.ledger.releaseAll(time, sound)) {
+  releaseAll(time: Seconds, channel?: Channel): void {
+    for (const handle of this.ledger.releaseAll(time, channel)) {
       this.endAt(handle, time);
     }
   }

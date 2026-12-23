@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import { pattern } from '$core/rhythm';
-import { soundId } from '$core/sound';
+import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
-import { midi, noteName, scaleChords } from '$core/theory';
+import { midi, noteName, pitchName, scaleChords } from '$core/theory';
+import { duration, step } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
 
 import { arrangeProgression } from '.';
-import type { Sequence } from '.';
+import type { NoteEvent, Sequence } from '.';
+import { damped } from './damper';
 
 const sound: SoundInfo = {
   id: soundId('one'),
@@ -55,11 +57,11 @@ function chordNote(sequence: Sequence, pitch: number) {
   return sequence.events.find((e) => e.part === 'chords' && e.pitch === pitch);
 }
 
-describe('the damper rule across the parts', () => {
-  it('ends a chord note where the arpeggio plays the same pitch, in one sound', () => {
+describe('the damper rule', () => {
+  it('leaves a chord note the arpeggio also plays, in one sound', () => {
     const sequence = arrange({ chord: C, voicing: openC, arpSound: sound });
 
-    expect(chordNote(sequence, 76)?.length).toBe(2);
+    expect(chordNote(sequence, 76)?.length).toBe(16);
     expect(chordNote(sequence, 60)?.length).toBe(16);
   });
 
@@ -78,12 +80,27 @@ describe('the damper rule across the parts', () => {
     );
   });
 
-  it('drops the chord note when both start on one step, and never leaves a length of 0', () => {
+  it('keeps both notes when both parts start one on the same step', () => {
     const voicing = [note('A', 69), note('C', 72), note('F', 77)];
     const sequence = arrange({ chord: F, voicing, arpSound: sound });
+    const together = sequence.events.filter((e) => e.step === 0 && e.pitch === 77);
 
-    expect(chordNote(sequence, 77)).toBeUndefined();
-    expect(sequence.events.find((e) => e.part === 'arp')?.pitch).toBe(77);
-    expect(sequence.events.every((e) => e.length > 0)).toBe(true);
+    expect(together.map((e) => e.part).sort()).toEqual(['arp', 'chords']);
+  });
+
+  it('damps a repeated pitch within a part', () => {
+    const at = (start: number, length: number): NoteEvent => ({
+      step: step(start),
+      length: duration(length),
+      pitch: midi(60),
+      name: pitchName(noteName('C'), midi(60)),
+      velocity: velocity(0.8),
+      articulation: 'sustain',
+      sound: sound.id,
+      part: 'chords',
+    });
+
+    expect(damped([at(0, 4), at(2, 4)]).map((e) => e.length)).toEqual([2, 4]);
+    expect(damped([at(0, 4), at(0, 6)]).map((e) => e.length)).toEqual([6]);
   });
 });

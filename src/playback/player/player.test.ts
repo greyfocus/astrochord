@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_ARP } from '$core/arpeggio';
 import { DEFAULT_TEMPO } from '$core/time';
-import { Am, C, G, loop, pitchesOf, rig, tap, TEST_SOUND } from '$playback/fake-engine';
+import {
+  Am,
+  C,
+  G,
+  loop,
+  loopWithArp,
+  pitchesOf,
+  rig,
+  tap,
+  TEST_SOUND,
+} from '$playback/fake-engine';
 
 describe('Player.play', () => {
   it('refuses a sound that is not loaded, plays nothing and starts no ticker', () => {
@@ -117,7 +128,7 @@ describe('Player.preview', () => {
     expect(engine.played).toHaveLength(0);
   });
 
-  it('cuts the loop chord when the same chord is tapped', () => {
+  it('leaves the loop’s same chord ringing when it is tapped', () => {
     const { player, at, sounding } = rig();
 
     at(10);
@@ -125,19 +136,38 @@ describe('Player.preview', () => {
     at(11);
     player.preview(tap(C), DEFAULT_TEMPO);
 
-    expect(sounding(11.1)).toEqual(pitchesOf(C));
+    expect(sounding(11.1)).toEqual([...pitchesOf(C), ...pitchesOf(C)].sort((a, b) => a - b));
   });
 
-  it('is cut by the loop chord scheduled earlier', () => {
+  it('is ended when the loop changes', () => {
     const { player, at, tickAt, sounding } = rig();
 
     at(10);
     player.play(loop(C, G), DEFAULT_TEMPO);
-    tickAt(12.46);
-    at(12.47);
-    player.preview(tap(G), DEFAULT_TEMPO);
+    at(11);
+    player.preview(tap(C), DEFAULT_TEMPO);
+    at(11.2);
+    player.setSequence(loop(G, C));
+    tickAt(11.3);
 
-    expect(sounding(12.6)).toEqual(pitchesOf(G));
+    expect(sounding(11.35)).toEqual(pitchesOf(G));
+  });
+
+  it('marks its notes preview, and a loop note with its part', () => {
+    const { player, engine, at } = rig();
+
+    at(10);
+    player.play(loopWithArp({ degrees: [C], arp: DEFAULT_ARP }), DEFAULT_TEMPO);
+
+    expect(new Set(engine.played.map((n) => n.channel))).toEqual(new Set(['chords', 'arp']));
+
+    const before = engine.played.length;
+
+    player.preview(tap(C), DEFAULT_TEMPO);
+
+    expect(engine.played.slice(before).map((n) => n.channel)).toEqual(
+      pitchesOf(C).map(() => 'preview'),
+    );
   });
 
   it('survives an edit made just before it', () => {

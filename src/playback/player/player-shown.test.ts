@@ -57,6 +57,7 @@ function key(sound: string, pitch: number, start: number, length: number): strin
 }
 
 interface Received {
+  readonly channel: string;
   readonly sound: string;
   readonly pitch: number;
   readonly at: number;
@@ -75,6 +76,7 @@ function playLoop(sequence: Sequence) {
   const received: Received[] = engine.played
     .filter((n) => n.time < loopEnd - EPSILON)
     .map((n) => ({
+      channel: n.channel,
       sound: n.sound,
       pitch: n.pitch,
       at: (n.time - FIRST_STEP_AT) / STEP,
@@ -88,36 +90,17 @@ function sorted(pitches: readonly number[]): number[] {
   return [...pitches].sort((a, b) => a - b);
 }
 
-interface Group {
-  readonly parts: readonly Part[];
-  readonly sound: SoundInfo;
-}
-
-/** The distinct notes the parts list for one bar, lowest first. */
-function listedIn(sequence: Sequence, parts: readonly Part[], bar: number): BarNote[] {
-  const byPitch = new Map<number, BarNote>();
-
-  for (const part of parts) {
-    for (const note of barNotes(sequence, part, METER)[bar] ?? []) byPitch.set(note.pitch, note);
-  }
-
-  return [...byPitch.values()].sort((a, b) => a.pitch - b.pitch);
-}
-
-/** One bar of one sound: the note list and every grid cell match what the engine started. */
-function expectBar(sequence: Sequence, group: Group, mine: readonly Received[], bar: number): void {
+/** One bar of one part: the note list and every grid cell match what the engine started. */
+function expectBar(sequence: Sequence, part: Part, mine: readonly Received[], bar: number): void {
   const size = stepsPerBar(METER);
   const inBar = mine.filter((n) => Math.floor(Math.round(n.at) / size) === bar);
-  const listed = listedIn(sequence, group.parts, bar);
+  const listed: readonly BarNote[] = barNotes(sequence, part, METER)[bar] ?? [];
   const nameOf = new Map<number, string>(listed.map((n) => [n.pitch, n.name]));
 
   expect(listed.map((n) => n.pitch)).toEqual([...new Set(sorted(inBar.map((n) => n.pitch)))]);
 
   for (let index = 0; index < size; index += 1) {
-    const shown = group.parts
-      .flatMap((part) => gridCells(sequence, part, bar, METER)[index]?.names ?? [])
-      .map(String)
-      .sort();
+    const shown = (gridCells(sequence, part, bar, METER)[index]?.names ?? []).map(String).sort();
     const played = inBar
       .filter((n) => Math.round(n.at) === bar * size + index)
       .map((n) => nameOf.get(n.pitch))
@@ -128,23 +111,23 @@ function expectBar(sequence: Sequence, group: Group, mine: readonly Received[], 
 }
 
 /** The note list and the grid read the sequence, so they match what the engine started. */
-function expectViews(sequence: Sequence, received: readonly Received[], groups: Group[]): void {
+function expectViews(sequence: Sequence, received: readonly Received[]): void {
   const bars = sequence.length / stepsPerBar(METER);
 
-  for (const group of groups) {
-    const mine = received.filter((n) => n.sound === group.sound.id);
+  for (const part of ['chords', 'arp'] as const) {
+    const mine = received.filter((n) => n.channel === part);
 
-    for (let bar = 0; bar < bars; bar += 1) expectBar(sequence, group, mine, bar);
+    for (let bar = 0; bar < bars; bar += 1) expectBar(sequence, part, mine, bar);
   }
 }
 
-function check(sequence: Sequence, groups: Group[]): void {
+function check(sequence: Sequence): void {
   const { engine, received } = playLoop(sequence);
 
   expect(received.map((n) => key(n.sound, n.pitch, n.at, n.length)).sort()).toEqual(
     sequence.events.map((e) => key(e.sound, e.pitch, e.step, e.length)).sort(),
   );
-  expectViews(sequence, received, groups);
+  expectViews(sequence, received);
 
   for (const sampled of SAMPLED_STEPS) {
     const shown = soundingAt(sequence, position(sampled + HALF_STEP)).map((e) => e.pitch);
@@ -157,16 +140,11 @@ describe('what the views show is what the player plays', () => {
   for (const style of VOICING_STYLES) {
     for (const pattern of PATTERN_IDS) {
       it(`${style}, ${pattern}, the arpeggio in its own sound`, () => {
-        check(sequenceOf(style, pattern, TEST_SOUND_2), [
-          { parts: ['chords'], sound: TEST_SOUND },
-          { parts: ['arp'], sound: TEST_SOUND_2 },
-        ]);
+        check(sequenceOf(style, pattern, TEST_SOUND_2));
       });
 
-      it(`${style}, ${pattern}, the arpeggio in the chord sound, damped`, () => {
-        check(sequenceOf(style, pattern, TEST_SOUND), [
-          { parts: ['chords', 'arp'], sound: TEST_SOUND },
-        ]);
+      it(`${style}, ${pattern}, the arpeggio in the chord sound`, () => {
+        check(sequenceOf(style, pattern, TEST_SOUND));
       });
     }
   }

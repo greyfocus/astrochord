@@ -1,9 +1,11 @@
 import type { Midi } from '$core/theory';
 import type { Seconds } from '$core/time';
 import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
+import type { Channel } from './channels';
 
 /** One note for an engine, timed on the shared audio clock (ADR 0022). */
 export interface SoundNote {
+  readonly channel: Channel;
   readonly sound: SoundId;
   readonly pitch: Midi;
   readonly velocity: Velocity;
@@ -26,9 +28,15 @@ export interface SoundEngine {
   unload(sound: SoundId): void;
   isLoaded(sound: SoundId): boolean;
   /**
+   * Sets a channel's linear gain, from 0 to 1; it starts at 1. It works before any sound is
+   * loaded, reaches the notes already sounding and holds for later ones in any sound, moving
+   * over a few hundredths of a second so that it does not click (ADR 0027).
+   */
+  setGain(channel: Channel, gain: number): void;
+  /**
    * Throws an Error when the sound is not loaded. A note on a pitch still sounding in the same
-   * sound first releases the earlier one at the new start, whichever order the notes arrive in
-   * (see NoteLedger).
+   * channel and sound first releases the earlier one at the new start, whichever order the notes
+   * arrive in (see NoteLedger).
    */
   play(note: SoundNote): void;
   /** Drops the notes whose time is at or after `time`. */
@@ -36,9 +44,9 @@ export interface SoundEngine {
   /**
    * Releases the notes sounding at `time`, as if they ended then. A note starting exactly at
    * `time` is left to `cancelFrom`, so stopping calls both: together they end every note still
-   * sounding after `time`. With a sound, only that sound's notes are released (ADR 0024).
+   * sounding after `time`. With a channel, only that channel's notes are released (ADR 0024, 0027).
    */
-  releaseAll(time: Seconds, sound?: SoundId): void;
+  releaseAll(time: Seconds, channel?: Channel): void;
   dispose(): void;
 }
 

@@ -1,8 +1,8 @@
-import type { Sequence, NoteEvent } from '$core/arrangement';
-import type { SoundId } from '$core/sound';
+import type { Sequence, NoteEvent, Part } from '$core/arrangement';
 import { position, seconds, step } from '$core/time';
 import type { Duration, Position, Seconds, Step } from '$core/time';
 
+import type { Channel } from './channels';
 import type { SoundNote } from './engine';
 
 /** Float error below this never drops or repeats a step. */
@@ -107,14 +107,15 @@ function signatureOf(events: readonly NoteEvent[], loopStep: Step): string {
     .join(' ');
 }
 
-/** An event as a note starting at `time`, held for `steps` steps. */
+/** An event as a note of `channel` starting at `time`, held for `steps` steps. */
 export function toNote(
-  event: NoteEvent,
+  { event, channel }: { readonly event: NoteEvent; readonly channel: Channel },
   timeline: Timeline,
   time: Seconds,
   steps: Duration,
 ): SoundNote {
   return {
+    channel,
     sound: event.sound,
     pitch: event.pitch,
     velocity: event.velocity,
@@ -125,21 +126,22 @@ export function toNote(
 }
 
 /**
- * The sounds whose notes under the playhead differ between two bars: what
- * covers `before` at `from`, and `after` at `to`, sound by sound.
+ * The parts whose notes under the playhead differ between two bars, their
+ * sound included: what covers `before` at `from`, and `after` at `to`, part
+ * by part.
  */
-export function changedSounds(
+export function changedParts(
   before: readonly NoteEvent[],
   after: readonly NoteEvent[],
   steps: { readonly from: Step; readonly to: Step },
-): ReadonlySet<SoundId> {
-  const sounds = new Set([...before, ...after].map((e) => e.sound));
+): ReadonlySet<Part> {
+  const parts = new Set([...before, ...after].map((e) => e.part));
 
   return new Set(
-    [...sounds].filter((sound) => {
+    [...parts].filter((part) => {
       const of = (events: readonly NoteEvent[], at: Step) =>
         signatureOf(
-          events.filter((e) => e.sound === sound),
+          events.filter((e) => e.part === part),
           at,
         );
 
