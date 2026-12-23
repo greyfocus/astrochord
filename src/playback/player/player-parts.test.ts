@@ -3,33 +3,27 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import type { NoteEvent, Sequence } from '$core/arrangement';
-import { soundId, velocity } from '$core/sound';
+import { velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
 import { DEFAULT_TEMPO, bpm, duration, seconds, step, stepCount } from '$core/time';
-import { C, TEST_SOUND, TEST_SOUND_2, loopWithArp, pitchesOf, rig } from '$playback/fake-engine';
+import {
+  C,
+  EIGHTHS,
+  SLOW_ARP,
+  STEP,
+  TEST_SOUND,
+  TEST_SOUND_2,
+  THIRD_SOUND,
+  loopWithArp,
+  pitchesOf,
+  started,
+  t,
+} from '$playback/fake-engine';
 
-const STEP = 0.15625;
-const FIRST_STEP_AT = 10.05;
 const SHORT_ARP: ArpSettings = { ...DEFAULT_ARP, mode: 'up', rate: '1/16', gate: 'short' };
-const EIGHTHS: ArpSettings = { ...DEFAULT_ARP, mode: 'up', rate: '1/8', gate: 'normal' };
-const SLOW_ARP: ArpSettings = { ...DEFAULT_ARP, mode: 'down', rate: '1/4', gate: 'long' };
-const THIRD_SOUND = { ...TEST_SOUND, id: soundId('test-3'), name: 'Third test sound' };
-
-/** The time of a step of the loop, started at 10. */
-function t(steps: number): number {
-  return FIRST_STEP_AT + steps * STEP;
-}
 
 const arpPitchAt = (sq: Sequence, at: number) =>
   sq.events.find((e) => e.part === 'arp' && e.step === at)?.pitch ?? -1;
-
-function started(sounds = [TEST_SOUND, TEST_SOUND_2, THIRD_SOUND]) {
-  const parts = rig({ sounds });
-
-  parts.at(10);
-
-  return parts;
-}
 
 describe('Player with two parts', () => {
   it('hands over every arpeggio note, short, at its step', () => {

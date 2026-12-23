@@ -1,9 +1,10 @@
-import { ARP_SEED } from '$core/arpeggio';
+import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
 import { midi, noteName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
+import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { DEFAULT_METER, MS_PER_SECOND, seconds } from '$core/time';
 import type { Meter } from '$core/time';
@@ -137,4 +138,36 @@ export function rig(options: { sounds?: readonly SoundInfo[]; loaded?: boolean }
   }
 
   return { engine, ticker, player, at, tickAt, tickThrough, sounding };
+}
+
+/** The length of a step of a loop at the default tempo, in seconds. */
+export const STEP = 0.15625;
+
+const PLAYER_TEST_START = 10;
+
+/** When the first step of a loop started at 10 sounds. */
+export const FIRST_STEP_AT = 10.05;
+
+export const EIGHTHS: ArpSettings = { ...DEFAULT_ARP, mode: 'up', rate: '1/8', gate: 'normal' };
+
+export const SLOW_ARP: ArpSettings = { ...DEFAULT_ARP, mode: 'down', rate: '1/4', gate: 'long' };
+
+export const THIRD_SOUND: SoundInfo = {
+  ...TEST_SOUND,
+  id: soundId('test-3'),
+  name: 'Third test sound',
+};
+
+/** The time of a step of the loop, started at 10. */
+export function t(steps: number): number {
+  return FIRST_STEP_AT + steps * STEP;
+}
+
+/** A rig with its clock at 10, by default with all three test sounds. */
+export function started(sounds: readonly SoundInfo[] = [TEST_SOUND, TEST_SOUND_2, THIRD_SOUND]) {
+  const parts = rig({ sounds });
+
+  parts.at(PLAYER_TEST_START);
+
+  return parts;
 }
