@@ -1,5 +1,6 @@
 <!--
-  A part's Sound control: a button naming its sound, which shows the catalogue's sounds in place.
+  A part's Sound control: a field naming its sound, which opens in place onto the catalogue's
+  sounds. The field and its list share one box, so that the sounds read as the field's choices.
   A sound being downloaded says so in its row.
 -->
 <script lang="ts">
@@ -7,7 +8,6 @@
 
   import type { SoundId, SoundInfo } from '$core/sound';
 
-  import MoreRow from './MoreRow.svelte';
   import type { SoundLoad } from './sound-chooser.svelte.js';
   import {
     CANCEL_LOAD_LABEL,
@@ -18,6 +18,7 @@
     loadingLabel,
     loadingName,
     loadStarted,
+    SOUND_FIELD_LABEL,
     soundLabel,
     soundSize,
     TRY_AGAIN_LABEL,
@@ -35,6 +36,7 @@
   }
 
   const { sound, sounds, load, isLoaded, onchoose, oncancel, onretry }: Props = $props();
+  const id = $props.id();
 
   // A download under way, or failed, is in sight when the sheet opens.
   let open = $state(untrack(() => load !== null));
@@ -82,65 +84,110 @@
   });
 </script>
 
-<MoreRow
-  label={soundLabel(sound.name)}
-  {summary}
-  {open}
-  ontoggle={() => {
-    open = !open;
-  }}
->
-  <ul>
-    {#each sounds as each (each.id)}
-      <li>
-        <button
-          type="button"
-          class="choice"
-          aria-pressed={each.id === sound.id}
-          onclick={() => {
-            onchoose(each);
-          }}
-        >
-          <span class="name">{each.name}</span>
-          {#if each.downloadBytes > 0 && !isLoaded(each.id)}
-            <span class="size">{soundSize(each.downloadBytes)}</span>
-          {/if}
-          <span class="character">{each.character}</span>
-        </button>
-        {#if load?.sound === each.id}
-          <div class="load">
-            {#if load.status === 'loading'}
-              <span
-                role="progressbar"
-                aria-label={loadingName(each.name)}
-                aria-valuemin="0"
-                aria-valuemax="100"
-                aria-valuenow={loadedPercent(load.fraction)}
-              >
-                {loadingLabel(load.fraction)}
-              </span>
-              <button type="button" class="choice" onclick={oncancel}>{CANCEL_LOAD_LABEL}</button>
-            {:else}
-              <span>{LOAD_FAILED}</span>
-              <button type="button" class="choice" onclick={onretry}>{TRY_AGAIN_LABEL}</button>
+<div class="field">
+  <span id="{id}-label">{SOUND_FIELD_LABEL}</span>
+  <div class="box">
+    <button
+      type="button"
+      class="choice toggle"
+      class:open
+      aria-label="{soundLabel(sound.name)}{summary}"
+      aria-expanded={open}
+      onclick={() => {
+        open = !open;
+      }}
+    >
+      <span>{sound.name}{summary}</span>
+      <span class="arrow" aria-hidden="true">▾</span>
+    </button>
+    {#if open}
+      <ul aria-labelledby="{id}-label">
+        {#each sounds as each (each.id)}
+          <li>
+            <button
+              type="button"
+              class="choice"
+              aria-pressed={each.id === sound.id}
+              onclick={() => {
+                onchoose(each);
+              }}
+            >
+              <span class="name">{each.name}</span>
+              {#if each.downloadBytes > 0 && !isLoaded(each.id)}
+                <span class="size">{soundSize(each.downloadBytes)}</span>
+              {/if}
+              <span class="character">{each.character}</span>
+            </button>
+            {#if load?.sound === each.id}
+              <div class="load">
+                {#if load.status === 'loading'}
+                  <span
+                    role="progressbar"
+                    aria-label={loadingName(each.name)}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={loadedPercent(load.fraction)}
+                  >
+                    {loadingLabel(load.fraction)}
+                  </span>
+                  <button type="button" class="choice" onclick={oncancel}>
+                    {CANCEL_LOAD_LABEL}
+                  </button>
+                {:else}
+                  <span>{LOAD_FAILED}</span>
+                  <button type="button" class="choice" onclick={onretry}>{TRY_AGAIN_LABEL}</button>
+                {/if}
+              </div>
             {/if}
-          </div>
-        {/if}
-      </li>
-    {/each}
-  </ul>
-</MoreRow>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+</div>
 <!-- Always here, list open or not: a region added along with its text is not announced. -->
 <p class="visually-hidden" role="status">{announced}</p>
 
 <style>
-  ul {
+  .box {
+    border: var(--control-border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  /* The box has the border: neither the field nor a sound in it is a button of its own to see. */
+  .box button.toggle,
+  li button[aria-pressed] {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+
+  .toggle {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--space-s);
+  }
+
+  .arrow {
+    color: var(--muted);
+  }
+
+  .open .arrow {
+    transform: rotate(180deg);
+  }
+
+  ul {
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  li {
+    border-top: var(--control-border);
   }
 
   li button[aria-pressed] {
@@ -148,8 +195,16 @@
     flex-wrap: wrap;
     justify-content: space-between;
     column-gap: var(--space-s);
-    width: 100%;
-    text-align: start;
+    border-radius: 0;
+  }
+
+  li:last-child button[aria-pressed]:last-child {
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  li button[aria-pressed='true'] {
+    background: var(--accent-bg);
+    box-shadow: inset var(--function-border) 0 0 var(--selected);
   }
 
   .size,
@@ -168,7 +223,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-s);
-    margin-top: var(--space-xs);
+    padding: var(--space-xs) var(--space-m) var(--space-s);
     font-size: var(--small-text);
   }
 </style>
