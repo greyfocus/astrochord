@@ -28,19 +28,13 @@
 </button>
 
 <style>
-  [data-part='chords'] {
-    --part: var(--chord-part);
-  }
-
-  [data-part='arp'] {
-    --part: var(--arp-part);
-  }
-
   /* In view while a long row scrolls, over its fades and over the padding of the lane's head. */
   button {
     position: sticky;
     left: 0;
     z-index: 2;
+    /* It lies in the row's scroll padding: without this, WebKit scrolls the row to focus it. */
+    scroll-margin-inline-start: calc(-1 * var(--row-fade));
     display: flex;
     justify-content: center;
     align-items: flex-start;

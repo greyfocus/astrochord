@@ -45,6 +45,14 @@
     --function: var(--dominant);
   }
 
+  :global([data-part='chords']) {
+    --part: var(--chord-part);
+  }
+
+  :global([data-part='arp']) {
+    --part: var(--arp-part);
+  }
+
   :global(html),
   :global(body) {
     margin: 0;
