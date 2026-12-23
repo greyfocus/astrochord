@@ -58,26 +58,30 @@
 
   /** A loop with bars that nothing plays. */
   const allOff = $derived(bars > 0 && studio.listedPart === null);
-  /**
-   * The preset just loaded, until the next change of the progression, settings or parts. It
-   * waits while a loop plays with every part off: the line then says why nothing sounds.
-   */
+  /** The preset just loaded, until the next change of the progression, settings or parts. */
   const loaded = $derived(
     reveal.loaded !== null &&
-      !(allOff && conductor.playing) &&
       studio.undoPoint === reveal.loaded.point &&
       studio.settings === reveal.loaded.settings &&
       studio.parts === reveal.loaded.parts
       ? reveal.loaded.preset
       : null,
   );
+  /**
+   * The preset whose line and Undo show: they wait while a loop plays with every part off, and
+   * the line says instead why nothing sounds.
+   */
+  const announced = $derived(allOff && conductor.playing ? null : loaded);
   /** What the message line's status region says: a loaded preset before the parts being off. */
   const message = $derived.by(() => {
-    if (loaded !== null) return loadedPreset(loaded.name);
+    if (announced !== null) return loadedPreset(announced.name);
 
     return allOff ? ALL_OFF_NOTE : '';
   });
-  /** A short window over a sheet keeps the line in view only beside the presets that loaded one. */
+  /**
+   * A short window over a sheet keeps the line in view only beside the presets, after one was
+   * loaded: its line, or the all-off one in its place.
+   */
   const aside = $derived(short && covered && reveal.detail?.kind !== 'presets');
   /** Unseen, the line is still read by screen readers. */
   const unseenLine = $derived(bars === 0 || (covered && (loaded === null || aside)));
@@ -159,7 +163,7 @@
       -->
       <div class="message" class:visually-hidden={unseenLine}>
         <p role="status">{message}</p>
-        {#if loaded !== null}
+        {#if announced !== null}
           <!-- Not where the line is unseen: focus must not go to a button out of sight. -->
           {#if !aside}
             <button type="button" class="choice" onclick={undoLoad}>{UNDO_TEXT}</button>

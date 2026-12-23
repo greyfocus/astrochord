@@ -2,6 +2,8 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { chip, lane, memoryStore, mountLoop, openLane, renderApp, settle } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import { LANE_SWITCH_LABELS } from './part-copy.js';
+import { UNDO_TEXT } from './preset-copy.js';
 import { ALL_OFF_NOTE } from './stage-copy.js';
 
 afterEach(async () => {
@@ -203,4 +205,35 @@ test('short: behind another sheet a loaded preset’s line has no Undo to focus'
   await close(screen).click();
   await settle();
   expect(inView()).toEqual([true, true]);
+});
+
+test.each([
+  [414, 896],
+  [568, 320],
+])('at %i by %i the all-off line takes a new preset’s line’s place', async (width, height) => {
+  const { screen } = await mountLoop(width, height);
+  const undo = () => screen.getByRole('button', { name: UNDO_TEXT, exact: true });
+
+  // The arpeggio starts off.
+  await screen.getByRole('switch', { name: LANE_SWITCH_LABELS.chords, exact: true }).click();
+
+  await chip(screen, 'Play').click();
+  await expect.element(chip(screen, 'Stop')).toBeVisible();
+  await chip(screen, 'Presets').click();
+  await screen.getByRole('button', { name: /^Axis/ }).click();
+  await risen();
+
+  const line = () => screen.getByText(ALL_OFF_NOTE).element().closest('.message') as Element;
+
+  await expect.element(screen.getByText(ALL_OFF_NOTE)).toBeVisible();
+  expect(seen(line())).toBe(true);
+  expect(undo().elements()).toHaveLength(0);
+
+  const top = sheet().getBoundingClientRect().top;
+
+  await chip(screen, 'Stop').click();
+  await expect.element(screen.getByText('Loaded "Axis".')).toBeVisible();
+  await expect.element(undo()).toBeVisible();
+  await risen();
+  expect(sheet().getBoundingClientRect().top).toBe(top);
 });
