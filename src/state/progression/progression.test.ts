@@ -24,7 +24,9 @@ function ref(degree: Degree): ChordRef {
 }
 
 const [a, b, c] = [ref(1), ref(4), ref(5)] as const;
-const full: Progression = [1, 2, 3, 4, 5, 6, 7, 1].map((d) => ref(d as Degree));
+const full: Progression = Array.from({ length: MAX_CHORDS }, (_, i) =>
+  ref(((i % 7) + 1) as Degree),
+);
 
 describe('addChord', () => {
   it('appends without mutating its input', () => {
@@ -32,6 +34,10 @@ describe('addChord', () => {
 
     expect(addChord(before, c)).toEqual([a, b, c]);
     expect(before).toEqual([a, b]);
+  });
+
+  it('takes a last chord when one short of the maximum', () => {
+    expect(addChord(full.slice(1), c)).toHaveLength(MAX_CHORDS);
   });
 
   it('returns the same instance when the progression is full', () => {
@@ -56,7 +62,7 @@ describe('removeChord', () => {
 
 describe('isFull', () => {
   it('is true at the maximum and false below it', () => {
-    expect(MAX_CHORDS).toBe(8);
+    expect(MAX_CHORDS).toBe(16);
     expect(isFull(full)).toBe(true);
     expect(isFull(full.slice(1))).toBe(false);
     expect(isFull([])).toBe(false);
@@ -125,6 +131,10 @@ describe('insertChord', () => {
     expect(insertChord([b, c], 0, a)).toEqual([a, b, c]);
     expect(insertChord([a, c], 1, b)).toEqual([a, b, c]);
     expect(insertChord([a, b], 2, c)).toEqual([a, b, c]);
+  });
+
+  it('takes a last chord when one short of the maximum', () => {
+    expect(insertChord(full.slice(1), 1, b)).toHaveLength(MAX_CHORDS);
   });
 
   it('returns the same progression when full or the index is bad', () => {

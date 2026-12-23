@@ -1,12 +1,13 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import type { Degree } from '$core/theory';
+import { MAX_CHORDS } from '$state/progression';
 import ChordButtons from './ChordButtons.svelte';
 import { controls, stopped, sorted } from './conductor-fixtures';
 import { settle } from './app-fixtures';
 import { Reveal } from './reveal.svelte.js';
 
-const EIGHT: readonly Degree[] = [1, 1, 1, 1, 1, 1, 1, 1];
+const FULL: readonly Degree[] = Array.from({ length: MAX_CHORDS }, () => 1);
 
 async function mount(degrees: readonly Degree[] = [1, 5], wide = false) {
   const rig = stopped(degrees);
@@ -95,7 +96,7 @@ test('a tap adds the chord', async () => {
 });
 
 test('a full progression plays the chord as How it is built voices it, and adds nothing', async () => {
-  const { s, studio, screen, button } = await mount(EIGHT);
+  const { s, studio, screen, button } = await mount(FULL);
   const am = studio.palette.diatonic.find((chord) => chord.ref.degree === 6);
 
   if (am === undefined) throw new Error('no chord');
@@ -103,7 +104,7 @@ test('a full progression plays the chord as How it is built voices it, and adds 
   await expect.element(screen.getByText('Full: remove a chord to add more.')).toBeVisible();
   await button('Am · vi').click();
   await settle();
-  expect(studio.chords).toHaveLength(EIGHT.length);
+  expect(studio.chords).toHaveLength(FULL.length);
   expect(sorted(s.engine.played)).toEqual(sorted(studio.tapVoicing(am)));
 });
 

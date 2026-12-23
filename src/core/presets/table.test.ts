@@ -5,8 +5,7 @@ import { normaliseRef } from '$core/harmony';
 import { PRESETS, PRESET_STYLES } from './presets';
 import { parseChords } from './table';
 
-// The most chords a progression holds: MAX_CHORDS in `state`, which `core` may not import.
-const MOST_CHORDS = 8;
+const LONGEST_PRESET = 8;
 const PRESETS_PER_STYLE = 5;
 const PRESET_COUNT = 30;
 
@@ -44,7 +43,9 @@ describe('the preset table', () => {
 
   it('has one to eight chords each', () => {
     expect(
-      PRESETS.every((preset) => preset.chords.length >= 1 && preset.chords.length <= MOST_CHORDS),
+      PRESETS.every(
+        (preset) => preset.chords.length >= 1 && preset.chords.length <= LONGEST_PRESET,
+      ),
     ).toBe(true);
   });
 

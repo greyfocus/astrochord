@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
+import { MAX_CHORDS } from '$state/progression';
 import { IN_BAR_2, memoryStore, renderApp, setup, tapChord } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
@@ -88,7 +89,7 @@ test('the key sheet survives a rotation, shown inline while wide', async () => {
 test('scrolling under the stage leaves the top bar in view', async () => {
   const { screen } = await mount(1280, 800);
 
-  for (let i = 0; i < 8; i += 1) await tapChord(screen, 'C · I');
+  for (let i = 0; i < MAX_CHORDS; i += 1) await tapChord(screen, 'C · I');
 
   const views = pane(screen, 'views');
 

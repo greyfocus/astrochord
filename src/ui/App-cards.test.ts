@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
+import { MAX_CHORDS } from '$state/progression';
 import {
   IN_BAR_2,
   chip,
@@ -88,6 +89,19 @@ test('Add inserts after the chord and the card follows the new one', async () =>
   await expect.element(progression(screen)).toHaveLength(LOOP.length + 1);
   await expect.element(card(screen, /^F · IV/)).toHaveFocus();
   await expect.element(chip(screen, 'F · IV, chord 3')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('a full progression disables every Add in Where next', async () => {
+  const { screen } = await mount();
+
+  for (let i = LOOP.length; i < MAX_CHORDS; i += 1) await tapChord(screen, 'C · I');
+
+  await tile(screen, 1).click();
+  const adds = () => screen.getByRole('button', { name: /^Add .* after Am · vi$/ }).elements();
+
+  await expect.poll(() => adds().length).toBeGreaterThan(0);
+
+  for (const add of adds()) await expect.element(add).toBeDisabled();
 });
 
 test('moving keeps the card on the moved chord, and closing returns to its tile', async () => {

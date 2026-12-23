@@ -78,7 +78,7 @@ test('fills, removes and clears the progression', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 });
 
-test('fits a narrow phone with eight chords', async ({ page }) => {
+test('fits a narrow phone with sixteen chords', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await addChords(page, MAX_CHORDS);
 

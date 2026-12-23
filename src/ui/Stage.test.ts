@@ -1,6 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import type { Degree } from '$core/theory';
+import { MAX_CHORDS } from '$state/progression';
 import { setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
@@ -34,7 +35,7 @@ const columns = (container: Element) => {
   return getComputedStyle(grid).gridTemplateColumns.split(' ').map(Number.parseFloat);
 };
 
-const EIGHT: readonly Degree[] = [1, 1, 1, 1, 1, 1, 1, 1];
+const FULL: readonly Degree[] = Array.from({ length: MAX_CHORDS }, () => 1);
 
 test('the grid has an equal column per bar and nothing beside them', async () => {
   const screen = await render(Stage, props([1, 6, 4, 5]));
@@ -59,13 +60,13 @@ test('the lanes take the whole width, with + at the end of the title line', asyn
 });
 
 test('a full progression has only the bar columns', async () => {
-  const screen = await render(Stage, props(EIGHT));
+  const screen = await render(Stage, props(FULL));
 
-  expect(columns(screen.container)).toHaveLength(EIGHT.length);
+  expect(columns(screen.container)).toHaveLength(FULL.length);
 });
 
 test('behind a sheet the stage shows no hint', async () => {
-  const screen = await render(Stage, props(EIGHT, false, true));
+  const screen = await render(Stage, props(FULL, false, true));
 
   expect(screen.getByText(/Tap a chord to explore it\./).elements()).toHaveLength(0);
 });
