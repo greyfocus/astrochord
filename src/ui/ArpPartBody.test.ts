@@ -8,17 +8,15 @@ import { ARP_MODE_GROUPS, ARP_MODE_HINTS, ARP_MODE_LABELS, ROLL_ARP_HINTS } from
 import Theme from './Theme.svelte';
 
 const steps = createRawSnippet(() => ({ render: () => '<p>The steps</p>' }));
-const picker = createRawSnippet(() => ({ render: () => '<button>The sound</button>' }));
 const BASIC = ['Up', 'Down', 'Up and down', 'Down and up', 'Up and down, ends twice'];
 /** The hints of a part that draws no random notes, and More closed. */
-const HINTS = 5;
+const HINTS = 4;
 /** A seeded mode adds the dice's hint. */
 const SEEDED_HINTS = HINTS + 1;
 
 function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.fn()) {
   return {
     settings: { ...DEFAULT_PARTS.arp, ...overrides },
-    picker,
     meter: '4/4' as const,
     onchange,
     onroll: vi.fn(),
@@ -31,31 +29,8 @@ function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.
 const button = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
   screen.getByRole('button', { name, exact: true });
 
-const arp = (screen: Awaited<ReturnType<typeof render>>) =>
-  screen.getByRole('switch', { name: 'Arpeggiator' });
-
 const others = (screen: Awaited<ReturnType<typeof render>>) =>
   screen.getByRole('combobox', { name: 'More orders' });
-
-test('the controls under the switch are disabled while it is off', async () => {
-  const off = { ...props(), moreOpen: true };
-  const screen = await render(ArpPartBody, off);
-
-  await expect.element(arp(screen)).toBeEnabled();
-  await expect.element(button(screen, 'Up')).toBeDisabled();
-  await expect.element(others(screen)).toBeDisabled();
-  await expect.element(button(screen, '1/16')).toBeDisabled();
-  await expect.element(button(screen, 'Long')).toBeDisabled();
-  // The sound stays in reach: a download must be cancellable.
-  await expect.element(button(screen, 'The sound')).toBeEnabled();
-  await expect.element(screen.getByRole('combobox', { name: 'Hits' })).toBeDisabled();
-  await screen.rerender({ ...off, settings: { ...off.settings, hits: 3 } });
-  await expect.element(screen.getByRole('combobox', { name: 'Rotate' })).toBeDisabled();
-  await screen.rerender({ ...off, settings: { ...off.settings, on: true } });
-  await expect.element(button(screen, 'Up')).toBeEnabled();
-  await expect.element(screen.getByRole('combobox', { name: 'Hits' })).toBeEnabled();
-  await expect.element(button(screen, '1/16')).toBeEnabled();
-});
 
 test('shows each control as set', async () => {
   const screen = await render(
@@ -63,7 +38,6 @@ test('shows each control as set', async () => {
     props({ on: true, mode: 'alberti', rate: '1/4', octaves: 2, gate: 'short' }),
   );
 
-  await expect.element(arp(screen)).toHaveAttribute('aria-checked', 'true');
   await expect.element(others(screen)).toHaveDisplayValue('Alberti');
 
   for (const name of BASIC) {
@@ -73,15 +47,12 @@ test('shows each control as set', async () => {
   await expect.element(button(screen, '1/4')).toHaveAttribute('aria-pressed', 'true');
   await expect.element(button(screen, '2')).toHaveAttribute('aria-pressed', 'true');
   await expect.element(button(screen, 'Short')).toHaveAttribute('aria-pressed', 'true');
-  await expect.element(screen.getByRole('button', { name: 'The sound' })).toBeVisible();
 });
 
 test('calls back with each change', async () => {
   const onchange = vi.fn();
   const screen = await render(ArpPartBody, props({ on: true }, onchange));
 
-  await arp(screen).click();
-  expect(onchange).toHaveBeenLastCalledWith({ on: false });
   await button(screen, 'Down and up').click();
   expect(onchange).toHaveBeenLastCalledWith({ mode: 'down-up' });
   await others(screen).selectOptions('Skip');
@@ -141,11 +112,10 @@ test('choosing Converge from More ▾ presses no Basic button, and back again', 
   await expect.element(others(screen)).toHaveDisplayValue('More ▾');
 });
 
-test('shows the purpose and the hints', async () => {
+test('shows the hints', async () => {
   const screen = await render(ArpPartBody, props({ on: true }));
 
   for (const hint of [
-    "Play an arpeggio. The chord's notes one at a time, in a pattern.",
     'Rate: how often a new note starts. 1/16 is the fastest.',
     'Octaves: how many octaves the notes climb before starting again from the bottom.',
     'Gate: how long each note is held before the next one.',
@@ -230,26 +200,6 @@ test('the mode groups hold the modes in menu order', () => {
   expect(ARP_MODE_GROUPS.flatMap((g) => g.modes)).toEqual(ARP_MODES);
 });
 
-/** How see-through an element looks: its own opacity times that of everything around it. */
-function seenOpacity(element: Element): number {
-  let seen = 1;
-
-  for (let node: Element | null = element; node !== null; node = node.parentElement) {
-    seen *= Number(getComputedStyle(node).opacity);
-  }
-
-  return seen;
-}
-
-test('the buttons of an off arpeggiator are dimmed once, not twice', async () => {
-  await render(Theme);
-
-  const screen = await render(ArpPartBody, props());
-  const rate = screen.getByRole('button', { name: '1/16' }).element();
-
-  expect(seenOpacity(rate)).toBe(0.5);
-});
-
 test('the orders menu shows More ▾ with no arrow of its own', async () => {
   const screen = await render(ArpPartBody, props({ on: true }));
   const select = others(screen).element() as HTMLSelectElement;
@@ -259,6 +209,9 @@ test('the orders menu shows More ▾ with no arrow of its own', async () => {
 });
 
 test('an order chosen from More ▾ keeps one arrow, outside its name', async () => {
+  // The arrow's place is given in the theme's spacing.
+  await render(Theme);
+
   const screen = await render(ArpPartBody, props({ on: true }));
   const arrow = () => screen.container.querySelector('.order .arrow');
 

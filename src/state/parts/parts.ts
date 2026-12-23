@@ -5,8 +5,9 @@ import type { PatternId } from '$core/rhythm';
 import type { SoundId } from '$core/sound';
 import type { VoicingStyle } from '$core/voicing';
 
-/** How the chord part is played; a `null` sound is the catalogue's default for the part. */
+/** How the chord part is played and whether it plays; a `null` sound is the catalogue's default for the part. */
 export interface ChordPartSettings {
+  readonly on: boolean;
   readonly voicing: VoicingStyle;
   readonly voiceLeading: boolean;
   readonly pattern: PatternId;
@@ -27,6 +28,6 @@ export interface Parts {
 }
 
 export const DEFAULT_PARTS: Parts = {
-  chords: { voicing: 'close', voiceLeading: true, pattern: DEFAULT_PATTERN, sound: null },
+  chords: { on: true, voicing: 'close', voiceLeading: true, pattern: DEFAULT_PATTERN, sound: null },
   arp: { ...DEFAULT_ARP, on: false, sound: null, seed: ARP_SEED },
 };

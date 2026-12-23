@@ -119,6 +119,13 @@ export class Actions {
     });
   };
 
+  togglePart = (part: Part): void => {
+    const on = !this.studio.partsOn[part];
+
+    if (part === 'chords') this.changeChordPart({ on });
+    else this.changeArp({ on });
+  };
+
   /** The sound chooser's choice, once it can play. */
   choosePartSound = (part: Part, sound: SoundId): void => {
     if (part === 'chords') this.changeChordPart({ sound });

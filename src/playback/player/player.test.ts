@@ -33,6 +33,22 @@ describe('Player.play', () => {
     expect(ticker.starts).toBe(0);
   });
 
+  it('a loop with bars but no notes plays on in silence', () => {
+    const { player, engine, at, tickThrough } = rig();
+    const silent = { events: [], length: loop(C).length };
+
+    at(10);
+
+    expect(player.play(silent, DEFAULT_TEMPO)).toBe('started');
+    tickThrough(10.025, 10.4);
+    expect(player.isPlaying()).toBe(true);
+    const before = player.currentPosition() ?? Infinity;
+
+    tickThrough(10.425, 11);
+    expect(player.currentPosition()).toBeGreaterThan(before);
+    expect(engine.played).toEqual([]);
+  });
+
   it('hands over the first bar at once, 50 ms after the tap', () => {
     const { player, engine, at } = rig();
 

@@ -1,6 +1,6 @@
 <!--
-  A part's sheet: the row of parts, to switch without closing, then that part's controls and, on
-  compact screens, its notes.
+  A part's sheet: the row of parts, to switch without closing, then what every part has (its
+  switch, purpose and sound), its own settings and, on compact screens, its notes.
 -->
 <script lang="ts">
   import { PARTS } from '$core/arrangement';
@@ -13,14 +13,15 @@
   import type { Conductor } from './conductor.svelte.js';
   import MoreRow from './MoreRow.svelte';
   import NoteList from './NoteList.svelte';
-  import { PARTS_LABEL, partRowLabel } from './part-copy.js';
+  import { PART_PURPOSES, PARTS_LABEL, partRowLabel } from './part-copy.js';
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
   import type { SoundChooser } from './sound-chooser.svelte.js';
   import SoundPicker from './SoundPicker.svelte';
   import StepGrid from './StepGrid.svelte';
+  import Switch from './Switch.svelte';
   import type { Studio } from './studio.svelte.js';
-  import { NOTES_TITLE, STEPS_HINT, STEPS_TITLE } from './views-copy.js';
+  import { NOTES_TITLE, PART_CAPTIONS, STEPS_HINT, STEPS_TITLE } from './views-copy.js';
 
   interface Props {
     part: Part;
@@ -37,8 +38,9 @@
 
   const meter = $derived(studio.settings.meter);
   const notice = $derived(studio.soundNoticeOf[part]);
+  const on = $derived(studio.partsOn[part]);
   /** Whether there is anything of this part to show as notes. */
-  const sounds = $derived(studio.chords.length > 0 && (part === 'chords' || studio.parts.arp.on));
+  const sounds = $derived(studio.chords.length > 0 && on);
   let notesOpen = $state(false);
 
   function isLoaded(id: SoundId): boolean {
@@ -61,24 +63,6 @@
   {/if}
 {/snippet}
 
-{#snippet picker()}
-  <SoundPicker
-    sound={part === 'chords' ? studio.chordSound : studio.arpSound}
-    sounds={studio.sounds}
-    load={chooser.loads[part]}
-    {isLoaded}
-    onchoose={(sound: SoundInfo) => {
-      chooser.choose(part, sound);
-    }}
-    oncancel={() => {
-      chooser.cancel(part);
-    }}
-    onretry={() => {
-      chooser.retry(part);
-    }}
-  />
-{/snippet}
-
 <div class="sheet-body">
   <div class="parts" role="group" aria-label={PARTS_LABEL}>
     {#each PARTS as each (each)}
@@ -90,35 +74,64 @@
           onpart(each);
         }}
       >
-        {partRowLabel(each, studio.parts.arp.on)}
+        {partRowLabel(each, studio.partsOn[each])}
       </button>
     {/each}
   </div>
+  <Switch
+    label={PART_CAPTIONS[part]}
+    {on}
+    ontoggle={() => {
+      actions.togglePart(part);
+    }}
+  />
+  <p class="hint">{PART_PURPOSES[part]}</p>
   {#if notice !== null}
     <p class="hint">{notice}</p>
   {/if}
-  {#if part === 'chords'}
-    <ChordsPartBody
-      settings={studio.parts.chords}
-      {picker}
-      onchange={actions.changeChordPart}
-      onroll={actions.rollChordPart}
-      {steps}
-    />
-  {:else}
-    <ArpPartBody
-      settings={studio.parts.arp}
-      {picker}
-      {meter}
-      onchange={actions.changeArp}
-      onroll={actions.rollArpSeed}
-      {steps}
-      moreOpen={reveal.moreOpen.arp}
-      onmore={() => {
-        reveal.moreOpen.arp = !reveal.moreOpen.arp;
+  <!--
+    Outside what the switch disables: a sound that is downloading must stay cancellable. Built anew
+    for each part: its open list, and what it has announced, belong to that part.
+  -->
+  {#key part}
+    <SoundPicker
+      sound={part === 'chords' ? studio.chordSound : studio.arpSound}
+      sounds={studio.sounds}
+      load={chooser.loads[part]}
+      {isLoaded}
+      onchoose={(sound: SoundInfo) => {
+        chooser.choose(part, sound);
+      }}
+      oncancel={() => {
+        chooser.cancel(part);
+      }}
+      onretry={() => {
+        chooser.retry(part);
       }}
     />
-  {/if}
+  {/key}
+  <fieldset disabled={!on}>
+    {#if part === 'chords'}
+      <ChordsPartBody
+        settings={studio.parts.chords}
+        onchange={actions.changeChordPart}
+        onroll={actions.rollChordPart}
+        {steps}
+      />
+    {:else}
+      <ArpPartBody
+        settings={studio.parts.arp}
+        {meter}
+        onchange={actions.changeArp}
+        onroll={actions.rollArpSeed}
+        {steps}
+        moreOpen={reveal.moreOpen.arp}
+        onmore={() => {
+          reveal.moreOpen.arp = !reveal.moreOpen.arp;
+        }}
+      />
+    {/if}
+  </fieldset>
   {#if !wide && sounds}
     <MoreRow
       label={NOTES_TITLE}
@@ -151,6 +164,20 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-s);
+  }
+
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  fieldset:disabled {
+    opacity: var(--disabled-opacity);
   }
 
   h3 {

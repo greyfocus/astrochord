@@ -6,7 +6,7 @@ import { MAX_CHORDS } from '$state/progression';
 import { clearProgression, lane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { SMALL, mountRow, removeButton, scroller, tile, tonics } from './page-turn-fixtures';
-import { LANE_NAMES, OFF_LANE_NOTE } from './part-copy.js';
+import { LANE_NAMES, OFF_LANE_NOTES } from './part-copy.js';
 import { PROGRESSION_TITLE, TILE_HINT } from './stage-copy.js';
 
 afterEach(async () => {
@@ -161,7 +161,7 @@ test('the off lane’s words keep clear of the fades', async () => {
 
   const range = document.createRange();
 
-  range.selectNodeContents(screen.getByText(OFF_LANE_NOTE).element());
+  range.selectNodeContents(screen.getByText(OFF_LANE_NOTES.arp).element());
   await expect.poll(() => covered(screen, range.getBoundingClientRect())).toBe(0);
 });
 

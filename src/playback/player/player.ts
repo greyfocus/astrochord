@@ -55,7 +55,11 @@ export class Player {
     this.ticker = setup.ticker;
   }
 
-  /** Loops `sequence` from its first step. Playing already, it starts over. */
+  /**
+   * Loops `sequence` from its first step. Playing already, it starts over. A
+   * sequence of no bars is `'empty'`; one with bars and no notes (every part
+   * off) plays on in silence.
+   */
   play(sequence: Sequence, tempo: Bpm): PlayOutcome {
     const refused = this.refusal(sequence);
 
@@ -75,7 +79,7 @@ export class Player {
   }
 
   /**
-   * Swaps the loop without moving the beat. An empty sequence stops.
+   * Swaps the loop without moving the beat. A sequence of no bars stops.
    *
    * `follow` maps the playhead's position in the old loop to its position
    * in the new one, so a bar that moved keeps playing. Without it, or when it
@@ -189,7 +193,7 @@ export class Player {
   }
 
   private refusal(sequence: Sequence): PlayOutcome | null {
-    if (sequence.events.length === 0) return 'empty';
+    if (sequence.length === 0) return 'empty';
 
     const loaded = sequence.events.every((e) => this.engine.isLoaded(e.sound));
 

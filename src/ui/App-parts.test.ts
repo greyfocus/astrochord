@@ -163,7 +163,7 @@ test('a saved harpsichord shows the notice, and the chord part plays the fallbac
   expect(s.sounding(0.25)).toEqual(ledPitches(triads(C, G), 0));
 
   await openChordPart(screen);
-  // In the lane and at the top of its sheet.
+  // In the lane and above the Sound control in its sheet.
   expect(screen.getByText('Test sound is playing instead.').elements()).toHaveLength(2);
   await chip(screen, 'Close').click();
   await expect.element(screen.getByText(/is playing instead/)).not.toBeInTheDocument();

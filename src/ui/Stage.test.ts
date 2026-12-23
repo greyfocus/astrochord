@@ -23,6 +23,7 @@ function props(degrees: readonly Degree[], wide = false, covered = false) {
     reveal,
     actions: controls(link, studio, conductor, reveal).actions,
     wide,
+    short: false,
     covered,
   };
 }

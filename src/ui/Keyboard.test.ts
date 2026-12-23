@@ -50,7 +50,13 @@ const wide: Sequence = {
 };
 
 test('spans whole octaves and labels the C keys', async () => {
-  const screen = await render(Keyboard, { sequence, position: null, bar: 0, meter: '4/4' });
+  const screen = await render(Keyboard, {
+    sequence,
+    position: null,
+    bar: 0,
+    outlined: 'chords',
+    meter: '4/4',
+  });
   const all = keys(screen.container);
 
   expect(all.length % 12).toBe(0);
@@ -64,6 +70,7 @@ test('lights the notes sounding, in the colour of their part', async () => {
     sequence,
     position: position(0.5),
     bar: 0,
+    outlined: 'chords',
     meter: '4/4',
   });
   const lit = keys(screen.container).filter((k) => k.getAttribute('data-lit') !== null);
@@ -78,7 +85,13 @@ test('lights the notes sounding, in the colour of their part', async () => {
 });
 
 test('when stopped, outlines the chord notes of the shown bar and lights nothing', async () => {
-  const screen = await render(Keyboard, { sequence, position: null, bar: 0, meter: '4/4' });
+  const screen = await render(Keyboard, {
+    sequence,
+    position: null,
+    bar: 0,
+    outlined: 'chords',
+    meter: '4/4',
+  });
   const outlined = keys(screen.container)
     .filter((k) => k.getAttribute('data-outline') !== null)
     .map((k) => Number(k.getAttribute('data-pitch')));
@@ -88,7 +101,13 @@ test('when stopped, outlines the chord notes of the shown bar and lights nothing
 });
 
 test('spans C2 to B4 with 36 keys', async () => {
-  const screen = await render(Keyboard, { sequence: wide, position: null, bar: 0, meter: '4/4' });
+  const screen = await render(Keyboard, {
+    sequence: wide,
+    position: null,
+    bar: 0,
+    outlined: 'chords',
+    meter: '4/4',
+  });
   const pitches = keys(screen.container).map((k) => Number(k.getAttribute('data-pitch')));
 
   expect(pitches).toHaveLength(THREE_OCTAVES);
@@ -101,6 +120,7 @@ test('lights exactly the sounding keys with their parts', async () => {
     sequence: wide,
     position: position(0.5),
     bar: 0,
+    outlined: 'chords',
     meter: '4/4',
   });
   const lit = keys(screen.container)
@@ -121,6 +141,7 @@ test('says one note sounding in the singular', async () => {
     sequence: one,
     position: position(0.5),
     bar: 0,
+    outlined: 'chords',
     meter: '4/4',
   });
 
@@ -138,8 +159,27 @@ test('lights a key held by both parts in both colours', async () => {
     sequence: both,
     position: position(0.5),
     bar: 0,
+    outlined: 'chords',
     meter: '4/4',
   });
 
   expect(keyAt(screen.container, C3)?.getAttribute('data-lit')).toBe('chords arp');
+});
+
+test.each([
+  ['arp', [C4, B4]],
+  [null, []],
+] as const)('when stopped with %s outlined, outlines that part’s notes', async (part, pitches) => {
+  const screen = await render(Keyboard, {
+    sequence: wide,
+    position: null,
+    bar: 0,
+    outlined: part,
+    meter: '4/4',
+  });
+  const outlined = keys(screen.container)
+    .filter((k) => k.getAttribute('data-outline') !== null)
+    .map((k) => Number(k.getAttribute('data-pitch')));
+
+  expect(outlined).toEqual(pitches);
 });

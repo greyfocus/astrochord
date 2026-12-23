@@ -52,6 +52,8 @@ interface ArrangedOptions {
   arp?: ArpSettings;
   arpSound?: SoundInfo;
   seed?: number;
+  /** Arranges with no chord part. */
+  chordsOff?: boolean;
 }
 
 /** The chords arranged in one bar each, close voiced with voice leading. */
@@ -69,7 +71,8 @@ export function arrangedChords(
     chords,
     voicings,
     meter: options.meter ?? '4/4',
-    chordPart: { sound: wide, pattern: options.pattern ?? 'block' },
+    chordPart:
+      options.chordsOff === true ? null : { sound: wide, pattern: options.pattern ?? 'block' },
     arp:
       options.arp === undefined
         ? null

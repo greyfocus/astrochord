@@ -29,6 +29,8 @@ export const TILE_HINT = 'Tap a chord to explore it.';
 
 export const LANE_HINT = 'Tap a lane to change how it plays.';
 
+export const ALL_OFF_NOTE = 'All parts are off. Turn one on to hear the loop.';
+
 export const EMPTY_LANE_NOTE = 'Add chords to hear them here.';
 
 export const PLAY_HINT = 'Add a chord to play.';
