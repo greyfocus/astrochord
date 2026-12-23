@@ -1,13 +1,20 @@
 import type { Gain } from 'tone/build/esm/core/context/Gain.js';
 import { FMSynth } from 'tone/build/esm/instrument/FMSynth.js';
+import { MonoSynth } from 'tone/build/esm/instrument/MonoSynth.js';
 import type { Monophonic, MonophonicOptions } from 'tone/build/esm/instrument/Monophonic.js';
 import { Synth } from 'tone/build/esm/instrument/Synth.js';
 import { SEMITONES_PER_OCTAVE, midi } from '$core/theory';
 import type { Midi } from '$core/theory';
 import type { SoundId, Velocity } from '$core/sound';
-import { ELECTRIC_PIANO, PLUCK, SOFT_PAD, SYNTH_CATALOGUE } from '$playback/synth-catalogue';
+import {
+  ELECTRIC_PIANO,
+  PLUCK,
+  ROUND_BASS,
+  SOFT_PAD,
+  SYNTH_CATALOGUE,
+} from '$playback/synth-catalogue';
 
-/** The voice of a note: Tone's monophonic base, which `Synth` and `FMSynth` share. */
+/** The voice of a note: Tone's monophonic base, which `Synth`, `FMSynth` and `MonoSynth` share. */
 export type Voice = Monophonic<MonophonicOptions>;
 
 /** Makes a voice wired to the output, with the seconds its release keeps ringing. */
@@ -22,6 +29,14 @@ const SOFT_PAD_RELEASE = 1.5;
 
 const PLUCK_RELEASE = 0.15;
 
+/** Short, so that one low note does not ring into the next. */
+const ROUND_BASS_RELEASE = 0.12;
+
+const ROUND_BASS_VOLUME_DB = -3;
+
+/** High enough to keep overtones a phone's speaker can give, low enough to keep the tone round. */
+const ROUND_BASS_CUTOFF_HZ = 650;
+
 /** The tuning reference: the A above middle C (A3 here, ADR 0011) sounds at 440 Hz. */
 const TUNING_NOTE = midi(69);
 
@@ -32,8 +47,8 @@ const VELOCITY_CURVE = 1.5;
 
 /**
  * A curve that makes quiet notes quieter than a straight line would (0.2 gives about 0.09).
- * No voice sets a volume (Tone's default is 0 dB), so a note's level is this gain times the
- * envelope; headroom for chords comes from the engine's output gain.
+ * Only the Round bass sets a volume (Tone's default is 0 dB), so elsewhere a note's level is this
+ * gain times the envelope; headroom for chords comes from the engine's output gain and limiter.
  */
 export function velocityToGain(velocity: Velocity): number {
   return velocity ** VELOCITY_CURVE;
@@ -90,10 +105,30 @@ function createPluck(output: Gain): Voice {
   return voice;
 }
 
+/**
+ * A round bass: a sawtooth through a low-pass that does not move. The fixed filter gives low notes
+ * their overtones and keeps high ones round.
+ */
+function createRoundBass(output: Gain): Voice {
+  const voice = new MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    filter: { type: 'lowpass', Q: 1, rolloff: -12 },
+    // With no octaves to sweep, the cutoff stays at the base frequency.
+    filterEnvelope: { baseFrequency: ROUND_BASS_CUTOFF_HZ, octaves: 0 },
+    envelope: { attack: 0.008, decay: 0.4, sustain: 0.5, release: ROUND_BASS_RELEASE },
+    volume: ROUND_BASS_VOLUME_DB,
+  });
+
+  voice.connect(output);
+
+  return voice;
+}
+
 const FACTORIES = new Map<SoundId, VoiceFactory>([
   [ELECTRIC_PIANO, { create: createElectricPiano, releaseSeconds: ELECTRIC_PIANO_RELEASE }],
   [SOFT_PAD, { create: createSoftPad, releaseSeconds: SOFT_PAD_RELEASE }],
   [PLUCK, { create: createPluck, releaseSeconds: PLUCK_RELEASE }],
+  [ROUND_BASS, { create: createRoundBass, releaseSeconds: ROUND_BASS_RELEASE }],
 ]);
 
 function factoryOf(id: SoundId): VoiceFactory {

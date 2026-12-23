@@ -4,7 +4,7 @@ import { arpTones } from '$core/arpeggio';
 import { palette } from '$core/harmony';
 import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, tonicOf } from '$core/theory';
 import { VOICING_STYLES, voiceProgression } from '$core/voicing';
-import { ELECTRIC_PIANO, PLUCK, SOFT_PAD, SYNTH_CATALOGUE, SYNTH_SOUNDS } from '.';
+import { ELECTRIC_PIANO, PLUCK, ROUND_BASS, SOFT_PAD, SYNTH_CATALOGUE, SYNTH_SOUNDS } from '.';
 
 const ARP_OCTAVES_MOST = 3;
 /**
@@ -57,13 +57,14 @@ const sources = import.meta.glob<string>(['./*.ts', '!./*.test.ts'], {
 const TONE_SPECIFIER = /['"]tone(\/|['"])/;
 
 describe('SYNTH_SOUNDS', () => {
-  it('lists the electric piano, soft pad and pluck, in that order', () => {
+  it('lists the electric piano, soft pad, pluck and round bass, in that order', () => {
     expect(SYNTH_SOUNDS.map((s) => [s.id, s.name, s.range.low, s.range.high])).toEqual([
       ['electric-piano', 'Electric piano', 36, 96],
       ['soft-pad', 'Soft pad', 36, 84],
       ['pluck', 'Pluck', 48, 96],
+      ['round-bass', 'Round bass', 28, 84],
     ]);
-    expect([ELECTRIC_PIANO, SOFT_PAD, PLUCK]).toEqual(SYNTH_SOUNDS.map((s) => s.id));
+    expect([ELECTRIC_PIANO, SOFT_PAD, PLUCK, ROUND_BASS]).toEqual(SYNTH_SOUNDS.map((s) => s.id));
   });
 
   it('has no pedal, no download and no credit, and only sustains', () => {
@@ -74,6 +75,10 @@ describe('SYNTH_SOUNDS', () => {
       expect(sound.character).toMatch(/\S.*\.$/);
       expect(sound.credit).toBeNull();
     }
+  });
+
+  it('says what the round bass is for', () => {
+    expect(SYNTH_SOUNDS.at(-1)?.character).toBe('Round and warm, for bass lines.');
   });
 
   it('has the electric piano for the chords, the pluck for the arpeggiator and a fallback', () => {

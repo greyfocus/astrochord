@@ -149,7 +149,14 @@ export const groupRows: FailRow[] = blocks
   .concat(failRows(ENGINE_FILE, 'whole tone entry', WHOLE_TONE));
 
 // Only src/main.ts creates an AudioContext (ADR 0022), in every spelling of the constructor.
-const CONTEXT_FILES = ['src/ui/x.ts', 'src/state/s/x.ts', 'src/playback/p/x.ts', ENGINE_FILE];
+const CONTEXT_FILES = [
+  'src/ui/x.ts',
+  // Beside the render test: its exception is for that file alone.
+  'src/ui/other.test.ts',
+  'src/state/s/x.ts',
+  'src/playback/p/x.ts',
+  ENGINE_FILE,
+];
 const CONTEXT_CODE = [
   'new AudioContext()',
   'new OfflineAudioContext(1, 1, 44100)',
@@ -173,7 +180,25 @@ export const audioContextRows: FailRow[] = CONTEXT_FILES.flatMap((file) =>
   })),
 );
 
+// The test that renders the engine may create an offline context, and no other kind.
+const RENDER_TEST = 'src/ui/sound-output.test.ts';
+
+export const renderContextFailRows: FailRow[] = [
+  ...CONTEXT_CODE.filter((code) => !code.includes('OfflineAudioContext')),
+  'new webkitOfflineAudioContext(1, 1, 44100)',
+].map((code) => ({
+  name: `${RENDER_TEST} creates a context: ${code}`,
+  file: RENDER_TEST,
+  code: `export const c = ${code};`,
+  rule: 'no-restricted-syntax',
+}));
+
 export const audioContextPassRows: Row[] = [
+  {
+    name: 'the sound test creates an offline context',
+    file: RENDER_TEST,
+    code: 'export const c = new OfflineAudioContext(1, 1, 44100);',
+  },
   {
     name: 'main creates the AudioContext',
     file: 'src/main.ts',

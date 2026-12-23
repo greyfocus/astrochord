@@ -29,19 +29,23 @@ const ENGINES = group(
   'Only the app wiring (src/main.ts or ui) chooses a sound engine; playback modules use the SoundEngine interface (ADR 0021).',
 );
 const CONTEXT_NAME = '/^(webkit)?(Offline)?AudioContext$/';
-// Reported on the callee, so a `new` is flagged once and its arguments are never searched.
-const CONTEXT_FALLBACK =
-  'NewExpression > :matches(LogicalExpression, ConditionalExpression).callee' +
-  `:has(Identifier[name=${CONTEXT_NAME}])`;
-const AUDIO_CONTEXT = {
+// Every context but the standard offline one, which only renders and never sounds.
+const LIVE_CONTEXT_NAME = '/^(webkit(Offline)?)?AudioContext$/';
+
+/** @param {string} name A regex literal of the constructor names to ban. */
+const banContexts = (name) => ({
   selector: [
-    `NewExpression[callee.name=${CONTEXT_NAME}]`,
-    `NewExpression[callee.property.name=${CONTEXT_NAME}]`,
-    CONTEXT_FALLBACK,
+    `NewExpression[callee.name=${name}]`,
+    `NewExpression[callee.property.name=${name}]`,
+    // Reported on the callee, so a `new` is flagged once and its arguments are never searched.
+    'NewExpression > :matches(LogicalExpression, ConditionalExpression).callee' +
+      `:has(Identifier[name=${name}])`,
   ].join(', '),
   message:
     'Only src/main.ts creates the AudioContext; engines and the player receive it (ADR 0022).',
-};
+});
+
+const AUDIO_CONTEXT = banContexts(CONTEXT_NAME);
 const NO_CONTEXT = { extraSyntax: [AUDIO_CONTEXT] };
 const BARE_TONE_MESSAGE =
   'Import Tone.js by deep path (tone/build/esm/<file>.js): the whole entry creates its own AudioContext (ADR 0022).';
@@ -245,6 +249,13 @@ export default defineConfig(
   {
     files: ['src/main.ts'],
     rules: restrictImports([UP, INTERNALS, TONAL, TONE]),
+  },
+  {
+    // It renders the engine offline to measure what it puts out.
+    files: ['src/ui/sound-output.test.ts'],
+    rules: restrictImports([UP, INTERNALS, TONAL, TONE], {
+      extraSyntax: [banContexts(LIVE_CONTEXT_NAME)],
+    }),
   },
   {
     files: ['src/core/**/*.{ts,svelte}'],
