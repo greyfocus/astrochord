@@ -1,6 +1,6 @@
 <script lang="ts">
   import { PARTS } from '$core/arrangement';
-  import type { Sequence } from '$core/arrangement';
+  import type { Part, Sequence } from '$core/arrangement';
   import { barNotes, keyboardSpan, pitchSpan, soundingAt } from '$core/readout';
   import type { Midi } from '$core/theory';
   import type { Meter, Position } from '$core/time';
@@ -12,15 +12,17 @@
   interface Props {
     sequence: Sequence;
     meter: Meter;
-    /** The bar whose chord notes are outlined while stopped. */
+    /** The bar whose notes are outlined while stopped. */
     bar: number;
+    /** The part whose notes are outlined; null outlines none. */
+    outlined: Part | null;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
     /** Whether the keyboard heads itself; not under a row that already names it. */
     titled?: boolean;
   }
 
-  const { sequence, meter, bar, position, titled = true }: Props = $props();
+  const { sequence, meter, bar, outlined, position, titled = true }: Props = $props();
   const id = $props.id();
   const range = $derived(keyboardSpan(pitchSpan(sequence)));
   const stopped = $derived(position === null);
@@ -30,8 +32,10 @@
     sounding.map((e) => e.pitch).filter((pitch, i, all) => all.indexOf(pitch) === i),
   );
   const litCount = $derived(litPitches.length);
-  const outlined = $derived(
-    stopped ? (barNotes(sequence, 'chords', meter)[bar] ?? []).map((n) => n.pitch) : [],
+  const outlinedPitches = $derived(
+    stopped && outlined !== null
+      ? (barNotes(sequence, outlined, meter)[bar] ?? []).map((n) => n.pitch)
+      : [],
   );
   const label = $derived(
     stopped
@@ -42,7 +46,7 @@
   const marks = $derived.by(() => {
     const byPitch: Partial<Record<Midi, KeyMark>> = {};
 
-    for (const pitch of outlined) byPitch[pitch] = { outline: true };
+    for (const pitch of outlinedPitches) byPitch[pitch] = { outline: true };
 
     for (const pitch of litPitches) {
       const parts = PARTS.filter((part) =>

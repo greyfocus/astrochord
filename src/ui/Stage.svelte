@@ -19,7 +19,7 @@
   import ProgressionRow from './ProgressionRow.svelte';
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
-  import { LANE_HINT, positionLabel, TILE_HINT } from './stage-copy.js';
+  import { ALL_OFF_NOTE, LANE_HINT, positionLabel, TILE_HINT } from './stage-copy.js';
   import StageScroller from './StageScroller.svelte';
   import type { Studio } from './studio.svelte.js';
   import { KEYBOARD_TITLE } from './views-copy.js';
@@ -30,11 +30,13 @@
     actions: Actions;
     reveal: Reveal;
     wide: boolean;
+    /** Whether the window is short, where a sheet leaves the stage little room. */
+    short: boolean;
     /** Whether a sheet covers the page: the stage then shows the row and one lane at most. */
     covered: boolean;
   }
 
-  const { studio, conductor, actions, reveal, wide, covered }: Props = $props();
+  const { studio, conductor, actions, reveal, wide, short, covered }: Props = $props();
 
   /** The columns of an empty stage: three tiles' width for what to start from. */
   const START_TILES = 3;
@@ -53,7 +55,6 @@
 
     return detail?.kind === 'chord' || detail?.kind === 'progression' ? 'chords' : null;
   });
-  const on = $derived<Record<Part, boolean>>({ chords: true, arp: studio.parts.arp.on });
 
   /** The preset just loaded, until the next change of the progression, settings or parts. */
   const loaded = $derived(
@@ -64,12 +65,24 @@
       ? reveal.loaded.preset
       : null,
   );
+  /** A loop with bars that nothing plays. */
+  const allOff = $derived(bars > 0 && studio.listedPart === null);
+  /** What the message line's status region says: a loaded preset before the parts being off. */
+  const message = $derived.by(() => {
+    if (loaded !== null) return loadedPreset(loaded.name);
+
+    return allOff ? ALL_OFF_NOTE : '';
+  });
+  /** A short window over a sheet keeps the line in view only beside the presets that loaded one. */
+  const aside = $derived(short && covered && reveal.detail?.kind !== 'presets');
+  /** Unseen, the line is still read by screen readers. */
+  const unseenLine = $derived(bars === 0 || (covered && (loaded === null || aside)));
   /**
-   * Each hint until what it names is tapped; none over a loaded preset or behind a sheet. While
-   * playing on wide, the position leaves room for the first only.
+   * Each hint until what it names is tapped; none over a loaded preset, behind a sheet or with
+   * every part off. While playing on wide, the position leaves room for the first only.
    */
   const hint = $derived.by(() => {
-    if (covered || loaded !== null) return '';
+    if (bars === 0 || covered || message !== '') return '';
 
     const hints = [reveal.tileTapped ? '' : TILE_HINT, reveal.laneTapped ? '' : LANE_HINT];
 
@@ -139,21 +152,19 @@
       <!--
         One line of constant height, so that nothing under it moves as its text comes and goes.
         Always on the page, so that its status region is there before it has anything to say.
-        A short window over a sheet keeps it only beside the presets that loaded one.
       -->
-      <div
-        class="message"
-        class:visually-hidden={bars === 0 || (covered && loaded === null)}
-        class:aside={covered && reveal.detail?.kind !== 'presets'}
-      >
-        <p role="status">{loaded === null ? '' : loadedPreset(loaded.name)}</p>
+      <div class="message" class:visually-hidden={unseenLine}>
+        <p role="status">{message}</p>
         {#if loaded !== null}
-          <button type="button" class="choice" onclick={undoLoad}>{UNDO_TEXT}</button>
-        {:else if bars > 0 && hint !== ''}
+          <!-- Not where the line is unseen: focus must not go to a button out of sight. -->
+          {#if !aside}
+            <button type="button" class="choice" onclick={undoLoad}>{UNDO_TEXT}</button>
+          {/if}
+        {:else if hint !== ''}
           <p>{hint}</p>
         {/if}
-        <!-- A loaded preset's line leaves it no room at 1024 wide. -->
-        {#if wide && bars > 0 && loaded === null}
+        <!-- A loaded preset's line, or the all-off one, leaves it no room at 1024 wide. -->
+        {#if wide && bars > 0 && message === ''}
           <p class="position">{positionLabel(conductor.currentBar, studio.chords)}</p>
         {/if}
       </div>
@@ -163,7 +174,7 @@
           sequence={studio.sequence}
           meter={studio.settings.meter}
           position={conductor.position}
-          on={on[part]}
+          on={studio.partsOn[part]}
           notice={studio.soundNoticeOf[part]}
           expanded={reveal.isOpen({ kind: 'part', part })}
           hidden={covered && pinned !== part}
@@ -191,6 +202,7 @@
           sequence={studio.sequence}
           meter={studio.settings.meter}
           bar={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
+          outlined={studio.listedPart}
           position={conductor.position}
           titled={false}
         />
@@ -253,9 +265,5 @@
 
   .unseen {
     visibility: hidden;
-  }
-
-  :global(main.short) .message.aside {
-    display: none;
   }
 </style>

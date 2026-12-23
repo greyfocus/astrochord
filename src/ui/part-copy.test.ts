@@ -27,8 +27,9 @@ test.each([
   expect(summary(change)).toBe(text);
 });
 
-test('the part row says whether the arpeggiator plays', () => {
-  expect(partRowLabel('chords', false)).toBe('Chords');
+test('the part row says whether each part plays', () => {
+  expect(partRowLabel('chords', true)).toBe('Chords · on');
+  expect(partRowLabel('chords', false)).toBe('Chords · off');
   expect(partRowLabel('arp', true)).toBe('Arp · on');
   expect(partRowLabel('arp', false)).toBe('Arp · off');
 });

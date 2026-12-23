@@ -1,4 +1,4 @@
-<!-- The chord part's sheet: its purpose, sound, settings, steps and dice. -->
+<!-- The chord part's own part of its sheet: settings, steps and dice. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -7,7 +7,6 @@
   import type { ChordPartSettings } from '$state/parts';
 
   import {
-    PART_PURPOSES,
     PATTERN_HINTS,
     ROLL_CHORD_PART_HINT,
     ROLL_CHORD_PART_LABEL,
@@ -22,15 +21,13 @@
 
   interface Props {
     settings: ChordPartSettings;
-    /** The part's Sound control. */
-    picker: Snippet;
     onchange: (change: Partial<ChordPartSettings>) => void;
     onroll: () => void;
     /** The part's steps in one bar. */
     steps: Snippet;
   }
 
-  const { settings, picker, onchange, onroll, steps }: Props = $props();
+  const { settings, onchange, onroll, steps }: Props = $props();
 
   const patternNames = PATTERN_IDS.map((id) => patternName(id));
 
@@ -43,8 +40,6 @@
   }
 </script>
 
-<p class="hint">{PART_PURPOSES.chords}</p>
-{@render picker()}
 <ToggleGroup
   label="Voicing"
   options={VOICING_STYLES.map((style) => VOICING_LABELS[style])}

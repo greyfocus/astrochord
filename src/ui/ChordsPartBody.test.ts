@@ -6,28 +6,23 @@ import ChordsPartBody from './ChordsPartBody.svelte';
 
 const SETTINGS = DEFAULT_PARTS.chords;
 const steps = createRawSnippet(() => ({ render: () => '<p>The steps</p>' }));
-const picker = createRawSnippet(() => ({ render: () => '<button>The sound</button>' }));
 
 function props(overrides: Partial<typeof SETTINGS> = {}, onchange = vi.fn()) {
   return {
     settings: { ...SETTINGS, ...overrides },
-    picker,
     onchange,
     onroll: vi.fn(),
     steps,
   };
 }
 
-test('starts with the part’s purpose and shows the steps', async () => {
+test('shows the steps', async () => {
   const screen = await render(ChordsPartBody, props());
 
-  await expect
-    .element(screen.getByText('The chords themselves, struck in a rhythm.'))
-    .toBeVisible();
   await expect.element(screen.getByText('The steps')).toBeVisible();
 });
 
-test('shows the voicing, the switch, the rhythm and the sound control', async () => {
+test('shows the voicing, the switch, and the rhythm', async () => {
   const screen = await render(
     ChordsPartBody,
     props({ voicing: 'open', voiceLeading: false, pattern: 'ballad' }),
@@ -45,7 +40,6 @@ test('shows the voicing, the switch, the rhythm and the sound control', async ()
   await expect
     .element(screen.getByRole('combobox', { name: 'Rhythm' }))
     .toHaveDisplayValue('Ballad');
-  await expect.element(screen.getByRole('button', { name: 'The sound' })).toBeVisible();
 });
 
 test('calls back with each change', async () => {

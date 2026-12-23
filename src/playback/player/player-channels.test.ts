@@ -99,4 +99,33 @@ describe('Player with one sound for both parts', () => {
     expect(joined.map((n) => n.channel)).toEqual(pitchesOf(C).map(() => 'chords'));
     expect(joined[0]?.time).toBeCloseTo(t(4), 9);
   });
+
+  it('every part off, then one on, keeps the beat', () => {
+    const { player, engine, at, tickThrough } = started();
+    const silent = loopWithArp({ ...ONE_SOUND, arp: null, chordsOff: true });
+    const arpOnly = loopWithArp({ ...ONE_SOUND, chordsOff: true });
+
+    player.play(loopWithArp(ONE_SOUND), DEFAULT_TEMPO);
+    tickThrough(10.025, t(3.1));
+    at(t(3.1));
+    player.setSequence(silent);
+    tickThrough(t(3.1) + 0.025, t(6.1));
+    at(t(6.1));
+
+    const before = engine.played.length;
+
+    player.setSequence(arpOnly);
+
+    expect(player.isPlaying()).toBe(true);
+    expect(player.currentStep()).toBe(6);
+
+    tickThrough(t(6.1) + 0.025, t(12));
+
+    const [first] = engine.played.slice(before);
+    const steps = ((first?.time ?? 0) - t(0)) / STEP;
+
+    expect(first?.channel).toBe('arp');
+    expect(steps).toBeGreaterThanOrEqual(7);
+    expect(steps).toBeCloseTo(Math.round(steps), 6);
+  });
 });

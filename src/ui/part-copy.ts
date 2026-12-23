@@ -14,13 +14,16 @@ export const PART_PURPOSES: Readonly<Record<Part, string>> = {
   arp: "Play an arpeggio. The chord's notes one at a time, in a pattern.",
 };
 
-export const OFF_LANE_NOTE = 'Off · tap to add an arpeggio';
+export const OFF_LANE_NOTES: Readonly<Record<Part, string>> = {
+  chords: 'Off · tap to add the chords',
+  arp: 'Off · tap to add an arpeggio',
+};
 
 export const PARTS_LABEL = 'Parts';
 
-/** A part in the sheet's row, saying whether it plays when it can be switched off. */
-export const partRowLabel = (part: Part, arpOn: boolean): string =>
-  part === 'arp' ? `${LANE_NAMES.arp} · ${arpOn ? 'on' : 'off'}` : LANE_NAMES[part];
+/** A part in the sheet's row, saying whether it plays. */
+export const partRowLabel = (part: Part, on: boolean): string =>
+  `${LANE_NAMES[part]} · ${on ? 'on' : 'off'}`;
 
 export const ORDER_LABEL = 'Order';
 

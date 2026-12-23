@@ -8,7 +8,7 @@
   import { stepsPerBar } from '$core/time';
   import type { Meter, Position } from '$core/time';
 
-  import { LANE_NAMES, OFF_LANE_NOTE } from './part-copy.js';
+  import { LANE_NAMES, OFF_LANE_NOTES } from './part-copy.js';
   import PianoRoll from './PianoRoll.svelte';
   import { laneKey } from './reveal.svelte.js';
   import { EMPTY_LANE_NOTE } from './stage-copy.js';
@@ -55,7 +55,7 @@
   <span class="roll">
     <PianoRoll sequence={notes} {meter} {position} />
     {#if !on}
-      <span class="note"><span>{OFF_LANE_NOTE}</span></span>
+      <span class="note"><span>{OFF_LANE_NOTES[part]}</span></span>
     {:else if bars === 0}
       <span class="note"><span>{EMPTY_LANE_NOTE}</span></span>
     {/if}

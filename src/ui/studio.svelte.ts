@@ -1,4 +1,4 @@
-import { arrangeProgression, chooseSound } from '$core/arrangement';
+import { PARTS, arrangeProgression, chooseSound } from '$core/arrangement';
 import type { Part, SoundCatalogue } from '$core/arrangement';
 import {
   explainProgression,
@@ -37,6 +37,12 @@ export class Studio {
   readonly palette = $derived(palette(this.key, this.settings.chordKind));
   readonly chords = $derived(this.progression.map((ref) => resolveChord(this.key, ref)));
   readonly parts = $derived(this.session.saved.parts);
+  readonly partsOn: Readonly<Record<Part, boolean>> = $derived({
+    chords: this.parts.chords.on,
+    arp: this.parts.arp.on,
+  });
+  /** The part whose notes are outlined and listed: the first that is on, in lane order. */
+  readonly listedPart: Part | null = $derived(PARTS.find((part) => this.partsOn[part]) ?? null);
   readonly keyboardOpen = $derived(this.session.saved.keyboardOpen);
   private readonly chosenChords = $derived(this.choose('chords', this.parts.chords.sound));
   private readonly chosenArp = $derived(this.choose('arp', this.parts.arp.sound));
@@ -56,7 +62,7 @@ export class Studio {
       range: this.chordSound.range,
     }),
   );
-  /** What both parts play: the one sequence the player loops and every view reads. */
+  /** What the parts that are on play: the one sequence the player loops and every view reads. */
   readonly sequence = $derived(this.arrange());
   /** The chord the card talks about: the selected one, else null. */
   readonly explored: Chord | null = $derived(
@@ -218,7 +224,7 @@ export class Studio {
       chords: this.chords,
       voicings: this.voicings,
       meter: this.settings.meter,
-      chordPart: { sound: this.chordSound, pattern: chords.pattern },
+      chordPart: chords.on ? { sound: this.chordSound, pattern: chords.pattern } : null,
       arp: arp.on ? { sound: this.arpSound, settings: arp, seed: arp.seed } : null,
     });
   }

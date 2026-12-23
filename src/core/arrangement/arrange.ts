@@ -119,7 +119,8 @@ interface ArrangementInput {
   readonly chords: readonly VoicedChord[];
   readonly voicings: readonly (readonly VoicedNote[])[];
   readonly meter: Meter;
-  readonly chordPart: ChordPartInput;
+  /** Null plays no chord part. */
+  readonly chordPart: ChordPartInput | null;
   readonly arp: ArpPartInput | null;
 }
 
@@ -140,20 +141,32 @@ function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): re
   return arpBar(notes, bar, meter, arp.sound);
 }
 
+function chordEvents(
+  input: ArrangementInput,
+  voicing: readonly VoicedNote[],
+  bar: number,
+): readonly NoteEvent[] {
+  const { meter, chordPart } = input;
+
+  if (chordPart === null) return [];
+
+  return chordBar(voicing, bar, chordPart.sound, pattern(chordPart.pattern, meter));
+}
+
 /**
  * One bar per chord: its voicing played with the pattern, and the arpeggio of
- * the chord beside it. The damper rule of ADR 0022 is applied to the result.
+ * the chord beside it. A part that is off has no events; the loop keeps its
+ * length. The damper rule of ADR 0022 is applied to the result.
  */
 export function arrangeProgression(input: ArrangementInput): Sequence {
-  const { chords, voicings, meter, chordPart } = input;
+  const { chords, voicings, meter } = input;
 
   if (chords.length !== voicings.length) {
     throw new RangeError(`${String(chords.length)} chords but ${String(voicings.length)} voicings`);
   }
 
-  const rhythm = pattern(chordPart.pattern, meter);
   const events = chords.flatMap((chord, bar) => [
-    ...chordBar(voicings[bar] ?? [], bar, chordPart.sound, rhythm),
+    ...chordEvents(input, voicings[bar] ?? [], bar),
     ...arpEvents(input, chord, bar),
   ]);
 

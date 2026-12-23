@@ -112,7 +112,7 @@
   - In `part-copy.ts`: `OFF_LANE_NOTES: Readonly<Record<Part, string>>` (for `OFF_LANE_NOTE`), `partRowLabel(part: Part, on: boolean): string`. In `stage-copy.ts`: `ALL_OFF_NOTE`.
   - `ArpPartBody` and `ChordsPartBody` without `picker`, switch, purpose and fieldset.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `arrange.test.ts`: `with the chord part off only the arpeggio plays, unchanged`: the events equal the `arp` events of the same input with the chord part on. `with both parts off there are no events, and the loop keeps its length`.
   - `player.test.ts`: `a loop with bars but no notes plays on in silence`: `play` returns `'started'`, `isPlaying()` is true and `currentPosition()` moves on; a sequence of length 0 is still `'empty'`.
   - `player-channels.test.ts`: `every part off, then one on, keeps the beat`: both parts playing, at `t(3.1)` set the sequence with none, at `t(6.1)` one with the arpeggio: still playing, `currentStep()` is 6, and the first arpeggio note handed over is at step 7 or later, on the old grid.
@@ -132,15 +132,15 @@
     - `wide: Notes to copy lists the part that is on`: at 1280 by 800, `C · I: C4 E4 G4` with the chord part off (the voicing and rate of `PartSheet.test.ts`), and no list with both off.
     - `the all-off line fits its line`, at 1024 by 600 and 320 by 640, with 16 sevenths in D♭ major, the last `G♭maj7 · IVmaj7`, while bar 16 plays: its text is no taller than the line and is not cut off. On wide the position is not shown beside it, and is back once a part is on.
     - `the chord part's switch is kept for the next visit`.
-- [ ] **Step 2: Run** `npx vitest run src/core/arrangement src/playback/player src/state src/ui`; the new ones fail.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npx vitest run src/core/arrangement src/playback/player src/state src/ui`; the new ones fail.
+- [x] **Step 3: Implement.**
   - `Player.refusal` returns `'empty'` for `sequence.length === 0`. `play`'s and `setSequence`'s comments say what empty means.
   - `PartSheet` renders, for either part: `Switch` (label `PART_CAPTIONS[part]`, calling `actions.togglePart`), the purpose, the notice, Sound, then `<fieldset disabled={!on}>` around the part's body with its steps. The fieldset's styles move here from `ArpPartBody`, with the comment on why Sound is outside. The Sound control goes in `{#key part}`: its list, and what it has announced, belong to one part.
   - `studio.voicings` stays as it is with the chord part off: previews and the chord card use it.
   - `App.svelte` leaves `NoteList` out when `studio.listedPart` is null.
   - In a short window behind a sheet, the message line becomes `visually-hidden` where it is `display: none` now.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Switch any part off, the chords included`.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Switch any part off, the chords included`.
 
 ### Task 3: A switch on each lane
 

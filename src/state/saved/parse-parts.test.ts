@@ -24,7 +24,13 @@ const PARSED = parseParts(FULL);
 describe('parseParts', () => {
   it('reads a full record', () => {
     expect(PARSED).toEqual({
-      chords: { voicing: 'spread', voiceLeading: false, pattern: 'ballad', sound: 'pluck' },
+      chords: {
+        on: true,
+        voicing: 'spread',
+        voiceLeading: false,
+        pattern: 'ballad',
+        sound: 'pluck',
+      },
       arp: {
         on: true,
         mode: 'alberti',
@@ -37,6 +43,14 @@ describe('parseParts', () => {
         rotate: 2,
       },
     });
+  });
+
+  it.each([
+    ['kept when false', { ...FULL.chords, on: false }, false],
+    ['on when not a boolean', { ...FULL.chords, on: 1 }, true],
+    ['on when missing', FULL.chords, true],
+  ])('the chord part’s switch is %s', (_case, chords, on) => {
+    expect(parseParts({ ...FULL, chords }).chords.on).toBe(on);
   });
 
   it.each(['invent', 'pinky', 'skip'])('keeps the saved arpeggiator mode %s', (mode) => {

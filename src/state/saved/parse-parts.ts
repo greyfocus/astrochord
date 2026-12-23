@@ -37,6 +37,7 @@ function parseChords(value: unknown): ChordPartSettings {
   if (!isRecord(value)) return defaults;
 
   return {
+    on: typeof value.on === 'boolean' ? value.on : defaults.on,
     voicing: oneOf(VOICING_STYLES, value.voicing, defaults.voicing),
     voiceLeading:
       typeof value.voiceLeading === 'boolean' ? value.voiceLeading : defaults.voiceLeading,

@@ -68,6 +68,8 @@ export interface PartsLoop {
   readonly arpSound?: SoundInfo;
   /** The pitches of every bar's voicing, instead of the close voicing. */
   readonly pitches?: readonly number[];
+  /** Arranges with no chord part. */
+  readonly chordsOff?: boolean;
 }
 
 /** A loop of block chords in `chordSound` with an arpeggio over them in `arpSound`. */
@@ -79,7 +81,10 @@ export function loopWithArp(options: PartsLoop): Sequence {
     chords,
     voicings: custom === null ? voiced(chords) : chords.map(() => custom),
     meter: DEFAULT_METER,
-    chordPart: { sound: options.chordSound ?? TEST_SOUND, pattern: 'block' },
+    chordPart:
+      options.chordsOff === true
+        ? null
+        : { sound: options.chordSound ?? TEST_SOUND, pattern: 'block' },
     arp:
       options.arp === null
         ? null

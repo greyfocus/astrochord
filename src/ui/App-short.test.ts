@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { chip, lane, memoryStore, mountLoop, openLane, renderApp, settle } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import { ALL_OFF_NOTE } from './stage-copy.js';
 
 afterEach(async () => {
   await page.viewport(414, 896);
@@ -152,4 +153,25 @@ test('short: the chord card’s footer scrolls with the card', async () => {
   const footer = screen.container.querySelector('.footer') as HTMLElement;
 
   expect(getComputedStyle(footer).position).toBe('static');
+});
+
+test('short: behind a sheet the all-off line is for screen readers, and takes no room', async () => {
+  const { screen } = await mountLoop(568, 320);
+  const stage = () =>
+    screen.getByRole('region', { name: 'Your progression' }).element().getBoundingClientRect();
+
+  await openLane(screen, 'chords');
+  await risen();
+
+  const height = stage().height;
+
+  await screen.getByRole('switch', { name: 'Chord part' }).click();
+
+  const region = screen.getByText(ALL_OFF_NOTE).element().closest('[role="status"]');
+  const line = region?.parentElement as Element;
+
+  expect(region).not.toBeNull();
+  expect(getComputedStyle(line).display).not.toBe('none');
+  expect(seen(line)).toBe(false);
+  expect(stage().height).toBe(height);
 });

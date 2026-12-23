@@ -100,3 +100,11 @@ test('a hidden lane is not shown', async () => {
 
   await expect.element(lane(screen, 'arp')).not.toBeVisible();
 });
+
+test('the off chord lane says how to add the chords', async () => {
+  const screen = await mount({ ...props('chords'), on: false });
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Chords Off · tap to add the chords' }))
+    .toBeVisible();
+});

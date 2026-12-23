@@ -4,10 +4,12 @@ import { soundId } from '$core/sound';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
+import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
 import { TEST_CATALOGUE } from './app-fixtures';
 import { Studio } from './studio.svelte.js';
+import { studioOf } from './views-fixtures';
 
 const ONE: SavedState = {
   ...DEFAULT_STATE,
@@ -256,4 +258,25 @@ test('offers the catalogue’s sounds', () => {
   const studio = new Studio(TWO, vi.fn(), TEST_CATALOGUE, seededRandom(1));
 
   expect(studio.sounds).toBe(TEST_CATALOGUE.sounds);
+});
+
+test('with the chord part off it plays nothing, and the chords are voiced as before', () => {
+  const studio = studioOf([1, 5]);
+  const voicings = studio.voicings;
+
+  expect(studio.partsOn).toEqual({ chords: true, arp: false });
+  expect(studio.listedPart).toBe('chords');
+  studio.setChordPart({ on: false });
+
+  expect(studio.sequence.events.filter((e) => e.part === 'chords')).toEqual([]);
+  expect(studio.voicings).toEqual(voicings);
+  expect(studio.partsOn).toEqual({ chords: false, arp: false });
+  expect(studio.listedPart).toBeNull();
+});
+
+test('the listed part is the first one that is on', () => {
+  const chords = { ...DEFAULT_PARTS.chords, on: false };
+  const studio = studioOf([1], { chords, arp: { ...DEFAULT_PARTS.arp, on: true } });
+
+  expect(studio.listedPart).toBe('arp');
 });

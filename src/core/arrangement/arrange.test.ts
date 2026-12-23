@@ -233,3 +233,17 @@ describe('arrangePair', () => {
     ]);
   });
 });
+
+describe('arrangeProgression with parts off', () => {
+  it('with the chord part off only the arpeggio plays, unchanged', () => {
+    const both = arranged([1, 4, 5], { arp: DEFAULT_ARP });
+    const alone = arranged([1, 4, 5], { arp: DEFAULT_ARP, chordsOff: true });
+
+    expect(alone.events.length).toBeGreaterThan(0);
+    expect(alone.events).toEqual(both.events.filter((e) => e.part === 'arp'));
+  });
+
+  it('with both parts off there are no events, and the loop keeps its length', () => {
+    expect(arranged([1, 4, 5], { chordsOff: true })).toEqual({ events: [], length: 48 });
+  });
+});

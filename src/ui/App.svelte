@@ -100,7 +100,15 @@
     <TopBar {studio} {conductor} {actions} {reveal} wide={layout.wide} {status} {quiet} />
   {/snippet}
   {#snippet stage()}
-    <Stage {studio} {conductor} {actions} {reveal} wide={layout.wide} {covered} />
+    <Stage
+      {studio}
+      {conductor}
+      {actions}
+      {reveal}
+      wide={layout.wide}
+      short={layout.short}
+      {covered}
+    />
   {/snippet}
   {#snippet views()}
     {#if studio.chords.length > 0}
@@ -108,15 +116,18 @@
         sequence={studio.sequence}
         meter={settings.meter}
         bar={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
+        outlined={studio.listedPart}
         position={conductor.position}
       />
-      <NoteList
-        sequence={studio.sequence}
-        chords={studio.chords}
-        meter={settings.meter}
-        current={conductor.currentBar}
-        part="chords"
-      />
+      {#if studio.listedPart !== null}
+        <NoteList
+          sequence={studio.sequence}
+          chords={studio.chords}
+          meter={settings.meter}
+          current={conductor.currentBar}
+          part={studio.listedPart}
+        />
+      {/if}
     {/if}
   {/snippet}
   {#snippet chords()}
