@@ -129,8 +129,8 @@ A turn from the bar `from` to `bar` is **wanted** when all of these hold: no cho
 - `barChanged(bar)`, with `from` the bar it was given last: null forgets any due turn and does nothing more. If the turn is wanted, the row turns to `bar`; while held, it instead keeps `from` as the due turn's, unless one is due already.
 - `release()`: with a turn due, asks again whether it is wanted, from the due turn's `from` to the latest bar, and turns if so. Either way nothing is due any more.
 
-- [ ] **Step 1: Write the failing unit tests** in `row-follow.test.ts`, a table over a fake `FollowedRow` whose views the test sets: each clause of *wanted* on its own; a `from` past the end; held over one bar line, and over two (views: 5 whole, 6 and 7 none; bars 5, 6, 7; release turns to 7); held over a bar line that wanted no turn, then scrolled so that it would (release does nothing); held, then scrolled away (nothing); held from before Play; stopped while held (nothing); a card opened while held (nothing).
-- [ ] **Step 2: Write the failing page tests** in `App-page-turn.test.ts` and `App-page-hold.test.ts`: 16 chords at 320 × 640, the clock moved with `s.at(START_DELAY + n * BAR + INTO_BAR)`, and helpers `whole(n)` and `firstWhole()` read from the tiles' boxes and the fades. Move the clock one bar at a time, waiting for the tile's `aria-current` each time.
+- [x] **Step 1: Write the failing unit tests** in `row-follow.test.ts`, a table over a fake `FollowedRow` whose views the test sets: each clause of *wanted* on its own; a `from` past the end; held over one bar line, and over two (views: 5 whole, 6 and 7 none; bars 5, 6, 7; release turns to 7); held over a bar line that wanted no turn, then scrolled so that it would (release does nothing); held, then scrolled away (nothing); held from before Play; stopped while held (nothing); a card opened while held (nothing).
+- [x] **Step 2: Write the failing page tests** in `App-page-turn.test.ts` and `App-page-hold.test.ts`: 16 chords at 320 × 640, the clock moved with `s.at(START_DELAY + n * BAR + INTO_BAR)`, and helpers `whole(n)` and `firstWhole()` read from the tiles' boxes and the fades. Move the clock one bar at a time, waiting for the tile's `aria-current` each time.
   - `the page turns when the loop passes the edge`: the row does not move while the playing tile is whole; at the first bar past the edge, `firstWhole()` is that bar and the next two are whole too.
   - `the last page goes to the row's end`: at bar 16, `scrollLeft + clientWidth` is `scrollWidth`, within 1.
   - `the loop's restart returns to the first chord`: from bar 16 to bar 1, `scrollLeft` is 0.
@@ -149,13 +149,13 @@ A turn from the bar `from` to `bar` is **wanted** when all of these hold: no cho
   - `turning a tablet does not bring back a chord scrolled away from`: a saved row of F♯ major sevenths, which is wider than 834 px, playing bar 1; scroll to the end, then turn: chord 1 stays out of view. With chord 14's card open instead, chord 14 is whole.
   - `a row that fits never moves`: four chords at 1280 × 800 through a whole loop.
   - In `App-stage.test.ts`: `a scale that widens the names keeps the playing chord in view`, and `… leaves a row scrolled away from the playing chord where its first tile was in view`: while playing bar 1, scrolled to the end, change the scale: chord 1 stays out of view.
-- [ ] **Step 3: Run** `npx vitest run src/ui/row-follow.test.ts src/ui/App-page-turn.test.ts src/ui/App-page-hold.test.ts src/ui/App-stage.test.ts`; the new ones fail.
-- [ ] **Step 4: Implement** `RowFollow`, then in `StageScroller.svelte`:
+- [x] **Step 3: Run** `npx vitest run src/ui/row-follow.test.ts src/ui/App-page-turn.test.ts src/ui/App-page-hold.test.ts src/ui/App-stage.test.ts`; the new ones fail.
+- [x] **Step 4: Implement** `RowFollow`, then in `StageScroller.svelte`:
   - An effect reads `current` and calls `barChanged` inside `untrack`. Tracked, what `barChanged` reads would run it again when a card closes or a chord is added, and turn the page mid-bar.
   - The component remembers whether the playing tile was in view, not `'none'`, read again after each bar change and on each `scroll`. When the scroller's width changes, or the progression or `tileText` does, that memory is from before the change: bring in `selected`, or, with none, `current` only if it was in view, then read the memory again, since such a change can show the tile with no `scroll`. `appended` and `replaced` stay as they are.
   - Touch and mouse listeners call `hold`, and `release` after `SETTLE_MS` with no `scroll`. The window's listeners and the timer go with the component.
-- [ ] **Step 5: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 6: Commit** `Turn the page as the loop plays`.
+- [x] **Step 5: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 6: Commit** `Turn the page as the loop plays`.
 
 ### Task 4: The flow in every browser, and its speed
 

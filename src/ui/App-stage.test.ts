@@ -17,6 +17,17 @@ import {
   setup,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import {
+  TONIC,
+  frames,
+  mountRow,
+  playTo,
+  scrollRow,
+  scroller,
+  seen,
+  start,
+  whole,
+} from './page-turn-fixtures';
 
 const TOUCH_TARGET = 44;
 
@@ -274,4 +285,40 @@ test('a tempo or time signature change leaves a scrolled row where it is', async
 
   await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
   await expect.poll(past).toBeLessThanOrEqual(0);
+});
+
+/** Playing on wide, up to `bar`, over a row of 16 G, whose names change with the scale. */
+async function playingFifths(bar: number) {
+  const progression = Array.from({ length: MAX_CHORDS }, () => ({ ...TONIC, degree: 5 }));
+  const mounted = await mountRow({ width: 1024, height: 768 }, { progression });
+
+  await start(mounted.screen, mounted.clock);
+  await playTo(mounted.screen, mounted.clock, bar);
+
+  return mounted;
+}
+
+/** Changes the scale, and waits for the wider names. */
+async function widen(screen: Screen): Promise<void> {
+  const width = scroller(screen).scrollWidth;
+
+  await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
+  await expect.poll(() => scroller(screen).scrollWidth).toBeGreaterThan(width);
+  await frames();
+}
+
+test('a scale that widens the names keeps the playing chord in view', async () => {
+  const { screen } = await playingFifths(MAX_CHORDS);
+
+  await widen(screen);
+  await expect.poll(() => whole(screen, MAX_CHORDS)).toBe(true);
+});
+
+test('a scale that widens the names leaves a row scrolled away from the playing chord', async () => {
+  const { screen } = await playingFifths(1);
+
+  await scrollRow(screen, scroller(screen).scrollWidth);
+  expect(seen(screen, 1)).toBe(false);
+  await widen(screen);
+  expect(seen(screen, 1)).toBe(false);
 });
