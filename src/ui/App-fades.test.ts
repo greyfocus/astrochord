@@ -2,10 +2,10 @@ import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { MAX_CHORDS } from '$state/progression';
-import { SAVE_VERSION } from '$state/saved';
 
-import { chip, clearProgression, lane, memoryStore, renderApp, setup } from './app-fixtures';
+import { clearProgression, lane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import { SMALL, mountRow, removeButton, scroller, tile, tonics } from './page-turn-fixtures';
 import { LANE_NAMES, OFF_LANE_NOTE } from './part-copy.js';
 import { PROGRESSION_TITLE, TILE_HINT } from './stage-copy.js';
 
@@ -14,28 +14,16 @@ afterEach(async () => {
   await page.viewport(414, 896);
 });
 
-const SMALL = [320, 640] as const;
-const TONIC = { degree: 1, borrowed: false, seventh: false };
-
 /** The page over a saved progression of this many times C. */
-async function mount(width: number, height: number, chords = MAX_CHORDS, arp = true) {
-  await page.viewport(width, height);
+async function mount(
+  size: { width: number; height: number } = SMALL,
+  chords: number = MAX_CHORDS,
+  arp = true,
+) {
+  const saved = { progression: tonics(chords), parts: { arp: { on: arp } } };
 
-  const record = {
-    version: SAVE_VERSION,
-    tonic: 0,
-    scale: 'major',
-    meter: '4/4',
-    tempo: 96,
-    chordKind: 'triad',
-    progression: Array.from({ length: chords }, () => TONIC),
-    parts: { arp: { on: arp } },
-  };
-
-  return renderApp({ connectAudio: setup().connectAudio, store: memoryStore(record) });
+  return (await mountRow(size, saved)).screen;
 }
-
-const scroller = (screen: Screen) => screen.container.querySelector('.scroll') as HTMLElement;
 
 const fade = (screen: Screen, edge: 'before' | 'after') =>
   screen.container.querySelector<HTMLElement>(`[data-fade="${edge}"]`);
@@ -44,11 +32,6 @@ const shown = (screen: Screen) => ({
   before: fade(screen, 'before') !== null,
   after: fade(screen, 'after') !== null,
 });
-
-const tile = (screen: Screen, position: number) =>
-  screen
-    .getByRole('button', { name: `C · I, chord ${String(position)}`, exact: true })
-    .element() as HTMLElement;
 
 const toMiddle = (row: HTMLElement) => {
   row.scrollLeft = (row.scrollWidth - row.clientWidth) / 2;
@@ -67,7 +50,7 @@ const underFade = (screen: Screen, position: number) =>
   covered(screen, tile(screen, position).getBoundingClientRect());
 
 test('a long row fades at the edges it goes past', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
   const row = scroller(screen);
 
   await expect.poll(() => shown(screen)).toEqual({ before: false, after: true });
@@ -78,7 +61,7 @@ test('a long row fades at the edges it goes past', async () => {
 });
 
 test('a row that fits has no fade', async () => {
-  const screen = await mount(1280, 800, 4);
+  const screen = await mount({ width: 1280, height: 800 }, 4);
 
   await expect.element(tile(screen, 4)).toBeVisible();
   // Long enough for the row to have been measured.
@@ -87,17 +70,17 @@ test('a row that fits has no fade', async () => {
 });
 
 test('the fades follow the window’s width', async () => {
-  const screen = await mount(...SMALL, 8);
+  const screen = await mount(SMALL, 8);
 
   await expect.poll(() => shown(screen)).toEqual({ before: false, after: true });
   await page.viewport(834, 1194);
   await expect.poll(() => shown(screen)).toEqual({ before: false, after: false });
-  await page.viewport(...SMALL);
+  await page.viewport(SMALL.width, SMALL.height);
   await expect.poll(() => shown(screen)).toEqual({ before: false, after: true });
 });
 
 test('an opened tile stands clear of the fades', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
 
   await expect.poll(() => fade(screen, 'after')).not.toBeNull();
   tile(screen, 9).click();
@@ -106,7 +89,7 @@ test('an opened tile stands clear of the fades', async () => {
 });
 
 test('a tile reached with Tab stands clear of the fades', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
 
   await expect.poll(() => fade(screen, 'after')).not.toBeNull();
   tile(screen, 1).focus();
@@ -126,7 +109,7 @@ function hitAt(element: Element): Element | null {
 }
 
 test('the title, the hint line and the lane names are over the fade', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
 
   toMiddle(scroller(screen));
   await expect.poll(() => shown(screen)).toEqual({ before: true, after: true });
@@ -157,7 +140,7 @@ test('the title, the hint line and the lane names are over the fade', async () =
 });
 
 test('a tap at a faded edge reaches the tile', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
 
   await expect.poll(() => fade(screen, 'after')).not.toBeNull();
 
@@ -171,7 +154,7 @@ test('a tap at a faded edge reaches the tile', async () => {
 test('the off lane’s words keep clear of the fades', async () => {
   document.documentElement.style.fontSize = '200%';
 
-  const screen = await mount(...SMALL, MAX_CHORDS, false);
+  const screen = await mount(SMALL, MAX_CHORDS, false);
 
   toMiddle(scroller(screen));
   await expect.poll(() => shown(screen)).toEqual({ before: true, after: true });
@@ -181,9 +164,6 @@ test('the off lane’s words keep clear of the fades', async () => {
   range.selectNodeContents(screen.getByText(OFF_LANE_NOTE).element());
   await expect.poll(() => covered(screen, range.getBoundingClientRect())).toBe(0);
 });
-
-const removeButton = (screen: Screen, position: number) =>
-  chip(screen, `Remove C · I, chord ${String(position)}`);
 
 /** Opens a chord's card from the keyboard, then scrolls the row away to its end. */
 async function openThenScrollAway(screen: Screen, position: number): Promise<HTMLElement> {
@@ -200,7 +180,7 @@ async function openThenScrollAway(screen: Screen, position: number): Promise<HTM
 }
 
 test('closing a card with Escape leaves the row where it was scrolled to', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
   const row = await openThenScrollAway(screen, 2);
   const at = row.scrollLeft;
 
@@ -210,7 +190,7 @@ test('closing a card with Escape leaves the row where it was scrolled to', async
 });
 
 test('removing a chord by keyboard does not take the row back to its place', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
   const row = await openThenScrollAway(screen, 2);
   const remove = removeButton(screen, 2);
 
@@ -222,7 +202,7 @@ test('removing a chord by keyboard does not take the row back to its place', asy
 });
 
 test('emptying a long row at its start takes the fade away', async () => {
-  const screen = await mount(...SMALL);
+  const screen = await mount();
 
   await expect.poll(() => shown(screen)).toEqual({ before: false, after: true });
   await clearProgression(screen);
