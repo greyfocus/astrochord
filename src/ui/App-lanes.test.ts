@@ -200,7 +200,7 @@ test.each([
 
   await chip(screen, opener).click();
   await expect.element(screen.getByRole('button', { name: 'Close sheet' })).toBeVisible();
-  expect(getComputedStyle(lane(screen, 'chords').element()).display !== 'none').toBe(shown);
+  expect(lane(screen, 'chords').element().getClientRects().length > 0).toBe(shown);
   await expect.element(lane(screen, 'arp')).not.toBeVisible();
 });
 

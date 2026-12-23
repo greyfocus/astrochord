@@ -44,10 +44,23 @@ test('an empty progression shows Start here, the lanes and nothing else in the s
   const names = () =>
     [...stage(screen).element().querySelectorAll('button')]
       .filter((each) => each.checkVisibility({ visibilityProperty: true }))
-      .map((each) => each.getAttribute('data-focus-key') ?? each.textContent.trim());
+      .map(
+        (each) =>
+          each.getAttribute('data-focus-key') ??
+          each.getAttribute('aria-label') ??
+          each.textContent.trim(),
+      );
 
   await expect.element(screen.getByText('Start here')).toBeVisible();
-  expect(names()).toEqual(['explain', 'try-preset', 'Roll dice', 'lane-chords', 'lane-arp']);
+  expect(names()).toEqual([
+    'explain',
+    'try-preset',
+    'Roll dice',
+    'Chords lane',
+    'lane-chords',
+    'Arp lane',
+    'lane-arp',
+  ]);
   await expect
     .element(lane(screen, 'chords').getByText('Add chords to hear them here.'))
     .toBeVisible();

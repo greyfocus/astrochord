@@ -153,17 +153,17 @@
 - Consumes: `Actions.togglePart`, `Studio.partsOn` (Task 2).
 - Produces: `LaneSwitch.svelte` with props `{ part: Part; on: boolean; ontoggle: () => void }`; `Lane` gets `ontoggle: () => void`; in `part-copy.ts`, `LANE_SWITCH_LABELS: Readonly<Record<Part, string>>` = `Chords lane`, `Arp lane`. The names differ from the sheet's switches because both can be on screen at once.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `Lane.test.ts`: `the dot is a switch of its own`: role `switch`, name `Arp lane`, `aria-checked` as `on`; a click calls `ontoggle` once and `onopen` not at all; it is not inside the lane's button, and comes before it in Tab order. `a tap anywhere else opens the lane`: `elementFromPoint` on the name, the roll's middle and its far end is in the lane's button. `the dot is at least 44 by 44 pixels, inside its lane, and clear of the name`, at lane heights of 4rem and 2.5rem. `the dot is filled when on and an outline when off`, so that colour is not the only difference.
   - `App-switches.test.ts`: `the dot switches a part while playing and opens nothing`: no sheet, focus stays on the dot, the row's `scrollLeft` and `window.scrollY` do not change, the lane hint stays, and the lane's height is the same on and off. `Space on the dot switches the part, not Play`. `over a part's sheet the dot and the sheet's switch stay in step`. `with 16 chords the dot stays in view as the row scrolls`, at both ends, at 320 by 640.
   - `App-fades.test.ts`: in the test of what stands over the fade, the dots take the lane names' place, each sampled within the first 1.5rem: the names now start past the fade.
-- [ ] **Step 2: Run** `npx vitest run src/ui/Lane.test.ts src/ui/App-switches.test.ts src/ui/App-fades.test.ts`; the new ones fail.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npx vitest run src/ui/Lane.test.ts src/ui/App-switches.test.ts src/ui/App-fades.test.ts`; the new ones fail.
+- [x] **Step 3: Implement.**
   - The lane becomes a `div` that is a grid of one cell. It takes over the grid column, `hidden`, `contain`, the margins and the background. In that cell lie the lane's button, as large as the lane, and the dot, at the start, both siblings, the dot first. The button keeps `data-focus-key`, `aria-expanded`, the head, the roll and the outlines.
   - The dot is `position: sticky; left: 0` and over the fade, like the head. Its target is `--touch-target` square; the mark in it is `--dot-size` across, level with the name. The head's left padding becomes `--touch-target`, so no part of the name is under the dot's target.
   - On, the mark is filled with the part's colour (`--chord-part`, `--arp-part`); off, it is an outline in `--muted`. Focus shows with the page's usual outline.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Look at screenshots at 390 by 844, 568 by 320 and 1440 by 900, each with a part off and with a sheet open.
-- [ ] **Step 5: Commit** `Put an on/off dot on each lane`.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Look at screenshots at 390 by 844, 568 by 320 and 1440 by 900, each with a part off and with a sheet open.
+- [x] **Step 5: Commit** `Put an on/off dot on each lane`.
 
 ### Task 4: A level for each part
 

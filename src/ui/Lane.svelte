@@ -1,6 +1,7 @@
 <!--
   One part's lane: its notes over the whole loop, on the columns of the tiles above it. The whole
-  lane is the button that opens the part's sheet.
+  lane is the button that opens the part's sheet, but for the dot at its start, which switches the
+  part off and on.
 -->
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
@@ -8,6 +9,7 @@
   import { stepsPerBar } from '$core/time';
   import type { Meter, Position } from '$core/time';
 
+  import LaneSwitch from './LaneSwitch.svelte';
   import { LANE_NAMES, OFF_LANE_NOTES } from './part-copy.js';
   import PianoRoll from './PianoRoll.svelte';
   import { laneKey } from './reveal.svelte.js';
@@ -27,72 +29,96 @@
     /** Whether an open sheet concerns something else. */
     hidden: boolean;
     onopen: (opener: HTMLElement) => void;
+    ontoggle: () => void;
   }
 
-  const { part, sequence, meter, position, on, notice, expanded, hidden, onopen }: Props = $props();
+  const { part, sequence, meter, position, on, notice, expanded, hidden, onopen, ontoggle }: Props =
+    $props();
 
   const bars = $derived(sequence.length / stepsPerBar(meter));
   const notes = $derived(partSequence(sequence, part));
 </script>
 
-<button
-  type="button"
-  class="lane"
-  data-focus-key={laneKey(part)}
-  aria-expanded={expanded}
-  {hidden}
-  style:grid-column={bars > 0 ? `1 / span ${String(bars)}` : '1 / -1'}
-  onclick={(event) => {
-    onopen(event.currentTarget);
-  }}
->
-  <span class="head">
-    <span>{LANE_NAMES[part]} <span aria-hidden="true">▸</span></span>
-    {#if notice !== null}
-      <span class="notice">{notice}</span>
-    {/if}
-  </span>
-  <span class="roll">
-    <PianoRoll sequence={notes} {meter} {position} />
-    {#if !on}
-      <span class="note"><span>{OFF_LANE_NOTES[part]}</span></span>
-    {:else if bars === 0}
-      <span class="note"><span>{EMPTY_LANE_NOTE}</span></span>
-    {/if}
-  </span>
-</button>
+<div class="lane" {hidden} style:grid-column={bars > 0 ? `1 / span ${String(bars)}` : '1 / -1'}>
+  <LaneSwitch {part} {on} {ontoggle} />
+  <button
+    type="button"
+    data-focus-key={laneKey(part)}
+    aria-expanded={expanded}
+    onclick={(event) => {
+      onopen(event.currentTarget);
+    }}
+  >
+    <span class="head">
+      <span>{LANE_NAMES[part]} <span aria-hidden="true">▸</span></span>
+      {#if notice !== null}
+        <span class="notice">{notice}</span>
+      {/if}
+    </span>
+    <span class="roll">
+      <PianoRoll sequence={notes} {meter} {position} />
+      {#if !on}
+        <span class="note"><span>{OFF_LANE_NOTES[part]}</span></span>
+      {:else if bars === 0}
+        <span class="note"><span>{EMPTY_LANE_NOTE}</span></span>
+      {/if}
+    </span>
+  </button>
+</div>
 
 <style>
+  /* One cell, which the button fills and the dot lies over. */
   .lane {
-    display: flex;
-    flex-direction: column;
+    --head-padding: var(--space-xs);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     /* Its text never widens the columns. */
     contain: inline-size;
     min-height: var(--touch-target);
     /* Half a column gap over each side, so each bar line falls midway between two tiles. */
     margin: 0 calc(var(--column-gap) / -2);
-    padding: 0;
-    border: 0;
-    border-radius: 0;
     /* Painted no wider than the tiles, though its box is. */
     background: linear-gradient(var(--lane), var(--lane)) center / calc(100% - var(--column-gap))
       no-repeat;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    outline-offset: 0;
+  }
+
+  :global(main.short) .lane {
+    --head-padding: 0px;
   }
 
   .lane[hidden] {
     display: none;
   }
 
-  .lane[aria-expanded='true'] {
+  .lane > :global(*) {
+    grid-area: 1 / 1;
+  }
+
+  .lane > :global([role='switch']) {
+    align-self: start;
+    justify-self: start;
+  }
+
+  button {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    outline-offset: 0;
+  }
+
+  button[aria-expanded='true'] {
     outline: var(--marker-width) solid var(--selected);
   }
 
   /* After the selected outline: focus shows on an open lane too. */
-  .lane:focus-visible {
+  button:focus-visible {
     outline: calc(2 * var(--marker-width)) double var(--text);
   }
 
@@ -105,12 +131,9 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    padding: var(--space-xs) var(--space-s);
+    /* At the left, none of the name is under the dot. */
+    padding: var(--head-padding) var(--space-s) var(--head-padding) var(--touch-target);
     font-size: var(--small-text);
-  }
-
-  :global(main.short) .head {
-    padding-block: 0;
   }
 
   .notice {

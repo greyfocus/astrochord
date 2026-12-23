@@ -24,6 +24,7 @@
     --cell-text-size: 0.7rem;
     --key-label-size: 0.5rem;
     --marker-width: 2px;
+    --dot-size: 0.75rem;
     --swatch-size: 1rem;
     --sheet-half: 60dvh;
     /* Capped by the screen's width, so large text leaves the middle pane room. */
