@@ -20,6 +20,7 @@ import {
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { LANE_SWITCH_LABELS } from './part-copy.js';
+import { UNDO_TEXT } from './preset-copy.js';
 import { ALL_OFF_NOTE, LANE_HINT, TILE_HINT } from './stage-copy.js';
 import { PART_CAPTIONS } from './views-copy.js';
 
@@ -152,6 +153,25 @@ test('a loaded preset’s line goes before the all-off line', async () => {
   await chip(screen, 'Close sheet').click();
 
   await expect.element(screen.getByText(/^Loaded "Axis"\./)).toBeVisible();
+  expect(allOff(screen).elements()).toHaveLength(0);
+});
+
+test('while such a preset plays the all-off line says why it is silent', async () => {
+  const { screen } = await mount({ on: NONE });
+  const loadedLine = () => screen.getByText(/^Loaded "Axis"\./);
+
+  await chip(screen, 'Presets').click();
+  await screen.getByRole('button', { name: /^Axis/ }).click();
+  await chip(screen, 'Close sheet').click();
+  await play(screen);
+
+  await expect.element(allOff(screen)).toBeVisible();
+  expect(loadedLine().elements()).toHaveLength(0);
+  expect(screen.getByRole('button', { name: UNDO_TEXT, exact: true }).elements()).toHaveLength(0);
+
+  await chip(screen, 'Stop').click();
+  await expect.element(loadedLine()).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: UNDO_TEXT, exact: true })).toBeVisible();
   expect(allOff(screen).elements()).toHaveLength(0);
 });
 
