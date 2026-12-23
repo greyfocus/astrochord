@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
-import { arrangeProgression } from '$core/arrangement';
+import { PARTS, arrangeProgression } from '$core/arrangement';
 import type { Part, Sequence } from '$core/arrangement';
 import { PATTERN_IDS } from '$core/rhythm';
 import type { PatternId } from '$core/rhythm';
@@ -13,10 +13,8 @@ import { noteName, scaleChords } from '$core/theory';
 import { DEFAULT_TEMPO, position, seconds, stepsPerBar } from '$core/time';
 import { VOICING_STYLES, voiceProgression } from '$core/voicing';
 import type { VoicingStyle } from '$core/voicing';
-import { TEST_SOUND, TEST_SOUND_2, rig } from '$playback/fake-engine';
+import { FIRST_STEP_AT, STEP, TEST_SOUND, TEST_SOUND_2, rig, t } from '$playback/fake-engine';
 
-const STEP = 0.15625;
-const FIRST_STEP_AT = 10.05;
 const FIRST_TICK = 10.025;
 const METER = '4/4';
 const EPSILON = 1e-6;
@@ -32,10 +30,6 @@ const PROGRESSION = [1, 6, 2, 5].map((degree) => {
 
   return chord;
 });
-
-function timeOf(at: number): number {
-  return FIRST_STEP_AT + at * STEP;
-}
 
 function sequenceOf(style: VoicingStyle, pattern: PatternId, arpSound: SoundInfo): Sequence {
   return arrangeProgression({
@@ -67,7 +61,7 @@ interface Received {
 /** Plays one loop and returns what the engine received, with a way to ask what sounds. */
 function playLoop(sequence: Sequence) {
   const { player, engine, tickThrough, at } = rig();
-  const loopEnd = timeOf(sequence.length);
+  const loopEnd = t(sequence.length);
 
   at(10);
   player.play(sequence, DEFAULT_TEMPO);
@@ -114,7 +108,7 @@ function expectBar(sequence: Sequence, part: Part, mine: readonly Received[], ba
 function expectViews(sequence: Sequence, received: readonly Received[]): void {
   const bars = sequence.length / stepsPerBar(METER);
 
-  for (const part of ['chords', 'arp'] as const) {
+  for (const part of PARTS) {
     const mine = received.filter((n) => n.channel === part);
 
     for (let bar = 0; bar < bars; bar += 1) expectBar(sequence, part, mine, bar);
@@ -132,7 +126,7 @@ function check(sequence: Sequence): void {
   for (const sampled of SAMPLED_STEPS) {
     const shown = soundingAt(sequence, position(sampled + HALF_STEP)).map((e) => e.pitch);
 
-    expect(sorted(shown)).toEqual(engine.soundingAt(seconds(timeOf(sampled + HALF_STEP))));
+    expect(sorted(shown)).toEqual(engine.soundingAt(seconds(t(sampled + HALF_STEP))));
   }
 }
 
