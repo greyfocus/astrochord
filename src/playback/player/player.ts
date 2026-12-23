@@ -1,11 +1,11 @@
-import type { NoteEvent, PositionMap, Sequence } from '$core/arrangement';
+import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
 import { duration, position, seconds, secondsPerStep, step } from '$core/time';
-import type { SoundId } from '$core/sound';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
+import type { Channel } from './channels';
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
 import {
-  changedSounds,
+  changedParts,
   coveringAt,
   firstStepAtOrAfter,
   groupByStep,
@@ -36,7 +36,7 @@ interface Run {
   /** The next step of the timeline to hand over; it never wraps. */
   nextStep: Step;
   /**
-   * Each sound's rest of the bar as last joined at a step boundary, so that
+   * Each channel's rest of the bar as last joined at a step boundary, so that
    * a cancel before that step can hand it over again.
    */
   joined: readonly SoundNote[];
@@ -83,9 +83,10 @@ export class Player {
    * steps from the loop's start, taken modulo the new length (position 38 of
    * three bars, with the first removed, becomes 6, in the first bar of the
    * two left). Either way the step under the playhead keeps its time.
-   * Each sound is compared on its own: one whose notes under the playhead
+   * Each part is compared on its own: one whose notes under the playhead
    * sound different, or end at another step, is released and its new notes
-   * join at the next step, while the other sounds ring on (ADR 0024).
+   * join at the next step, while the other parts ring on (ADR 0024, 0027).
+   * A preview still sounding is released.
    */
   setSequence(sequence: Sequence, follow?: PositionMap): void {
     const run = this.run;
@@ -102,9 +103,10 @@ export class Player {
     const absolute = stepAt(run.timeline, now);
     const position = this.loopPosition(run, absolute);
     const target = position === null ? null : this.newPosition(sequence, position, follow);
-    const changed = this.changedSounds(run, sequence, position, target);
+    const changed = this.changedParts(run, sequence, position, target);
 
     this.engine.cancelFrom(now);
+    this.engine.releaseAll(now, 'preview');
 
     if (absolute !== null && target !== null) {
       const next = firstStepAtOrAfter(run.timeline, now);
@@ -158,7 +160,9 @@ export class Player {
     const timeline = this.timelineFromNow(tempo);
 
     for (const event of sequence.events) {
-      this.engine.play(toNote(event, timeline, stepTime(timeline, event.step), event.length));
+      const time = stepTime(timeline, event.step);
+
+      this.engine.play(toNote({ event, channel: 'preview' }, timeline, time, event.length));
     }
 
     return 'started';
@@ -210,28 +214,28 @@ export class Player {
     return step((follow?.(position) ?? position) % sequence.length);
   }
 
-  /** The sounds whose notes under the playhead differ in the new sequence. */
-  private changedSounds(
+  /** The parts whose notes under the playhead differ in the new sequence. */
+  private changedParts(
     run: Run,
     sequence: Sequence,
     from: Step | null,
     to: Step | null,
-  ): ReadonlySet<SoundId> {
+  ): ReadonlySet<Part> {
     if (from === null || to === null) return new Set();
 
-    return changedSounds(coveringAt(run.sequence, from), coveringAt(sequence, to), { from, to });
+    return changedParts(coveringAt(run.sequence, from), coveringAt(sequence, to), { from, to });
   }
 
   /**
-   * After the cancel at `now`: the changed sounds are released and join at
+   * After the cancel at `now`: the changed parts are released and join at
    * the next step; the others get back the rest of the bar joined at a step
    * still ahead, which the cancel dropped.
    */
-  private carryOn(run: Run, changed: ReadonlySet<SoundId>, now: Seconds): void {
-    for (const sound of changed) this.engine.releaseAll(now, sound);
+  private carryOn(run: Run, changed: ReadonlySet<Channel>, now: Seconds): void {
+    for (const channel of changed) this.engine.releaseAll(now, channel);
 
     for (const note of run.joined) {
-      if (note.time >= now && !changed.has(note.sound)) this.engine.play(note);
+      if (note.time >= now && !changed.has(note.channel)) this.engine.play(note);
     }
 
     this.joinBar(run, step(0), changed);
@@ -240,21 +244,25 @@ export class Player {
   /**
    * Hands over what covers the next step but began earlier in its bar,
    * limited to what started at or after the step `since`, the earliest
-   * absolute start to join, and to the `sounds` given (all when null). The
-   * other sounds keep their notes in `run.joined`.
+   * absolute start to join, and to the `parts` given (all when null). The
+   * other parts keep their notes in `run.joined`.
    */
-  private joinBar(run: Run, since: Step, sounds: ReadonlySet<SoundId> | null): void {
+  private joinBar(run: Run, since: Step, parts: ReadonlySet<Channel> | null): void {
     const loopStep = step(run.nextStep % run.sequence.length);
     const time = stepTime(run.timeline, run.nextStep);
     const joined = coveringAt(run.sequence, loopStep)
       .filter((e) => e.step < loopStep && run.nextStep - (loopStep - e.step) >= since)
-      .filter((e) => sounds === null || sounds.has(e.sound))
-      .map((e) => toNote(e, run.timeline, time, duration(e.step + e.length - loopStep)));
+      .filter((e) => parts === null || parts.has(e.part))
+      .map((e) => {
+        const left = duration(e.step + e.length - loopStep);
+
+        return toNote({ event: e, channel: e.part }, run.timeline, time, left);
+      });
 
     joined.forEach((note) => {
       this.engine.play(note);
     });
-    run.joined = [...run.joined.filter((n) => sounds !== null && !sounds.has(n.sound)), ...joined];
+    run.joined = [...run.joined.filter((n) => parts !== null && !parts.has(n.channel)), ...joined];
   }
 
   /**
@@ -289,7 +297,7 @@ export class Player {
       const time = stepTime(run.timeline, run.nextStep);
 
       for (const event of run.byStep.get(step(run.nextStep % run.sequence.length)) ?? []) {
-        this.engine.play(toNote(event, run.timeline, time, event.length));
+        this.engine.play(toNote({ event, channel: event.part }, run.timeline, time, event.length));
       }
 
       run.nextStep = step(run.nextStep + 1);

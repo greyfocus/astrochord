@@ -61,8 +61,7 @@ function createElectricPiano(output: Gain): Voice {
 
 /**
  * A soft pad: a plain triangle wave that fades in slowly and out over a second and a half. Its
- * sustain (0.35) matches the electric piano's held level, and neither sets a volume, so a pad
- * chord, an arpeggio and a tapped preview together keep the headroom.
+ * sustain (0.35) matches the electric piano's held level, and neither sets a volume.
  */
 function createSoftPad(output: Gain): Voice {
   const voice = new Synth({

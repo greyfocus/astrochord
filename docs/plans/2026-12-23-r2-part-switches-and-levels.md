@@ -74,7 +74,7 @@
   - `SoundEngine.releaseAll(time: Seconds, channel?: Channel): void`
 - Produces, on `FakeSoundEngine`: `gainOf(channel: Channel): number`, 1 until set.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `ledger.test.ts`: entries carry a `channel`. `ignores another pitch, another sound or another channel`; `releaseAll with a channel returns and ends only that channel's notes`, with both channels in one sound.
   - `fake-engine.test.ts`: `releaseAll with a channel ends only that channel's notes`; `setGain is kept per channel, before any sound is loaded`: `gainOf('arp')` is 1, then 0.25 after `setGain('arp', 0.25)`, and `gainOf('chords')` is still 1.
   - `damper.test.ts`: with one sound for both parts, `leaves a chord note the arpeggio also plays` (pitch 76 keeps length 16) and `keeps both notes when both parts start one on the same step` (pitch 77 is there from both). The two tests they replace said the opposite. Add `damps a repeated pitch within a part`: hand-built events of one part and sound at steps 0 (length 4) and 2 give the first a length of 2, and two on one step leave the later one.
@@ -84,17 +84,17 @@
   - `App-views.test.ts`: `the piano roll still equals the engine when both parts share a sound`: its last assertion becomes that the roll's total length is the same as with two sounds, and its name loses `and the damper fires`.
   - `App-follow.test.ts` stays as it is, and passes only if a change of scale ends the tapped chord.
   - `App-parts.test.ts`: `releaseAll` is expected with `'arp'` and with `'chords'` instead of the sounds' ids.
-- [ ] **Step 2: Run** `npx vitest run src/playback src/core/arrangement src/ui/App-parts.test.ts`; the new ones fail.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npx vitest run src/playback src/core/arrangement src/ui/App-parts.test.ts`; the new ones fail.
+- [x] **Step 3: Implement.**
   - `toNote` takes the channel as part of its input (keep to four parameters: pass `{ event, channel }`); the loop passes `event.part`, `Player.preview` passes `'preview'`.
   - `setSequence` calls `releaseAll(now, 'preview')` right after `cancelFrom(now)`.
   - `changedSounds` becomes `changedParts(before, after, steps): ReadonlySet<Part>`, and `run.joined` is filtered by channel. The signature keeps the sound in it: that is what notices a part that only changed its sound.
   - The damper's and the ledger's keys are channel (or part), sound and pitch. `forget(sound)` stays by sound, for `unload`.
   - `synth-sounds/engine.ts`: one `Gain` per channel, made when first used, connected to `setup.output`, disposed in `dispose`; voices connect to their note's channel. `loaded` keeps only the voice factory, so `unload` disposes voices, not gains. `setGain` calls `gain.linearRampTo(gain * OUTPUT_GAIN, GAIN_RAMP_SECONDS, context.currentTime)` with a ramp of 0.02 s. The start time is given because Tone's own "now" is 0.1 s ahead of the clock. `OUTPUT_GAIN` is 0.6, and its comment says why (ADR 0027).
   - `AGENTS.md`, Architecture 1: the engine "can release one sound's notes without the others, ADR 0024" becomes "plays each part on its own channel, whose gain it sets and whose notes it can release without the others', ADR 0024, 0027". Testing: "releasing one sound" becomes "releasing one channel, channel gains", with ADR 0027 in its list.
-- [ ] **Step 4: Measure** with a throwaway script, not committed: Chromium, an `AnalyserNode` before the destination, 20 s for each case in parallel pages, on `main` and on this branch: the electric piano and Soft pad, each for both parts, sevenths, Spread, Pulse, 1/16 over 3 octaves with a long gate, with and without tapping two different chords in turn twice a second. No case peaks higher than on `main`, and none with the electric piano goes past 1. If one does, lower `OUTPUT_GAIN` until none does. Put the numbers in the pull request.
-- [ ] **Step 5: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 6: Commit** `Give each part its own channel in the engine`.
+- [x] **Step 4: Measure** with a throwaway script, not committed: Chromium, an `AnalyserNode` before the destination, 20 s for each case in parallel pages, on `main` and on this branch: the electric piano and Soft pad, each for both parts, sevenths, Spread, Pulse, 1/16 over 3 octaves with a long gate, with and without tapping two different chords in turn twice a second. No case peaks higher than on `main`, and none with the electric piano goes past 1. If one does, lower `OUTPUT_GAIN` until none does. Put the numbers in the pull request.
+- [x] **Step 5: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 6: Commit** `Give each part its own channel in the engine`.
 
 ### Task 2: Switch any part off
 

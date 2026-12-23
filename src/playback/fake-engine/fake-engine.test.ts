@@ -3,11 +3,12 @@ import { midi } from '$core/theory';
 import { seconds } from '$core/time';
 import { soundId, velocity } from '$core/sound';
 import type { SoundNote } from '$playback/player';
-import { TEST_SOUND, TEST_SOUND_2 } from './doubles';
+import { TEST_SOUND } from './doubles';
 import { FakeSoundEngine } from './fake-engine';
 
 function note(pitch: number, time: number, duration: number): SoundNote {
   return {
+    channel: 'chords',
     sound: TEST_SOUND.id,
     pitch: midi(pitch),
     velocity: velocity(0.8),
@@ -155,14 +156,25 @@ describe('FakeSoundEngine playing', () => {
     expect(engine.soundingAt(seconds(3.5))).toEqual([64]);
   });
 
-  it("releaseAll with a sound ends only that sound's notes", () => {
-    const engine = new FakeSoundEngine([TEST_SOUND, TEST_SOUND_2]);
+  it("releaseAll with a channel ends only that channel's notes", () => {
+    const engine = new FakeSoundEngine([TEST_SOUND]);
 
     engine.play(note(60, 0, 4));
-    engine.play({ ...note(64, 0, 4), sound: TEST_SOUND_2.id });
-    engine.releaseAll(seconds(2), TEST_SOUND_2.id);
+    engine.play({ ...note(64, 0, 4), channel: 'arp' });
+    engine.releaseAll(seconds(2), 'arp');
 
     expect(engine.soundingAt(seconds(1.9))).toEqual([60, 64]);
     expect(engine.soundingAt(seconds(2.5))).toEqual([60]);
+  });
+
+  it('setGain is kept per channel, before any sound is loaded', () => {
+    const engine = unloaded();
+
+    expect(engine.gainOf('arp')).toBe(1);
+
+    engine.setGain('arp', 0.25);
+
+    expect(engine.gainOf('arp')).toBe(0.25);
+    expect(engine.gainOf('chords')).toBe(1);
   });
 });

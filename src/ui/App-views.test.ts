@@ -90,12 +90,12 @@ test('the piano roll shows exactly the notes the engine gets, in two sounds', as
   expect(rolled(screen)).toEqual(played);
 });
 
-/** The total length of the engine's notes, to show the damper rule shortened some. */
+/** The total length of the engine's notes, shorter if the damper rule cut some. */
 function totalLength(played: readonly string[]): number {
   return played.reduce((sum, t) => sum + Number(t.split('+')[1]), 0);
 }
 
-test('the piano roll still equals the engine when both parts share a sound and the damper fires', async () => {
+test('the piano roll still equals the engine when both parts share a sound', async () => {
   const shared = setup();
   const sharedScreen = await renderApp({
     connectAudio: shared.connectAudio,
@@ -113,7 +113,7 @@ test('the piano roll still equals the engine when both parts share a sound and t
   });
   const apartPlayed = await engineNotes(apart, apartScreen);
 
-  expect(totalLength(sharedPlayed)).toBeLessThan(totalLength(apartPlayed));
+  expect(totalLength(sharedPlayed)).toBe(totalLength(apartPlayed));
 });
 
 test('each chord’s line lists the pitches the chord part plays in its bar', async () => {

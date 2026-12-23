@@ -6,6 +6,7 @@ import { MS_PER_SECOND, seconds, type Seconds } from '$core/time';
 import type { SoundId, SoundInfo } from '$core/sound';
 import {
   NoteLedger,
+  type Channel,
   type EngineSetup,
   type LoadOptions,
   type SoundEngine,
@@ -15,14 +16,14 @@ import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import { VOICES, frequencyOf, velocityToGain } from './voices';
 import type { Voice, VoiceFactory } from './voices';
 
-// Below 1, so two parts playing together (a pad chord of about four voices over an arpeggio) and a
-// tapped preview leave headroom; the pad's sustain matches the electric piano's held level for the same reason.
-const OUTPUT_GAIN = 0.7;
+// The gain of a channel at full level. Two parts in the electric piano, with chords tapped over them,
+// stay under full scale at this value: a tapped chord sounds beside the loop's same notes, on a
+// channel of its own, instead of cutting them (ADR 0027). The pad's sustain matches the electric
+// piano's held level, but its slowly fading chords still add up past full scale.
+const OUTPUT_GAIN = 0.48;
 
-interface Loaded {
-  readonly gain: Gain;
-  readonly factory: VoiceFactory;
-}
+/** How long a channel takes to reach a new gain, so that it does not click. */
+const GAIN_RAMP_SECONDS = 0.02;
 
 interface Active {
   readonly voice: Voice;
@@ -35,7 +36,8 @@ interface Active {
 
 class SynthEngine implements SoundEngine {
   readonly defaultSound = SYNTH_CATALOGUE.fallback;
-  private readonly loaded = new Map<SoundId, Loaded>();
+  private readonly loaded = new Map<SoundId, VoiceFactory>();
+  private readonly channels = new Map<Channel, Gain>();
   private readonly active = new Map<number, Active>();
   private readonly ledger = new NoteLedger<number>();
   private nextHandle = 0;
@@ -64,13 +66,7 @@ class SynthEngine implements SoundEngine {
       return Promise.reject(new DOMException('Loading was aborted', 'AbortError'));
     }
 
-    if (!this.loaded.has(sound)) {
-      const gain = new Gain(OUTPUT_GAIN);
-
-      gain.connect(this.setup.output);
-      this.loaded.set(sound, { gain, factory });
-    }
-
+    this.loaded.set(sound, factory);
     options.onProgress?.(1);
 
     return Promise.resolve();
@@ -81,7 +77,6 @@ class SynthEngine implements SoundEngine {
       if (note.sound === sound) this.disposeVoice(handle);
     }
 
-    this.loaded.get(sound)?.gain.dispose();
     this.loaded.delete(sound);
     this.ledger.forget(sound);
   }
@@ -90,22 +85,29 @@ class SynthEngine implements SoundEngine {
     return this.loaded.has(sound);
   }
 
-  play(note: SoundNote): void {
-    const loaded = this.loaded.get(note.sound);
+  setGain(channel: Channel, gain: number): void {
+    // The start is given because Tone's own "now" runs a little ahead of the audio clock.
+    const now = this.setup.context.currentTime;
 
-    if (loaded === undefined) {
+    this.gainFor(channel).gain.linearRampTo(gain * OUTPUT_GAIN, GAIN_RAMP_SECONDS, now);
+  }
+
+  play(note: SoundNote): void {
+    const factory = this.loaded.get(note.sound);
+
+    if (factory === undefined) {
       throw new Error(`Sound not loaded: ${note.sound}`);
     }
 
     const handle = this.nextHandle++;
-    const voice = loaded.factory.create(loaded.gain);
+    const voice = factory.create(this.gainFor(note.channel));
     const end = seconds(note.time + note.duration);
 
     voice.triggerAttack(frequencyOf(note.pitch), note.time, velocityToGain(note.velocity));
     voice.triggerRelease(end);
     this.active.set(handle, {
       voice,
-      releaseSeconds: loaded.factory.releaseSeconds,
+      releaseSeconds: factory.releaseSeconds,
       sound: note.sound,
       start: note.time,
       end,
@@ -113,7 +115,8 @@ class SynthEngine implements SoundEngine {
     });
     this.scheduleDisposal(handle);
 
-    const entry = { sound: note.sound, pitch: note.pitch, time: note.time, end, handle };
+    const { channel, sound, pitch, time } = note;
+    const entry = { channel, sound, pitch, time, end, handle };
 
     // The ledger may name one handle twice (a later release, then an earlier one): the earliest wins.
     for (const { handle: h, at } of this.ledger.add(entry)) {
@@ -127,8 +130,8 @@ class SynthEngine implements SoundEngine {
     });
   }
 
-  releaseAll(time: Seconds, sound?: SoundId): void {
-    for (const handle of this.ledger.releaseAll(time, sound)) {
+  releaseAll(time: Seconds, channel?: Channel): void {
+    for (const handle of this.ledger.releaseAll(time, channel)) {
       this.releaseEarly(handle, time);
     }
   }
@@ -137,14 +140,29 @@ class SynthEngine implements SoundEngine {
     [...this.active.keys()].forEach((handle) => {
       this.disposeVoice(handle);
     });
-    this.loaded.forEach(({ gain }) => {
+    this.channels.forEach((gain) => {
       gain.dispose();
     });
+    this.channels.clear();
     this.loaded.clear();
 
     // Tone's wrapper of the old context keeps a worker ticking for good; stop it (offline = none).
     // Not `close()`: that would close the shared AudioContext and reject without being awaited.
     if (this.toneContext instanceof Context) this.toneContext.clockSource = 'offline';
+  }
+
+  /** The channel's gain node, made the first time it is needed. */
+  private gainFor(channel: Channel): Gain {
+    const made = this.channels.get(channel);
+
+    if (made !== undefined) return made;
+
+    const gain = new Gain(OUTPUT_GAIN);
+
+    gain.connect(this.setup.output);
+    this.channels.set(channel, gain);
+
+    return gain;
   }
 
   private releaseEarly(handle: number, at: Seconds): void {

@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { midi } from '$core/theory';
 import { seconds, type Seconds } from '$core/time';
-import { soundId } from '$core/sound';
+import { soundId, type SoundId } from '$core/sound';
+import type { Channel } from './channels';
 import { NoteLedger } from './ledger';
 
 const piano = soundId('piano');
 const organ = soundId('organ');
 
-function entry(handle: string, time: number, end: number, { pitch = 60, sound = piano } = {}) {
+interface Of {
+  readonly pitch?: number;
+  readonly sound?: SoundId;
+  readonly channel?: Channel;
+}
+
+function entry(handle: string, time: number, end: number, of: Of = {}) {
+  const { pitch = 60, sound = piano, channel = 'chords' } = of;
+
   return {
+    channel,
     sound,
     pitch: midi(pitch),
     time: seconds(time),
@@ -59,13 +69,14 @@ describe('NoteLedger.add', () => {
     expect(ledger.add(entry('second', 2, 6))).toEqual([{ handle: 'first', at: 2 }]);
   });
 
-  it('ignores another pitch or another sound', () => {
+  it('ignores another pitch, another sound or another channel', () => {
     const ledger = new NoteLedger<string>();
 
     ledger.add(entry('a', 0, 4));
 
     expect(ledger.add(entry('b', 2, 6, { pitch: 61 }))).toEqual([]);
     expect(ledger.add(entry('c', 2, 6, { sound: organ }))).toEqual([]);
+    expect(ledger.add(entry('d', 2, 6, { channel: 'arp' }))).toEqual([]);
   });
 
   it('does not report a note that was already released', () => {
@@ -141,16 +152,16 @@ describe('NoteLedger.releaseAll', () => {
   });
 });
 
-describe('NoteLedger.releaseAll with a sound', () => {
-  it("returns and ends only that sound's notes", () => {
+describe('NoteLedger.releaseAll with a channel', () => {
+  it("returns and ends only that channel's notes", () => {
     const ledger = new NoteLedger<string>();
 
-    ledger.add(entry('piano', 1, 4, { sound: piano }));
-    ledger.add(entry('organ', 1, 4, { sound: organ }));
+    ledger.add(entry('chords', 1, 4, { channel: 'chords' }));
+    ledger.add(entry('arp', 1, 4, { channel: 'arp' }));
 
-    expect(ledger.releaseAll(at(2), organ)).toEqual(['organ']);
-    expect(ledger.releaseAll(at(2), organ)).toEqual([]);
-    expect(ledger.releaseAll(at(3))).toEqual(['piano']);
+    expect(ledger.releaseAll(at(2), 'arp')).toEqual(['arp']);
+    expect(ledger.releaseAll(at(2), 'arp')).toEqual([]);
+    expect(ledger.releaseAll(at(3))).toEqual(['chords']);
   });
 });
 
