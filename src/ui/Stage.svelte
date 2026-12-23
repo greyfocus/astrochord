@@ -3,14 +3,13 @@
   lanes share the tiles' time axis. A long row scrolls sideways here, never the page.
 -->
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
 
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { isFull } from '$state/progression';
 
   import type { Actions } from './actions.js';
-  import { bringIntoView } from './bring-into-view.js';
   import { chordLabel } from './chord-label.js';
   import type { Conductor } from './conductor.svelte.js';
   import Keyboard from './Keyboard.svelte';
@@ -19,9 +18,9 @@
   import { loadedPreset, UNDO_TEXT } from './preset-copy.js';
   import ProgressionRow from './ProgressionRow.svelte';
   import type { Reveal } from './reveal.svelte.js';
-  import { rowChange } from './row-change.js';
   import { shownBar } from './shown-bar.js';
   import { LANE_HINT, positionLabel, TILE_HINT } from './stage-copy.js';
+  import StageScroller from './StageScroller.svelte';
   import type { Studio } from './studio.svelte.js';
   import { KEYBOARD_TITLE } from './views-copy.js';
 
@@ -83,36 +82,6 @@
   /** What the tiles read, which sets their widths; it stays when only other settings change. */
   const tileText = $derived(studio.chords.map(chordLabel).join());
 
-  let scroller = $state<HTMLElement>();
-  /** What shows of a long row, padding included: the message line is as wide as that. */
-  let viewWidth = $state(0);
-  let chordsBefore = untrack(() => studio.progression);
-
-  // One effect each, so only what changed is brought in: a chord added at the end,
-  // the open card's chord (moved or added from it), the playing one.
-  $effect(() => {
-    const now = studio.progression;
-
-    // Not only the progression: a new scale renames the chords, which moves their tiles.
-    const empty = tileText === '';
-    const change = rowChange(chordsBefore, now);
-
-    chordsBefore = now;
-
-    if (change === 'appended') bringIntoView(scroller, now.length - 1);
-    else if (change === 'replaced') scroller?.scrollTo({ left: 0 });
-    else if (!empty)
-      untrack(() => {
-        bringIntoView(scroller, studio.selected ?? conductor.currentBar);
-      });
-  });
-  $effect(() => {
-    bringIntoView(scroller, studio.selected);
-  });
-  $effect(() => {
-    bringIntoView(scroller, conductor.currentBar);
-  });
-
   /** Undo's own line goes with it, and so does the empty row's button: the heading takes focus. */
   function undoLoad(): void {
     actions.undo();
@@ -143,8 +112,13 @@
 </script>
 
 <section aria-labelledby="progression-title">
-  <div class="scroll" bind:this={scroller} bind:clientWidth={viewWidth}>
-    <div class="grid" style:grid-template-columns={columns} style:--view-width="{viewWidth}px">
+  <StageScroller
+    progression={studio.progression}
+    {tileText}
+    selected={studio.selected}
+    current={conductor.currentBar}
+  >
+    <div class="grid" style:grid-template-columns={columns}>
       <ProgressionRow
         chords={studio.chords}
         current={conductor.currentBar}
@@ -199,7 +173,7 @@
         />
       {/each}
     </div>
-  </div>
+  </StageScroller>
   {#if !wide && !covered}
     <!--
       With no chord the row is unseen but keeps its place, open or shut, so that the first chord
@@ -233,14 +207,6 @@
     min-width: 0;
   }
 
-  .scroll {
-    overflow: auto hidden;
-    overscroll-behavior-x: none;
-    /* Room for focus and selection outlines, which the scrolling would cut off. */
-    padding: var(--space-xs);
-    margin: calc(-1 * var(--space-xs));
-  }
-
   /* As wide as its widest tile needs, in every column, so the columns stay equal. */
   .grid {
     --column-gap: var(--space-xs);
@@ -251,13 +217,15 @@
   }
 
   /*
-   * In view while a long row scrolls, and as wide as what shows of it. Not a container query
-   * unit: with one, WebKit lays the page out half-updated when a sheet closes, and scrolls it.
+   * In view while a long row scrolls, over its fades, and as wide as what shows of it. Not a
+   * container query unit: with one, WebKit lays the page out half-updated when a sheet closes, and
+   * scrolls it.
    */
   .message:not(.visually-hidden) {
     grid-column: 1 / -1;
     position: sticky;
     left: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     width: calc(var(--view-width) - 2 * var(--space-xs));

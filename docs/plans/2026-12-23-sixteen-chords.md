@@ -91,7 +91,7 @@
   - `interface RowEdges { readonly before: boolean; readonly after: boolean }` and `edgesOf(scroller: HTMLElement): RowEdges` (whether the row goes on past the left and the right by more than 1 px, since `scrollLeft` is fractional on dense screens and the widths are rounded)
 - Produces: `StageScroller.svelte` with props `{ progression: Progression; tileText: string; selected: number | null; current: number | null; children: Snippet }`. It sets `--view-width` on the scroller, for the grid inside to inherit, and keeps the class `scroll`, which tests use.
 
-- [ ] **Step 1: Write the failing tests** in `App-fades.test.ts`, over a saved progression of 16 `C · I`, with a helper that reads the two fades by `[data-fade="before"]` and `[data-fade="after"]`:
+- [x] **Step 1: Write the failing tests** in `App-fades.test.ts`, over a saved progression of 16 `C · I`, with a helper that reads the two fades by `[data-fade="before"]` and `[data-fade="after"]`:
   - `a long row fades at the edges it goes past`, at 320 × 640: at the start only `after` shows; scrolled to the middle, both; at the end only `before`.
   - `a row that fits has no fade`: four chords at 1280 × 800 show neither.
   - `the fades follow the window's width`: 8 chords show `after` at 320 × 640, neither at 834 × 1194, and `after` again at 320 × 640, with no scroll in between.
@@ -100,14 +100,14 @@
   - `the title, the hint line and the lane names are over the fade`: scrolled to the middle, with `pointer-events: auto` set on the fades by the test (without it the fade is never hit, and the test could not fail), `document.elementFromPoint` just inside the title, the hint and each lane name gives that text's element, not the fade.
   - `a tap at a faded edge reaches the tile`: `elementFromPoint` in the middle of the `after` fade, at tile height, is inside a tile.
   - `the off lane's words keep clear of the fades`: with the arpeggiator off, the row scrolled to the middle and the root font size at 200%, so that the words fill their line, their text (measured with a `Range`) lies between the two fades.
-- [ ] **Step 2: Run** `npx vitest run src/ui/App-fades.test.ts`; they fail with no fade found.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npx vitest run src/ui/App-fades.test.ts`; they fail with no fade found.
+- [x] **Step 3: Implement.**
   - The scroller sets `scroll-padding-inline: var(--row-fade)`, which also keeps a tile reached with Tab clear of the fades. `row-view.ts` reads that value, and takes from each side the smaller of it and how far the row goes on there, so the first and last tiles can stand at the ends.
   - A frame around the scroller has `position: relative; isolation: isolate`, and takes over the scroller's negative margin, so the two are the same size. It holds one fade per edge, `var(--row-fade)` wide and as tall as the scroller's `clientHeight`, so a classic scroll bar under the row is not faded. The sticky title, message and lane heads sit over it with `z-index: 1`; no ancestor between them and the frame may form a stacking context.
   - The edges are read again on `scroll`, when the width of the scroller or of what it holds changes (`bind:clientWidth` on the scroller, and on a wrapper of its own with `min-width: max-content` around `children`), and when `tileText` changes.
   - The effects move over from `Stage.svelte` with their behaviour unchanged.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Look at screenshots at 390 × 844 and 1440 × 900, with the arpeggiator on and off and a sheet open: the fade matches what is behind it on both layouts.
-- [ ] **Step 5: Commit** `Fade the row where it goes on`.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Look at screenshots at 390 × 844 and 1440 × 900, with the arpeggiator on and off and a sheet open: the fade matches what is behind it on both layouts.
+- [x] **Step 5: Commit** `Fade the row where it goes on`.
 
 ### Task 3: Turn the page, and stay put
 

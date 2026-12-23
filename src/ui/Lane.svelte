@@ -96,7 +96,7 @@
     outline: calc(2 * var(--marker-width)) double var(--text);
   }
 
-  /* In view while a long row scrolls sideways under it. */
+  /* In view while a long row scrolls sideways under it, over the row's fades. */
   .head {
     display: flex;
     flex-wrap: wrap;
@@ -104,6 +104,7 @@
     align-self: flex-start;
     position: sticky;
     left: 0;
+    z-index: 1;
     padding: var(--space-xs) var(--space-s);
     font-size: var(--small-text);
   }
@@ -132,12 +133,15 @@
     text-align: center;
   }
 
-  /* As wide as what shows of a long row, and in view while it scrolls sideways. */
+  /*
+   * As wide as what shows of a long row, and in view while it scrolls sideways. It is under the
+   * fades, so its words keep clear of them.
+   */
   .note span {
     position: sticky;
     left: 0;
     box-sizing: border-box;
     width: min(100%, calc(var(--view-width, 100vw) - 2 * var(--space-xs)));
-    padding: 0 var(--space-s);
+    padding: 0 var(--row-fade);
   }
 </style>
