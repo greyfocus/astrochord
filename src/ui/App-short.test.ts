@@ -175,3 +175,32 @@ test('short: behind a sheet the all-off line is for screen readers, and takes no
   expect(seen(line)).toBe(false);
   expect(stage().height).toBe(height);
 });
+
+test('short: behind another sheet a loaded preset’s line has no Undo to focus', async () => {
+  const { screen } = await mountLoop(568, 320);
+  const region = () =>
+    screen.getByText('Loaded "Axis".').element().closest('[role="status"]') as Element;
+  const line = () => region().parentElement as Element;
+  const undo = () =>
+    screen
+      .getByRole('region', { name: 'Your progression' })
+      .getByRole('button', { name: 'Undo', exact: true });
+  const inView = () => [seen(line()), seen(undo().element())];
+
+  await chip(screen, 'Presets').click();
+  await screen.getByRole('button', { name: /^Axis/ }).click();
+  await risen();
+  expect(inView()).toEqual([true, true]);
+
+  await close(screen).click();
+  await settle();
+  await openLane(screen, 'chords');
+  await risen();
+  expect(seen(line())).toBe(false);
+  expect(region().textContent).toBe('Loaded "Axis".');
+  expect(undo().elements()).toHaveLength(0);
+
+  await close(screen).click();
+  await settle();
+  expect(inView()).toEqual([true, true]);
+});
