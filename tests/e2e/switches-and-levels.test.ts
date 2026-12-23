@@ -14,8 +14,10 @@ import {
   peak,
   play,
   progressionChips,
+  row,
   switchPart,
   tap,
+  tile,
   watchPage,
 } from './helpers.ts';
 
@@ -115,6 +117,8 @@ test('a tapped chord is heard with every part off', async ({ page }) => {
   await openLoop(page, loop({ chords: false }));
   await play(page);
   await expect(button(page, 'Stop')).toBeVisible();
+  // Until then the analyser holds zeros, whatever plays.
+  await hearAnew(page);
   await expectSilence(page);
 
   await tap(page, 'C · I');
@@ -124,6 +128,7 @@ test('a tapped chord is heard with every part off', async ({ page }) => {
 test('switches parts from their lanes and keeps them', async ({ page }) => {
   await openLoop(page, loop({ arp: true }));
   await play(page);
+  await expect(button(page, 'Stop')).toBeVisible();
   await dot(page, 'Chords').click();
   await dot(page, 'Arp').click();
   await expect(page.getByText(ALL_OFF)).toBeVisible();
@@ -132,6 +137,7 @@ test('switches parts from their lanes and keeps them', async ({ page }) => {
   await openLane(page, 'arp');
   await slider(page).fill('50');
   await expect(slider(page)).toHaveValue('50');
+  await expect(button(page, 'Stop')).toBeVisible();
 
   await page.reload();
   await expect(dot(page, 'Chords')).toHaveAttribute('aria-checked', 'false');
@@ -139,11 +145,6 @@ test('switches parts from their lanes and keeps them', async ({ page }) => {
   await openLane(page, 'arp');
   await expect(slider(page)).toHaveValue('50');
 });
-
-/** The row's sideways scroller. */
-function row(page: Page): Locator {
-  return page.locator('.scroll');
-}
 
 function scrollOf(page: Page): Promise<{ row: number; page: number }> {
   return row(page).evaluate((element) => ({ row: element.scrollLeft, page: window.scrollY }));
@@ -191,7 +192,7 @@ test("a tap on a lane's dot leaves the row where it is", async ({ page, hasTouch
 test("tabbing to a lane's dot leaves the row where it is", async ({ page }) => {
   await openLongRow(page);
   // The stop before the dot. Focusing it moves the row, so the row is placed afterwards.
-  await page.locator(`[data-focus-key="tile-${String(MAX_CHORDS - 1)}"]`).focus();
+  await tile(page, MAX_CHORDS - 1).focus();
   await scrollRow(page);
 
   await page.keyboard.press('Tab');

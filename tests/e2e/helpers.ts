@@ -250,6 +250,16 @@ export async function openChord(page: Page, label: string): Promise<void> {
   await expect(page.getByRole('tablist')).toBeVisible();
 }
 
+/** The tile of the chord at this index of the progression, from 0. */
+export function tile(page: Page, index: number): Locator {
+  return page.locator(`[data-focus-key="tile-${String(index)}"]`);
+}
+
+/** The row's sideways scroller. */
+export function row(page: Page): Locator {
+  return page.locator('.scroll');
+}
+
 /** A part's lane in the stage. */
 export function lane(page: Page, part: 'chords' | 'arp') {
   return page.locator(`[data-focus-key="lane-${part}"]`);
