@@ -1,7 +1,7 @@
 # 0027. A mixer channel per part
 
 - **Date:** 2026-12-23
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0022 (a note names its channel, engines get
   `setGain`, and the damper rule applies within a channel) and ADR 0024
   (`releaseAll` narrows by channel instead of by sound)
