@@ -70,6 +70,63 @@ export function progressionChips(page: Page) {
 /** The key the app saves its state under. */
 export const STORAGE_KEY = 'astrochord';
 
+/** Opens the page with this state saved; a reload then keeps what the app has saved since. */
+export async function openSaved(page: Page, saved: object): Promise<void> {
+  await page.addInitScript(
+    ([key, value]) => {
+      if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value);
+    },
+    [STORAGE_KEY, JSON.stringify(saved)] as const,
+  );
+  await page.goto('/');
+}
+
+/** Puts an analyser before the audio output, for `peak`; call it before `page.goto`. */
+export async function listen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __analyser?: AnalyserNode };
+    const connect = Reflect.get(AudioNode.prototype, 'connect') as (
+      this: AudioNode,
+      ...args: unknown[]
+    ) => unknown;
+
+    function heard(this: AudioNode, ...args: unknown[]): unknown {
+      const [to] = args;
+
+      if (to !== this.context.destination) return connect.apply(this, args);
+
+      if (w.__analyser === undefined) {
+        w.__analyser = this.context.createAnalyser();
+        // The most it can hold.
+        w.__analyser.fftSize = 32768;
+        connect.call(w.__analyser, to);
+      }
+
+      return connect.call(this, w.__analyser);
+    }
+
+    Reflect.set(AudioNode.prototype, 'connect', heard);
+  });
+}
+
+/**
+ * The loudest sample of about the last 0.7 s of what reached the output. Not a number until
+ * something is connected to it, so that no expectation of silence holds before then.
+ */
+export function peak(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const analyser = (window as unknown as { __analyser?: AnalyserNode }).__analyser;
+
+    if (analyser === undefined) return Number.NaN;
+
+    const samples = new Float32Array(analyser.fftSize);
+
+    analyser.getFloatTimeDomainData(samples);
+
+    return samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  });
+}
+
 /** A narrow phone viewport. */
 export const NARROW = { width: 320, height: 640 };
 

@@ -10,9 +10,9 @@ import {
   openChord,
   openExplain,
   openLane,
+  openSaved,
   play,
   progressionChips,
-  STORAGE_KEY,
   tap,
   watchPage,
 } from './helpers.ts';
@@ -46,13 +46,7 @@ async function openSavedLoop(page: Page, speed = FAST): Promise<void> {
     })),
   };
 
-  await page.addInitScript(
-    ([key, value]) => {
-      window.localStorage.setItem(key, value);
-    },
-    [STORAGE_KEY, JSON.stringify(saved)] as const,
-  );
-  await page.goto('/');
+  await openSaved(page, saved);
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
 }
 
