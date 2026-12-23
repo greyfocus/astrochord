@@ -1,5 +1,5 @@
-import { FULL_LEVEL, level } from '$core/sound';
 import { describe, expect, it } from 'vitest';
+import { FULL_LEVEL, level } from '$core/sound';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { MAX_CHORDS } from '$state/progression';

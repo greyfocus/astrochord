@@ -89,10 +89,17 @@ class SynthEngine implements SoundEngine {
     const value = gain * OUTPUT_GAIN;
     const made = this.channels.get(channel);
 
-    // A new channel starts at its gain: nothing sounds through it yet to click, and ramping it while
-    // the context's time is 0 needs cancelAndHoldAtTime, which some browsers lack.
+    // A new channel starts at its gain: nothing sounds through it yet to click.
     if (made === undefined) {
       this.gainFor(channel, value);
+
+      return;
+    }
+
+    // While the context's time is 0, audio has not started and nothing can click. The value is set
+    // outright: a ramp from there needs cancelAndHoldAtTime, which some browsers lack.
+    if (this.setup.context.currentTime === 0) {
+      made.gain.setValueAtTime(value, 0);
 
       return;
     }
