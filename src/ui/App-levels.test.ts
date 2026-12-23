@@ -57,10 +57,10 @@ async function playBar(saved: Saved) {
 }
 
 /** What the wide page draws, lights and lists a moment into the loop. */
-async function seen(arpLevel: number) {
+async function seen(chordsLevel: number, arpLevel: number) {
   await page.viewport(1280, 800);
 
-  const { s, screen } = await playBar({ levels: { chords: 100, arp: arpLevel } });
+  const { s, screen } = await playBar({ levels: { chords: chordsLevel, arp: arpLevel } });
   const all = (selector: string) => [...screen.container.querySelectorAll(selector)];
   const lit = () => all('[data-lit]').map((key) => key.outerHTML);
 
@@ -81,11 +81,13 @@ async function seen(arpLevel: number) {
 }
 
 test('a silent part is still drawn, lit and listed', async () => {
-  const full = await seen(100);
+  const full = await seen(100, 100);
 
   expect(full.lanes.length).toBeGreaterThan(0);
   expect(full.notes.length).toBeGreaterThan(0);
-  expect(await seen(0)).toEqual(full);
+  expect(await seen(100, 0)).toEqual(full);
+  // Notes to copy lists the chords, so only here is the listed part the silent one.
+  expect(await seen(0, 100)).toEqual(full);
 });
 
 /** The notes the chord part hands over in the first bar. */
