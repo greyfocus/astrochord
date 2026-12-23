@@ -16,6 +16,11 @@ import type { Detail, Reveal } from './reveal.svelte.js';
 import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
 
+interface PartChange {
+  readonly on?: boolean;
+  readonly sound?: SoundId;
+}
+
 /** What the page's controls do: change the studio, then tell the player. */
 export class Actions {
   constructor(
@@ -125,17 +130,23 @@ export class Actions {
     });
   };
 
-  togglePart = (part: Part): void => {
-    const on = !this.studio.partsOn[part];
+  /** A change that any part takes, sent to the settings of `part`. */
+  private changePart(part: Part, change: PartChange): void {
+    const changers: Readonly<Record<Part, (to: PartChange) => void>> = {
+      chords: this.changeChordPart,
+      arp: this.changeArp,
+    };
 
-    if (part === 'chords') this.changeChordPart({ on });
-    else this.changeArp({ on });
+    changers[part](change);
+  }
+
+  togglePart = (part: Part): void => {
+    this.changePart(part, { on: !this.studio.partsOn[part] });
   };
 
   /** The sound chooser's choice, once it can play. */
   choosePartSound = (part: Part, sound: SoundId): void => {
-    if (part === 'chords') this.changeChordPart({ sound });
-    else this.changeArp({ sound });
+    this.changePart(part, { sound });
   };
 
   /** Opens the card of the chord at `index`; its tile again closes it. */
