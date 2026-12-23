@@ -22,7 +22,9 @@ const FULL = 'Full: remove a chord to add more.';
 const F_SHARP = 6;
 /** 3/4 at the fastest tempo: 0.9 s a bar. */
 const FAST = { meter: '3/4', tempo: 200 };
-/** Longer than a whole loop of sixteen bars at `FAST`, with room for a slow machine. */
+/** 1.5 s a bar: room to act within a bar on a slow machine. */
+const SLOWER = { meter: '3/4', tempo: 120 };
+/** Longer than a whole loop of sixteen bars at `SLOWER`, with room for a slow machine. */
 const BAR_WAIT = 40_000;
 /** As in the app: how far a tile may stick out and still count as whole. */
 const TOLERANCE = 1;
@@ -30,12 +32,12 @@ const TOLERANCE = 1;
 watchPage();
 
 /** Starts the page with sixteen F♯ major sevenths saved, fast enough to loop in a test. */
-async function openSavedLoop(page: Page): Promise<void> {
+async function openSavedLoop(page: Page, speed = FAST): Promise<void> {
   const saved = {
     version: 1,
     tonic: F_SHARP,
     scale: 'major',
-    ...FAST,
+    ...speed,
     chordKind: 'seventh',
     progression: Array.from({ length: MAX_CHORDS }, (_, i) => ({
       degree: (i % 7) + 1,
@@ -77,6 +79,45 @@ async function waitForBar(page: Page, index: number): Promise<void> {
   );
 }
 
+/** Whether two tiles are whole in the row, read in the very frame the first starts to sound. */
+async function rowAsBarStarts(
+  page: Page,
+  index: number,
+): Promise<{ whole: boolean[]; scrollLeft: number }> {
+  const handle = await page.waitForFunction(
+    ([first, tolerance]) => {
+      const tileAt = (at: number) =>
+        document.querySelector(`[data-focus-key="tile-${String(at)}"]`);
+      const scroller = document.querySelector('.scroll');
+
+      if (scroller === null || tileAt(first)?.closest('[aria-current="true"]') == null) return null;
+
+      const view = scroller.getBoundingClientRect();
+      const whole = [first, first + 1].map((at) => {
+        const box = tileAt(at)?.getBoundingClientRect();
+
+        return (
+          box !== undefined &&
+          box.left >= view.left - tolerance &&
+          box.right <= view.right + tolerance
+        );
+      });
+
+      return { whole, scrollLeft: scroller.scrollLeft };
+    },
+    [index, TOLERANCE] as const,
+    { polling: 'raf', timeout: BAR_WAIT },
+  );
+
+  return (await handle.jsonValue()) as { whole: boolean[]; scrollLeft: number };
+}
+
+async function middleOf(element: Locator): Promise<{ x: number; y: number }> {
+  const box = await element.boundingBox();
+
+  return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
+}
+
 /** With the row at its start: the first tile wholly past its edge, and the last whole one. */
 function edgeTiles(page: Page): Promise<{ firstPast: number; lastWhole: number }> {
   return row(page).evaluate((scroller, tolerance) => {
@@ -102,12 +143,15 @@ test('fills to sixteen, makes room and fills again, and keeps them', async ({ pa
   await expect(page.getByText(FULL)).toBeVisible();
   await expect(button(page, 'Add a chord')).toHaveCount(0);
 
+  await play(page);
+  await waitForBar(page, 0);
   await openChord(page, 'C · I, chord 1');
   await tap(page, 'Remove C · I, chord 1');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS - 1);
   await expect(page.getByText(FULL)).toHaveCount(0);
   await tap(page, 'G · V');
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
+  await expect(button(page, 'Stop')).toBeVisible();
 
   await page.reload();
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
@@ -125,10 +169,11 @@ test('turns the page while playing', async ({ page }) => {
   expect(firstPast).toBeLessThan(MAX_CHORDS - 1);
 
   await play(page);
-  await waitForBar(page, firstPast);
-  await expect(tile(page, firstPast)).toBeInViewport({ ratio: 1 });
-  await expect(tile(page, firstPast + 1)).toBeInViewport({ ratio: 1 });
-  expect(await scrollLeftOf(page)).toBeGreaterThan(0);
+  // No retrying: an assertion that waits would let a row that moves a tile a bar catch up.
+  const turned = await rowAsBarStarts(page, firstPast);
+
+  expect(turned.whole).toEqual([true, true]);
+  expect(turned.scrollLeft).toBeGreaterThan(0);
 
   await tap(page, 'Stop');
   await row(page).evaluate((element) => {
@@ -141,34 +186,29 @@ test('turns the page while playing', async ({ page }) => {
 test('a tap at a bar line opens the tapped chord', async ({ page, browserName }, info) => {
   test.skip(info.project.name.startsWith('desktop'), 'there is no finger to tap with');
   test.slow();
-  await openSavedLoop(page);
+  await openSavedLoop(page, SLOWER);
 
   const { lastWhole } = await edgeTiles(page);
 
   expect(lastWhole).toBeGreaterThan(0);
   // Two bars after it are waited for below.
   expect(lastWhole).toBeLessThan(MAX_CHORDS - 2);
+  // Both are made ready before Play, while the row is at its start and no bar is running.
+  const point = await middleOf(tile(page, 0));
+  const devtools = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+
   await play(page);
   // Once the bar before the next page turn starts, a whole bar is left to act in.
   await waitForBar(page, lastWhole);
 
-  const box = await tile(page, 0).boundingBox();
-  const point = {
-    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
-    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
-  };
-
-  expect(await scrollLeftOf(page)).toBe(0);
-
-  if (browserName === 'chromium') {
+  if (devtools !== null) {
     // A finger that is down over the bar line, where the page would turn under it.
-    const devtools = await page.context().newCDPSession(page);
-
     await devtools.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     await waitForBar(page, lastWhole + 1);
     await devtools.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } else {
-    // WebKit's driver cannot hold a finger down: a whole tap, just before the bar line.
+    // WebKit's driver cannot hold a finger down: a whole tap in the bar before, so there only
+    // the open card is tested.
     await page.touchscreen.tap(point.x, point.y);
   }
 
