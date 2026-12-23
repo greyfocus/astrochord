@@ -198,15 +198,27 @@ export function namedRhythm(k: number, n: number): string | undefined {
   return NAMED_RHYTHMS.find((rhythm) => rhythm.hits === k && rhythm.steps === n)?.hint;
 }
 
-/** What the More row says after its name: each setting inside that is not at its default. */
+/** How a More row names a seed that is not the usual one. */
+export function seedSummary(seed: number, usual: number): string | null {
+  return seed === usual ? null : `seed ${String(seed)}`;
+}
+
+/** What a More row says after its name: each change given, in turn. */
+export function summaryOf(changes: readonly (string | null)[]): string {
+  return changes
+    .filter((change) => change !== null)
+    .map((change) => ` · ${change}`)
+    .join('');
+}
+
+/** What the arpeggiator's More row says after its name: each setting inside not at its default. */
 export function moreSummary(settings: ArpPartSettings, steps: StepCount, fitted: number): string {
   const thinned = fitted < steps;
   const rotate = fittedRotate(settings.rotate, steps);
-  const changed = [
+
+  return summaryOf([
     thinned ? `${hitsLabel(fitted, steps)} rhythm` : null,
     thinned && rotate !== 0 ? `rotated ${String(rotate)}` : null,
-    isSeeded(settings.mode) && settings.seed !== ARP_SEED ? `seed ${String(settings.seed)}` : null,
-  ].filter((part) => part !== null);
-
-  return changed.map((change) => ` · ${change}`).join('');
+    isSeeded(settings.mode) ? seedSummary(settings.seed, ARP_SEED) : null,
+  ]);
 }

@@ -15,6 +15,7 @@
     VOICING_LABELS,
   } from './part-copy.js';
   import { pick } from './pick.js';
+  import RollRow from './RollRow.svelte';
   import SelectField from './SelectField.svelte';
   import Switch from './Switch.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
@@ -63,11 +64,4 @@
 />
 <p class="hint">{PATTERN_HINTS[settings.pattern]}</p>
 {@render steps()}
-<button type="button" class="choice roll" onclick={onroll}>{ROLL_CHORD_PART_LABEL}</button>
-<p class="hint">{ROLL_CHORD_PART_HINT}</p>
-
-<style>
-  .roll {
-    align-self: flex-start;
-  }
-</style>
+<RollRow label={ROLL_CHORD_PART_LABEL} hint={ROLL_CHORD_PART_HINT} {onroll} />

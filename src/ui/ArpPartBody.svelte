@@ -27,6 +27,7 @@
     ROLL_ARP_LABEL,
   } from './part-copy.js';
   import RhythmFields from './RhythmFields.svelte';
+  import RollRow from './RollRow.svelte';
   import SeedField from './SeedField.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
@@ -87,8 +88,7 @@
 <p class="hint">{ARP_GATE_HINT}</p>
 {@render steps()}
 {#if isSeeded(settings.mode)}
-  <button type="button" class="choice roll" onclick={onroll}>{ROLL_ARP_LABEL}</button>
-  <p class="hint">{ROLL_ARP_HINTS[settings.mode]}</p>
+  <RollRow label={ROLL_ARP_LABEL} hint={ROLL_ARP_HINTS[settings.mode]} {onroll} />
 {/if}
 <MoreRow
   label={MORE_LABEL}
@@ -101,9 +101,3 @@
     <SeedField seed={settings.seed} onchange={chooseSeed} />
   {/if}
 </MoreRow>
-
-<style>
-  .roll {
-    align-self: flex-start;
-  }
-</style>

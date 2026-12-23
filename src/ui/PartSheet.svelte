@@ -9,6 +9,7 @@
 
   import type { Actions } from './actions.js';
   import ArpPartBody from './ArpPartBody.svelte';
+  import BassPartBody from './BassPartBody.svelte';
   import ChordsPartBody from './ChordsPartBody.svelte';
   import type { Conductor } from './conductor.svelte.js';
   import LevelSlider from './LevelSlider.svelte';
@@ -140,7 +141,16 @@
         }}
       />
     {:else}
-      {@render steps()}
+      <BassPartBody
+        settings={studio.parts.bass}
+        onchange={actions.changeBass}
+        onroll={actions.rollBass}
+        {steps}
+        moreOpen={reveal.moreOpen.bass}
+        onmore={() => {
+          reveal.moreOpen.bass = !reveal.moreOpen.bass;
+        }}
+      />
     {/if}
   </fieldset>
   {#if !wide && sounds}
