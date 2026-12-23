@@ -15,7 +15,8 @@ export interface BassHit {
   readonly tone: BassTone;
 }
 
-type Spot = Omit<BassHit, 'tone'>;
+/** A note's place in the bar, before it has a tone. */
+export type Spot = Omit<BassHit, 'tone'>;
 
 const TWO_STEPS = stepCount(2);
 const FOUR_STEPS = stepCount(4);
