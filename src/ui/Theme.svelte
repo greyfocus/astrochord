@@ -13,6 +13,8 @@
     --space-s: 0.5rem;
     --space-m: 0.75rem;
     --function-border: 4px;
+    /* The width of the fade at an edge the row of chords goes past. */
+    --row-fade: 1.5rem;
     --heading-size: 1.1rem;
     --disabled-opacity: 0.5;
     --step-size: 2.75rem;

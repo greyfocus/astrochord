@@ -105,11 +105,15 @@
 {/if}
 
 <style>
-  /* The title stays in view while a long row scrolls sideways under it, as wide as what shows. */
+  /*
+   * The title stays in view, over the fades, while a long row scrolls sideways under it, as wide
+   * as what shows.
+   */
   .title {
     grid-column: 1 / -1;
     position: sticky;
     left: 0;
+    z-index: 1;
     width: calc(var(--view-width) - 2 * var(--space-xs));
     display: flex;
     align-items: center;
