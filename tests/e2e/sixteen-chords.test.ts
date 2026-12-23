@@ -13,7 +13,9 @@ import {
   openSaved,
   play,
   progressionChips,
+  row,
   tap,
+  tile,
   watchPage,
 } from './helpers.ts';
 
@@ -48,15 +50,6 @@ async function openSavedLoop(page: Page, speed = FAST): Promise<void> {
 
   await openSaved(page, saved);
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
-}
-
-function tile(page: Page, index: number): Locator {
-  return page.locator(`[data-focus-key="tile-${String(index)}"]`);
-}
-
-/** The row's sideways scroller. */
-function row(page: Page): Locator {
-  return page.locator('.scroll');
 }
 
 function scrollLeftOf(page: Page): Promise<number> {
