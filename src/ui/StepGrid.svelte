@@ -42,7 +42,7 @@
   }
 </script>
 
-<figure style:--part={part === 'chords' ? 'var(--chord-part)' : 'var(--arp-part)'}>
+<figure data-part={part}>
   <figcaption>{caption}</figcaption>
   <div class="container">
     <div class="beats" role="list">

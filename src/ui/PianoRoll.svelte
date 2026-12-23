@@ -78,12 +78,8 @@
     height: var(--lane-height);
   }
 
-  rect[data-part='chords'] {
-    fill: var(--chord-part);
-  }
-
-  rect[data-part='arp'] {
-    fill: var(--arp-part);
+  rect[data-part] {
+    fill: var(--part);
   }
 
   .bar-line {
