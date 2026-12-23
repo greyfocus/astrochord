@@ -1,12 +1,15 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import PlayBar from './PlayBar.svelte';
+// For the styles that keep a quiet status off the screen.
+import './Theme.svelte';
 
 const props = {
   playing: false,
   disabled: false,
   position: '4 bars',
   status: 'Sound on.',
+  quiet: true,
   ontoggle: vi.fn(),
 };
 
@@ -24,6 +27,24 @@ test('shows Play, the position and the audio status', async () => {
   await expect.element(screen.getByText('4 bars')).toBeVisible();
   await expect.element(screen.getByRole('status')).toHaveTextContent('Sound on.');
   await expect.element(screen.getByText('Add a chord to play.')).not.toBeInTheDocument();
+});
+
+test.each([
+  'Sound on.',
+  'Sound is paused.',
+  "Sound couldn't start. You can still build a progression.",
+])('at the foot of a narrow phone, "%s" leaves the bar as tall as Play', async (status) => {
+  const quiet = status === 'Sound on.';
+  const screen = await render(PlayBar, { ...props, status, quiet, hintBeside: true });
+
+  screen.container.style.width = '296px';
+
+  const play = screen.getByRole('button', { name: 'Play' }).element().getBoundingClientRect();
+  const shown = screen.getByRole('status').element().getBoundingClientRect();
+
+  expect(screen.container.getBoundingClientRect().height).toBe(play.height);
+  expect(shown.width > 1).toBe(!quiet);
+  expect(screen.getByText('4 bars').elements()).toHaveLength(quiet ? 1 : 0);
 });
 
 test('shows Stop while playing', async () => {
@@ -47,6 +68,7 @@ test('beside the button, the hint to add a chord leaves the bar as tall as it is
     disabled: true,
     position: '',
     status: 'Sound on.',
+    quiet: true,
     hintBeside: true,
     ontoggle: vi.fn(),
   };
@@ -57,4 +79,29 @@ test('beside the button, the hint to add a chord leaves the bar as tall as it is
   await expect.element(screen.getByText('Add a chord to play.')).toBeVisible();
   await screen.rerender({ ...given, disabled: false, position: '1 bar' });
   expect(height()).toBe(before);
+});
+
+test.each([true, false])(
+  'with no chords, a status that asks for something stands alone (beside: %s)',
+  async (hintBeside) => {
+    const status = 'Sound is paused.';
+    const given = { ...props, disabled: true, position: '', status, quiet: false, hintBeside };
+    const screen = await render(PlayBar, given);
+
+    await expect.element(screen.getByText(status)).toBeVisible();
+    expect(screen.getByText('Add a chord to play.').elements()).toHaveLength(0);
+  },
+);
+
+test('words taller than Play grow upwards from it', async () => {
+  const status = "Sound couldn't start. You can still build a progression.";
+  const screen = await render(PlayBar, { ...props, status, quiet: false, hintBeside: true });
+
+  screen.container.style.width = '180px';
+
+  const bar = screen.container.getBoundingClientRect();
+  const play = screen.getByRole('button', { name: 'Play' }).element().getBoundingClientRect();
+
+  expect(bar.height).toBeGreaterThan(play.height);
+  expect(play.bottom).toBeCloseTo(bar.bottom, 0);
 });

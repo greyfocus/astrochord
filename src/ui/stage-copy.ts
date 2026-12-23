@@ -19,7 +19,7 @@ export const PROGRESSION_TITLE = 'Your progression';
 
 export const EXPLAIN_BUTTON_LABEL = 'Explain the progression';
 
-export const PLUS_TILE_LABEL = 'Add a chord';
+export const PLUS_LABEL = 'Add a chord';
 
 export const START_HERE = 'Start here';
 

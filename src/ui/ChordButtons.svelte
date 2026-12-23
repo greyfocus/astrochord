@@ -36,7 +36,7 @@
     onpick={actions.tap}
     onkind={actions.changeKind}
   />
-  <div class="tools">
+  <div class="tools" class:wide>
     <button
       type="button"
       class="choice opens"
@@ -77,5 +77,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-s);
+  }
+
+  /* As wide as the pane, like the chord buttons, and set apart from them. */
+  .tools.wide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: var(--space-m);
+    border-top: var(--control-border);
   }
 </style>

@@ -120,14 +120,16 @@ test('short: the progression card gives focus back to Explain', async () => {
 });
 
 test.each([
-  [852, 393, false],
-  [393, 852, true],
-])('at %i by %i the status shows over a sheet: %s', async (width, height, shown) => {
+  [852, 393],
+  [393, 852],
+])('at %i by %i "Sound on." is for screen readers only', async (width, height) => {
   const { screen } = await mountLoop(width, height);
 
-  await openLane(screen, 'chords');
   await expect.poll(() => status(screen)?.textContent).toBe('Sound on.');
-  await expect.poll(() => seen(status(screen) as Element)).toBe(shown);
+  expect(seen(status(screen) as Element)).toBe(false);
+
+  await openLane(screen, 'chords');
+  expect(seen(status(screen) as Element)).toBe(false);
 });
 
 test('short: a failure stays in view over a sheet', async () => {

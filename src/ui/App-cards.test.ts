@@ -115,7 +115,7 @@ test.each([
   await expect.element(chip(screen, next)).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('removing the only chord focuses Try a preset, which takes the + tile’s place', async () => {
+test('removing the only chord focuses Try a preset, which takes the + button’s place', async () => {
   const s = setup();
   const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore() });
 

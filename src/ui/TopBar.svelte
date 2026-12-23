@@ -20,9 +20,11 @@
     reveal: Reveal;
     wide: boolean;
     status: string;
+    /** Whether the status is for screen readers only. */
+    quiet: boolean;
   }
 
-  const { studio, conductor, actions, reveal, wide, status }: Props = $props();
+  const { studio, conductor, actions, reveal, wide, status, quiet }: Props = $props();
 
   /** Undo disables its own button: the progression it brought back takes focus. */
   function undo(): void {
@@ -59,6 +61,7 @@
         disabled={studio.progression.length === 0}
         position=""
         {status}
+        {quiet}
         ontoggle={actions.toggle}
       />
     </div>
@@ -129,51 +132,52 @@
   }
 
   /*
-   * The controls stay on one line from 1024 pixels. The scale hint and what Play says share a
-   * second line of fixed height, out of the flow, so their text never moves the panes below.
+   * One row from 1024 pixels. Its boxes stand on one line, each with its label above it, and what
+   * Play has to say takes the label's place over the transport, so nothing it says moves the panes.
    */
   .wide {
+    --bar-gap: clamp(var(--space-s), 4.5vw - 2.25rem, 1.5rem);
     flex-wrap: wrap;
-    --second-line: calc(var(--small-text) * 2.5);
-    position: relative;
-    padding-bottom: var(--second-line);
-    justify-content: flex-start;
-    align-items: flex-start;
-    column-gap: var(--space-s);
+    align-items: flex-end;
+    gap: var(--space-s) var(--bar-gap);
   }
 
+  /* Level with the boxes, and set apart from the first of them. */
   .wide h1 {
+    display: flex;
+    align-items: center;
+    height: var(--touch-target);
     margin: 0;
+    padding-right: var(--bar-gap);
+    border-right: var(--control-border);
   }
 
-  /* Its buttons stand level with the controls, under their labels. */
   .transport {
-    align-self: flex-end;
+    position: relative;
     display: flex;
-    align-items: flex-start;
     gap: var(--space-s);
     margin-left: auto;
+    /* The room the labels take beside it, kept when large text wraps the bar. */
+    --label-line: calc(1.25 * var(--small-text) + var(--space-xs));
+    padding-top: var(--label-line);
   }
 
-  .wide :global(.under),
+  .transport :global(.play button) {
+    min-width: 6rem;
+  }
+
+  /*
+   * On the label line; a longer message grows a second line up into the bar's padding. It keeps to
+   * the transport's side, clear of the last label at 1024 pixels.
+   */
   .transport :global(.messages) {
     position: absolute;
-    bottom: 0;
-    line-height: 1.25;
-  }
-
-  .wide :global(.under) {
-    left: 0;
-    max-width: 40%;
-  }
-
-  .transport :global(.messages) {
     right: 0;
-    max-width: 60%;
+    bottom: calc(100% - var(--label-line) + var(--space-xs));
+    width: max-content;
+    max-width: max(100%, 28vw);
     text-align: right;
-  }
-
-  .transport :global(.messages p) {
-    margin: 0;
+    text-wrap: balance;
+    pointer-events: none;
   }
 </style>

@@ -6,6 +6,7 @@ import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Reveal } from './reveal.svelte.js';
 import Stage from './Stage.svelte';
+import './Theme.svelte';
 import { studioOf } from './views-fixtures';
 import { controls } from './conductor-fixtures';
 
@@ -35,15 +36,26 @@ const columns = (container: Element) => {
 
 const EIGHT: readonly Degree[] = [1, 1, 1, 1, 1, 1, 1, 1];
 
-test('the grid has an equal column per bar, and one more for the + tile', async () => {
+test('the grid has an equal column per bar and nothing beside them', async () => {
   const screen = await render(Stage, props([1, 6, 4, 5]));
   const [first = 0, ...rest] = columns(screen.container);
-  const plus = rest.pop();
 
   expect(rest).toHaveLength(3);
 
   for (const width of rest) expect(width).toBeCloseTo(first, 0);
-  expect(plus).toBeLessThan(first);
+});
+
+test('the lanes take the whole width, with + at the end of the title line', async () => {
+  const screen = await render(Stage, props([1, 6, 4, 5]));
+  const box = (selector: string) =>
+    (screen.container.querySelector(selector) as HTMLElement).getBoundingClientRect();
+  const grid = box('.grid');
+
+  // Half a column gap goes over each side of a lane.
+  expect(box('.lane').left).toBeLessThanOrEqual(grid.left);
+  expect(box('.lane').right).toBeGreaterThanOrEqual(grid.right);
+  expect(box('.plus').right).toBeCloseTo(grid.right, 0);
+  expect(box('.plus').bottom).toBeLessThanOrEqual(box('.tile').top);
 });
 
 test('a full progression has only the bar columns', async () => {

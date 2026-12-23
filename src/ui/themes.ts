@@ -1,6 +1,7 @@
 /** A colour the page uses, named for its role. Each is the custom property `--<token>`. */
 export type ColourToken =
   | 'ink'
+  | 'panel'
   | 'surface'
   | 'border'
   | 'text'
@@ -38,6 +39,7 @@ const DARK: ThemeDef = {
   scheme: 'dark',
   colours: {
     ink: '#11131a',
+    panel: '#171a25',
     surface: '#1c2030',
     border: '#3a4160',
     text: '#e8eaf0',

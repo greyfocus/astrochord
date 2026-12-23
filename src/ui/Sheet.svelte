@@ -3,6 +3,7 @@
   down. It is not modal, so the page above it stays in use.
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Snippet } from 'svelte';
 
   import { CLOSE_SHEET_LABEL, EXPAND_LABEL, SHRINK_LABEL } from './card-copy.js';
@@ -20,11 +21,24 @@
   /** A press that moves no further than this is a tap. */
   const TAP_SLOP = 12;
 
+  let sheet = $state<HTMLElement>();
   let full = $state(false);
   let startY: number | null = $state(null);
   let dragged = false;
+  /** Whether the user is moving the sheet to another height: only then does its top slide. */
+  let sliding = $state(false);
   /** How far down the held handle has moved the sheet's top. */
   let drag = $state(0);
+
+  /** Lets the sheet's top slide to where it is going, if it is not there already. */
+  function slide(): void {
+    sliding = true;
+    void tick().then(() => {
+      if (sheet?.getAnimations().some((each) => each instanceof CSSTransition) !== true) {
+        sliding = false;
+      }
+    });
+  }
 
   function press(event: PointerEvent): void {
     startY = event.clientY;
@@ -40,6 +54,7 @@
 
     const down = event.clientY - startY;
 
+    slide();
     cancel();
     dragged = Math.abs(down) > TAP_SLOP;
 
@@ -62,6 +77,7 @@
   function toggle(event: MouseEvent): void {
     if (event.detail > 0 && dragged) return;
 
+    slide();
     full = !full;
   }
 </script>
@@ -69,11 +85,15 @@
 <svelte:window onpointermove={move} onpointerup={release} onpointercancel={cancel} />
 
 <section
+  bind:this={sheet}
   class="sheet"
   class:full
-  class:held={startY !== null}
+  class:sliding={sliding && startY === null}
   style:--drag="{drag}px"
   aria-label={label}
+  ontransitionend={() => {
+    sliding = false;
+  }}
 >
   <div class="bar">
     <button
@@ -154,11 +174,14 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
+    overscroll-behavior: none;
     display: flex;
     flex-direction: column;
     gap: var(--space-m);
-    padding: var(--space-xs) var(--space-m) var(--space-m);
+    /* In line with the page behind it; the sheet itself keeps clear of the safe area. */
+    padding: var(--space-xs)
+      calc(var(--page-right, var(--space-m)) - env(safe-area-inset-right, 0px)) var(--space-m)
+      calc(var(--page-left, var(--space-m)) - env(safe-area-inset-left, 0px));
   }
 
   .body > :global(*) {
@@ -168,11 +191,10 @@
   @media (prefers-reduced-motion: no-preference) {
     .sheet {
       animation: rise 0.2s ease-out;
-      transition: top 0.2s ease-out;
     }
 
-    .held {
-      transition: none;
+    .sliding {
+      transition: top 0.2s ease-out;
     }
   }
 

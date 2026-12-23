@@ -151,21 +151,10 @@ test('the compact play bar sticks to the bottom of the screen', async () => {
   expect(getComputedStyle(bar).bottom).toBe('0px');
 });
 
-test('the wide top bar is one row at 1024 pixels, the scale hint under it', async () => {
-  const { screen } = await mount(1024, 768);
-  const top = (name: Element) => name.getBoundingClientRect().top;
-  const play = screen.getByRole('button', { name: 'Play' }).element();
-  const meter = screen.getByRole('button', { name: '4/4' }).element();
-  const hint = screen.getByText('Major: bright and settled.').element();
-
-  expect(top(play)).toBeLessThan(meter.getBoundingClientRect().bottom);
-  expect(top(hint)).toBeGreaterThanOrEqual(meter.getBoundingClientRect().bottom);
-});
-
 test.each([
   [1024, 768],
   [1280, 800],
-])('at %i by %i the panes do not move as the status and hint change', async (width, height) => {
+])('at %i by %i the panes do not move as the status changes', async (width, height) => {
   await page.viewport(width, height);
 
   const connectAudio = () => Promise.reject(new Error('no audio'));
@@ -177,7 +166,7 @@ test.each([
   await expect.element(screen.getByText(/^Sound couldn't start/)).toBeVisible();
   expect(top()).toBe(empty);
   await screen.getByRole('button', { name: 'Clear', exact: true }).first().click();
-  await expect.element(screen.getByText('Add a chord to play.')).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Play' })).toBeDisabled();
   expect(top()).toBe(empty);
 });
 

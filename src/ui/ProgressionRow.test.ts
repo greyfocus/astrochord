@@ -44,7 +44,7 @@ function props(
 const tile = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
   screen.getByRole('button', { name, exact: true });
 
-test('shows a named tile per chord with its function, then the + tile', async () => {
+test('shows a named tile per chord with its function, and the + button', async () => {
   const onplus = vi.fn();
   const screen = await render(ProgressionRow, props({ onplus }));
   const items = screen.getByRole('listitem').elements();
@@ -61,7 +61,7 @@ test('shows a named tile per chord with its function, then the + tile', async ()
   expect(onplus).toHaveBeenCalledOnce();
 });
 
-test('a full progression has no + tile', async () => {
+test('a full progression has no + button', async () => {
   const screen = await render(ProgressionRow, props({ full: true }));
 
   await expect.element(tile(screen, 'Add a chord')).not.toBeInTheDocument();

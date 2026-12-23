@@ -131,10 +131,25 @@ test('rebuilds the audio when the context stays dead after a tap', async ({ page
     await context.suspend();
     context.resume = () => new Promise<void>(() => undefined);
   });
+  // The page has heard of it: a tap sooner than that can find WebKit still going.
+  await expect(page.getByText('Sound is paused. Tap a chord or Play to wake it.')).toBeVisible();
+  // Stop shows for a moment only, too short to look for from outside: the page notes each label.
+  await button(page, 'Stop').evaluate((element) => {
+    const labels: string[] = [];
+
+    (window as unknown as { __labels: string[] }).__labels = labels;
+    new MutationObserver(() => labels.push(element.textContent.trim())).observe(element, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+  });
   await tap(page, 'Stop');
   await play(page);
   // Play first starts on the dead context; only the drop, after the probe, ends it.
-  await expect(button(page, 'Stop')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __labels: string[] }).__labels))
+    .toEqual(['Play', 'Stop', 'Play']);
   expect(await contextCount(page)).toBe(1);
   await expect(button(page, 'Play')).toBeVisible();
   await expect(page.getByText('Sound is paused. Tap a chord or Play to wake it.')).toBeVisible();

@@ -2,6 +2,8 @@
 
 <style>
   :global(html) {
+    /* What is behind the content: the page, or a pane of the wide layout. */
+    --backdrop: var(--ink);
     --control-border: 1px solid var(--border);
     --body-text: 1rem;
     --touch-target: 44px;
@@ -23,8 +25,8 @@
     --swatch-size: 1rem;
     --sheet-half: 60dvh;
     /* Capped by the screen's width, so large text leaves the middle pane room. */
-    --left-pane: min(18rem, 28vw);
-    --right-pane: min(22rem, 34vw);
+    --left-pane: min(19rem, 29vw);
+    --right-pane: min(23.5rem, 34vw);
     --page-max: 100rem;
   }
 
@@ -86,6 +88,13 @@
     color: inherit;
     font: inherit;
     font-size: var(--body-text);
+  }
+
+  /* One that only explains or adds, beside a heading: no box of its own to compete with it. */
+  :global(button.choice.plain) {
+    border-color: transparent;
+    background: none;
+    color: var(--muted);
   }
 
   :global(button.choice[aria-pressed='true']) {

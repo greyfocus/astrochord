@@ -6,6 +6,7 @@ import type { Key } from '$core/harmony';
 import type { ChordKind } from '$core/theory';
 import { noteName } from '$core/theory';
 import ChordPalette from './ChordPalette.svelte';
+import './Theme.svelte';
 
 function props(
   overrides: { key?: Partial<Key>; kind?: ChordKind } & Partial<
@@ -126,9 +127,9 @@ test('calls back with the tapped chord, borrowed or not', async () => {
 const FUNCTION_COLOUR = 'rgb(1, 2, 3)';
 
 function withFunctionColour(): void {
-  document.documentElement.style.setProperty('--function', FUNCTION_COLOUR);
-  document.documentElement.style.setProperty('--function-border', '4px');
-  document.documentElement.style.setProperty('--control-border', '1px solid rgb(58, 65, 96)');
+  for (const token of ['--tonic', '--subdominant']) {
+    document.documentElement.style.setProperty(token, FUNCTION_COLOUR);
+  }
 }
 
 test('a palette button has a thick left border in the --function colour', async () => {
@@ -150,4 +151,28 @@ test('a borrowed palette button has a dashed border', async () => {
 
   expect(getComputedStyle(flatSix).borderTopStyle).toBe('dashed');
   expect(getComputedStyle(flatSix).borderLeftColor).toBe(FUNCTION_COLOUR);
+});
+
+test('wide explains the scale under its name; compact leaves that to the key sheet', async () => {
+  const screen = await render(ChordPalette, props({ key: { scale: 'dorian' } }));
+  const hint = screen.getByText('Dorian: minor, with a brighter sixth note.');
+
+  await expect.element(hint).toBeVisible();
+  await screen.rerender(props({ key: { scale: 'dorian' }, wide: false }));
+  await expect.element(hint).not.toBeInTheDocument();
+});
+
+test('wide: the chord buttons stand in two equal columns that hold the longest names', async () => {
+  const key: Partial<Key> = { tonic: noteName('F#'), scale: 'major' };
+  const screen = await render(ChordPalette, props({ key, kind: 'seventh' }));
+
+  // The left pane's inside at 1024 pixels.
+  screen.container.style.width = '270px';
+
+  const chords = [...screen.container.querySelectorAll<HTMLElement>('.chord')];
+
+  expect(new Set(chords.map((each) => Math.round(each.offsetWidth))).size).toBe(1);
+  expect(new Set(chords.map((each) => each.offsetLeft)).size).toBe(2);
+
+  for (const each of chords) expect(each.scrollWidth).toBeLessThanOrEqual(each.clientWidth);
 });

@@ -11,6 +11,7 @@
   import { FUNCTION_NAMES, FUNCTION_ORDER, FUNCTION_TEXT } from './function-copy.js';
   import MoreRow from './MoreRow.svelte';
   import { ROLL_PROGRESSION_HINT } from './preset-copy.js';
+  import { SCALE_HINTS } from './scale-copy.js';
   import {
     ABOUT_CHORDS_LABEL,
     ADD_HINT,
@@ -44,12 +45,12 @@
   let borrowedOpen = $state(false);
 </script>
 
-<div class="palette">
+<div class="palette" class:wide>
   <div class="heading">
     <h2 id="chords-title">{chordsIn(key)}</h2>
     <button
       type="button"
-      class="choice opens"
+      class="choice opens plain"
       aria-label={ABOUT_CHORDS_LABEL}
       aria-expanded={about}
       onclick={() => {
@@ -64,6 +65,8 @@
     <p class="hint">{NUMERALS_HINT}</p>
     <p class="hint">{ROLL_PROGRESSION_HINT}</p>
   {/if}
+  <!-- Compact has it beside each scale to choose from. -->
+  {#if wide}<p class="hint">{SCALE_HINTS[key.scale]}</p>{/if}
   <div class="legend">
     {#each FUNCTION_ORDER as name (name)}
       <button
@@ -79,7 +82,7 @@
     {/each}
   </div>
   {#if explained !== null}<p class="hint">{FUNCTION_TEXT[explained]}</p>{/if}
-  <div class="buttons" role="group" aria-label={KINDS_LABEL}>
+  <div class="buttons kinds" role="group" aria-label={KINDS_LABEL}>
     {#each CHORD_KINDS as kind (kind)}
       <button
         type="button"
@@ -167,9 +170,26 @@
     gap: var(--space-s);
   }
 
+  /* In a pane the buttons line up in columns. */
+  .wide .buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Its words fit half the narrowest pane in large text too. */
+  .wide .kinds button {
+    padding-inline: var(--space-xs);
+  }
+
+  .wide .chord {
+    text-align: left;
+  }
+
   /* The legend explains the colours; it must not read as more chords to tap. */
   .legend {
     gap: 0;
+    /* The first swatch stands under the heading's first letter. */
+    margin-left: calc(-1 * var(--space-xs) - 1px);
   }
 
   .legend button.choice {

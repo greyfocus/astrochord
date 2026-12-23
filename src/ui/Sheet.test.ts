@@ -1,4 +1,4 @@
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import Sheet from './Sheet.svelte';
@@ -141,4 +141,38 @@ test('is not modal: nothing outside it is made inert or hidden', async () => {
   await open();
   expect(document.querySelectorAll('[inert], [aria-hidden="true"], [aria-modal]')).toHaveLength(0);
   outside.remove();
+});
+
+const slides = (sheet: Element) =>
+  sheet.getAnimations().some((each) => each instanceof CSSTransition);
+
+test('the sheet slides to another height only when its handle sends it there', async () => {
+  const { sheet, handle } = await open();
+  const element = sheet.element() as HTMLElement;
+
+  // What is above the sheet changed: its top goes along at once.
+  element.style.setProperty('--half-top', '300px');
+  expect(slides(element)).toBe(false);
+  expect(getComputedStyle(element).top).toBe('300px');
+
+  (handle().element() as HTMLElement).click();
+  await tick();
+  expect(slides(element)).toBe(true);
+  await expect.poll(() => getComputedStyle(element).top).toBe('0px');
+  await expect.poll(() => element.classList.contains('sliding')).toBe(false);
+});
+
+test('a drag let go where it began leaves nothing to slide later', async () => {
+  const { sheet, handle } = await open();
+
+  drag(handle().element(), -30);
+  await tick();
+  await expect.poll(() => sheet.element().classList.contains('sliding')).toBe(false);
+});
+
+test('the sheet does not bounce at its ends', async () => {
+  const { screen } = await open();
+  const body = screen.getByText('Inside').element().parentElement as HTMLElement;
+
+  expect(getComputedStyle(body).overscrollBehaviorY).toBe('none');
 });

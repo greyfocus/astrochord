@@ -24,6 +24,7 @@ async function mount(wide: boolean) {
     reveal,
     wide,
     status: 'Sound on.',
+    quiet: false,
   });
 
   return { s, studio, conductor, reveal, screen };

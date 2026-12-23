@@ -259,9 +259,9 @@
     position: sticky;
     bottom: 0;
     padding-block: var(--space-s);
-    background: var(--ink);
+    background: var(--backdrop);
     /* Fills the scroller's bottom padding, where the card would show through under it. */
-    box-shadow: 0 var(--space-m) var(--ink);
+    box-shadow: 0 var(--space-m) var(--backdrop);
   }
 
   /* A short window has no room to hold it: it ends the card. */
