@@ -2,6 +2,9 @@ const BYTES_PER_MEGABYTE = 1_000_000;
 const SIZE_DECIMALS = 1;
 const PERCENT = 100;
 
+/** The label over the Sound control. */
+export const SOUND_FIELD_LABEL = 'Sound';
+
 /** The Sound control's button, naming the part's sound. */
 export const soundLabel = (name: string): string => `Sound: ${name}`;
 

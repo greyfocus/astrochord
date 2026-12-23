@@ -4,6 +4,7 @@ import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { BIG_SOUND } from './conductor-fixtures';
 import type { SoundLoad } from './sound-chooser.svelte.js';
 import SoundPicker from './SoundPicker.svelte';
+import './Theme.svelte';
 
 function props(load: SoundLoad | null = null, isLoaded = vi.fn(() => false)) {
   return {
@@ -162,9 +163,10 @@ test('the closed row shows a running or failed load', async () => {
 
   await expect.element(closed()).not.toHaveTextContent('Loading');
   await closed().click();
-  await expect.element(closed()).toMatchTextContent('Sound: Second test sound ▸ · Loading · 40%');
+  await expect.element(closed()).toHaveAccessibleName('Sound: Second test sound · Loading · 40%');
+  await expect.element(closed()).toMatchTextContent('Second test sound · Loading · 40%');
   await screen.rerender(props(failed));
-  await expect.element(closed()).toMatchTextContent("▸ · Couldn't load");
+  await expect.element(closed()).toMatchTextContent("Second test sound · Couldn't load");
 });
 
 test('cancelling the download of the part\u2019s own sound does not say it is ready', async () => {
@@ -174,4 +176,22 @@ test('cancelling the download of the part\u2019s own sound does not say it is re
   await screen.rerender({ ...own, load: loading(0.4) });
   await screen.rerender(own);
   await expect.element(screen.getByRole('status')).toHaveTextContent('');
+});
+
+test('the sounds hang from the field in one box, under the label Sound', async () => {
+  const screen = await render(SoundPicker, props());
+  const field = toggle(screen).element();
+  const box = field.parentElement as HTMLElement;
+
+  await expect.element(screen.getByText('Sound', { exact: true })).toBeVisible();
+  expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  await toggle(screen).click();
+
+  const list = screen.getByRole('list', { name: 'Sound', exact: true }).element();
+
+  expect(box.contains(list)).toBe(true);
+  expect(list.getBoundingClientRect().top).toBeCloseTo(field.getBoundingClientRect().bottom, 0);
+  expect(list.getBoundingClientRect().width).toBeCloseTo(field.getBoundingClientRect().width, 0);
+  expect(getComputedStyle(box).borderTopStyle).toBe('solid');
+  expect(getComputedStyle(field).borderTopWidth).toBe('0px');
 });
