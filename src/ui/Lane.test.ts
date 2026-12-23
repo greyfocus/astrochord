@@ -1,10 +1,12 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import type { Part } from '$core/arrangement';
 import { position } from '$core/time';
 import type { Position } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import Lane from './Lane.svelte';
+import './Theme.svelte';
 import { studioOf } from './views-fixtures';
 import { lane } from './app-fixtures';
 
@@ -22,6 +24,7 @@ function props(part: Part, from = studio) {
     expanded: false,
     hidden: false,
     onopen: vi.fn(),
+    ontoggle: vi.fn(),
   };
 }
 
@@ -99,6 +102,7 @@ test('a hidden lane is not shown', async () => {
   const screen = await mount({ ...props('arp'), hidden: true });
 
   await expect.element(lane(screen, 'arp')).not.toBeVisible();
+  await expect.element(screen.getByRole('switch', { includeHidden: true })).not.toBeVisible();
 });
 
 test('the off chord lane says how to add the chords', async () => {
@@ -108,3 +112,86 @@ test('the off chord lane says how to add the chords', async () => {
     .element(screen.getByRole('button', { name: 'Chords Off · tap to add the chords' }))
     .toBeVisible();
 });
+
+const dotOf = (container: Element) => container.querySelector('[role="switch"]') as HTMLElement;
+
+test('the dot is a switch of its own', async () => {
+  const given = props('arp');
+  const screen = await mount(given);
+  const dot = screen.getByRole('switch', { name: 'Arp lane', exact: true });
+  const button = lane(screen, 'arp').element();
+
+  await expect.element(dot).toHaveAttribute('aria-checked', 'true');
+  await dot.click();
+  expect(given.ontoggle).toHaveBeenCalledTimes(1);
+  expect(given.onopen).not.toHaveBeenCalled();
+  expect(button.contains(dot.element())).toBe(false);
+  (dot.element() as HTMLElement).focus();
+  await userEvent.tab();
+  expect(document.activeElement).toBe(button);
+  await screen.rerender({ ...given, on: false });
+  await expect.element(dot).toHaveAttribute('aria-checked', 'false');
+});
+
+/** What is hit at a point of a box, as fractions of its width and height. */
+function hit(box: DOMRect, x: number, y: number): Element | null {
+  return document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+}
+
+test('a tap anywhere else opens the lane', async () => {
+  const screen = await mount(props('arp'));
+  const button = lane(screen, 'arp').element();
+  const name = screen.getByText('Arp', { exact: false }).element().getBoundingClientRect();
+  const roll = (screen.container.querySelector('svg') as SVGElement).getBoundingClientRect();
+
+  for (const found of [hit(name, 0.1, 0.5), hit(roll, 0.5, 0.5), hit(roll, 0.99, 0.5)])
+    expect(found?.closest('button')).toBe(button);
+});
+
+test.each(['4rem', '2.5rem'])(
+  'the dot is at least 44 by 44 pixels, inside its lane, and clear of the name: %s',
+  async (height) => {
+    const screen = await mount(props('chords'));
+
+    screen.container.style.setProperty('--lane-height', height);
+
+    const dot = dotOf(screen.container).getBoundingClientRect();
+    const around = (screen.container.querySelector('.lane') as Element).getBoundingClientRect();
+    const range = document.createRange();
+
+    range.selectNodeContents(screen.getByText('Chords', { exact: false }).element());
+
+    expect(dot.width).toBeGreaterThanOrEqual(44);
+    expect(dot.height).toBeGreaterThanOrEqual(44);
+    expect(dot.left).toBeGreaterThanOrEqual(around.left);
+    expect(dot.top).toBeGreaterThanOrEqual(around.top);
+    expect(dot.right).toBeLessThanOrEqual(around.right);
+    expect(dot.bottom).toBeLessThanOrEqual(around.bottom);
+    expect(range.getBoundingClientRect().left).toBeGreaterThanOrEqual(dot.right);
+
+    const mark = (dotOf(screen.container).firstElementChild as Element).getBoundingClientRect();
+    const name = range.getBoundingClientRect();
+
+    expect(Math.abs(mark.top + mark.height / 2 - (name.top + name.height / 2))).toBeLessThan(2);
+
+    for (const x of [0.05, 0.5, 0.95])
+      for (const y of [0.05, 0.5, 0.95])
+        expect(hit(dot, x, y)?.closest('button')).toBe(dotOf(screen.container));
+  },
+);
+
+test.each(['chords', 'arp'] as const)(
+  'the %s dot is filled when on and an outline when off',
+  async (part) => {
+    const given = props(part);
+    const screen = await mount(given);
+    const mark = () => getComputedStyle(dotOf(screen.container).firstElementChild as Element);
+    const clear = 'rgba(0, 0, 0, 0)';
+
+    expect(mark().backgroundColor).not.toBe(clear);
+    await screen.rerender({ ...given, on: false });
+    expect(mark().backgroundColor).toBe(clear);
+    expect(Number.parseFloat(mark().borderTopWidth)).toBeGreaterThan(0);
+    expect(mark().borderTopColor).not.toBe(clear);
+  },
+);

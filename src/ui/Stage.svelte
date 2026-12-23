@@ -181,6 +181,9 @@
           onopen={(opener: HTMLElement) => {
             actions.openLane(part, opener);
           }}
+          ontoggle={() => {
+            actions.togglePart(part);
+          }}
         />
       {/each}
     </div>

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { Part } from '$core/arrangement';
 import type { Degree } from '$core/theory';
 import { START_DELAY } from '$playback/player';
@@ -14,10 +14,12 @@ import {
   memoryStore,
   openLane,
   renderApp,
+  settle,
   setup,
   tapChord,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import { LANE_SWITCH_LABELS } from './part-copy.js';
 import { ALL_OFF_NOTE, LANE_HINT, TILE_HINT } from './stage-copy.js';
 import { PART_CAPTIONS } from './views-copy.js';
 
@@ -202,4 +204,87 @@ test('the chord part’s switch is kept for the next visit', async () => {
 
   await openLane(again, 'chords');
   await expect.element(partSwitch(again, 'chords')).toHaveAttribute('aria-checked', 'false');
+});
+
+const dot = (screen: Screen, part: Part) =>
+  screen.getByRole('switch', { name: LANE_SWITCH_LABELS[part], exact: true });
+const row = (screen: Screen) => screen.container.querySelector('.scroll') as HTMLElement;
+const laneHeight = (screen: Screen, part: Part) =>
+  lane(screen, part).element().getBoundingClientRect().height;
+
+test('the dot switches a part while playing and opens nothing', async () => {
+  const { s, screen } = await mount({ on: BOTH_ON, degrees: SIXTEEN }, [320, 400]);
+
+  await play(screen);
+  s.at(START_DELAY + INTO_BAR);
+  // The first bar turns the row to its tile: only after that is the row left where it is put.
+  await expect.poll(() => screen.container.querySelector('[aria-current="true"]')).not.toBeNull();
+  await settle();
+
+  const target = dot(screen, 'arp').element() as HTMLElement;
+
+  target.scrollIntoView({ block: 'center' });
+  row(screen).scrollLeft = 100;
+
+  const stands = () => [row(screen).scrollLeft, window.scrollY, laneHeight(screen, 'arp')];
+  const before = stands();
+
+  expect(before[0]).toBeGreaterThan(0);
+  expect(before[1]).toBeGreaterThan(0);
+
+  for (const checked of ['false', 'true']) {
+    // As a tap does it, and not through the test's click, which first scrolls the row to bring
+    // the dot out of the scroll padding, as no tap does.
+    target.focus();
+    target.click();
+    await expect.element(dot(screen, 'arp')).toHaveAttribute('aria-checked', checked);
+    await settle();
+    await expect.element(dot(screen, 'arp')).toHaveFocus();
+    expect(stands()).toEqual(before);
+    expect(screen.container.querySelector('.sheet')).toBeNull();
+    await expect.element(screen.getByText(LANE_HINT, { exact: false })).toBeInTheDocument();
+  }
+});
+
+test('Space on the dot switches the part, not Play', async () => {
+  const { screen } = await mount({ on: BOTH_ON });
+
+  (dot(screen, 'chords').element() as HTMLElement).focus();
+  await userEvent.keyboard(' ');
+  await expect.element(dot(screen, 'chords')).toHaveAttribute('aria-checked', 'false');
+  await expect.element(chip(screen, 'Play')).toBeVisible();
+});
+
+test('over a part’s sheet the dot and the sheet’s switch stay in step', async () => {
+  const { screen } = await mount({ on: BOTH_ON });
+
+  const both = async (checked: string) => {
+    await expect.element(dot(screen, 'arp')).toHaveAttribute('aria-checked', checked);
+    await expect.element(partSwitch(screen, 'arp')).toHaveAttribute('aria-checked', checked);
+  };
+
+  await openLane(screen, 'arp');
+  await dot(screen, 'arp').click();
+  await both('false');
+  await partSwitch(screen, 'arp').click();
+  await both('true');
+});
+
+test('with 16 chords the dot stays in view as the row scrolls', async () => {
+  const { screen } = await mount({ on: BOTH_ON, degrees: SIXTEEN }, [320, 640]);
+
+  for (const left of [0, 10_000]) {
+    row(screen).scrollLeft = left;
+
+    for (const part of ['chords', 'arp'] as const) {
+      const element = dot(screen, part).element();
+      const box = element.getBoundingClientRect();
+      const view = row(screen).getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+
+      expect(box.left).toBeGreaterThanOrEqual(view.left);
+      expect(box.right).toBeLessThanOrEqual(view.right);
+      expect(hit?.closest('button')).toBe(element);
+    }
+  }
 });

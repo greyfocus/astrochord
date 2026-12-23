@@ -9,6 +9,12 @@ import type { ArpPartSettings } from '$state/parts';
 /** How each part is named on its lane and in the sheet's row of parts. */
 export const LANE_NAMES: Readonly<Record<Part, string>> = { chords: 'Chords', arp: 'Arp' };
 
+/** The names of the lanes' dots, which differ from the sheet's switches, on screen beside them. */
+export const LANE_SWITCH_LABELS: Readonly<Record<Part, string>> = {
+  chords: 'Chords lane',
+  arp: 'Arp lane',
+};
+
 export const PART_PURPOSES: Readonly<Record<Part, string>> = {
   chords: 'The chords themselves, struck in a rhythm.',
   arp: "Play an arpeggio. The chord's notes one at a time, in a pattern.",

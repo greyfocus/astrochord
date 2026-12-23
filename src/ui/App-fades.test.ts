@@ -6,7 +6,7 @@ import { MAX_CHORDS } from '$state/progression';
 import { clearProgression, lane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { SMALL, mountRow, removeButton, scroller, tile, tonics } from './page-turn-fixtures';
-import { LANE_NAMES, OFF_LANE_NOTES } from './part-copy.js';
+import { LANE_SWITCH_LABELS, OFF_LANE_NOTES } from './part-copy.js';
 import { PROGRESSION_TITLE, TILE_HINT } from './stage-copy.js';
 
 afterEach(async () => {
@@ -108,7 +108,7 @@ function hitAt(element: Element): Element | null {
   return document.elementFromPoint(box.left + 2, box.top + box.height / 2);
 }
 
-test('the title, the hint line and the lane names are over the fade', async () => {
+test('the title, the hint line and the lane dots are over the fade', async () => {
   const screen = await mount();
 
   toMiddle(scroller(screen));
@@ -123,7 +123,7 @@ test('the title, the hint line and the lane names are over the fade', async () =
     screen.getByRole('heading', { name: PROGRESSION_TITLE }).element(),
     screen.getByText(TILE_HINT, { exact: false }).element(),
     ...(['chords', 'arp'] as const).map((part) =>
-      screen.getByText(LANE_NAMES[part], { exact: false }).first().element(),
+      screen.getByRole('switch', { name: LANE_SWITCH_LABELS[part], exact: true }).element(),
     ),
   ];
 
@@ -131,7 +131,7 @@ test('the title, the hint line and the lane names are over the fade', async () =
     const box = text.getBoundingClientRect();
     const view = scroller(screen).getBoundingClientRect();
 
-    // Only text that reaches into the fade's width can show anything.
+    // Only what reaches into the fade's width can show anything.
     expect(box.left - view.left).toBeLessThan((fade(screen, 'before') as HTMLElement).offsetWidth);
     expect(hitAt(text)).toBe(text);
   }
