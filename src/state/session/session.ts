@@ -174,7 +174,11 @@ function undoPoint(session: Session): UndoPoint {
   };
 }
 
-/** Replaces the progression (and the scale, when given), keeping one undo point. */
+/**
+ * Replaces the progression (and the scale, when given), keeping one undo point. The chords are
+ * copied: the row tells a replacement from an added chord by which objects it keeps, and a
+ * preset's chords would be the ones it put there before.
+ */
 export function replaceProgression(
   session: Session,
   progression: Progression,
@@ -185,7 +189,11 @@ export function replaceProgression(
   if (scale === settings.scale && sameRefs(progression, session.saved.progression)) return session;
 
   return {
-    saved: { ...session.saved, progression, settings: { ...settings, scale } },
+    saved: {
+      ...session.saved,
+      progression: progression.map((ref) => ({ ...ref })),
+      settings: { ...settings, scale },
+    },
     selected: null,
     undo: undoPoint(session),
   };

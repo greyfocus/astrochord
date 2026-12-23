@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import { STORAGE_KEY } from '$state/saved';
 import { START_DELAY } from '$playback/player';
 import {
@@ -12,6 +13,7 @@ import {
   setup,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import { frames, mountRow, scrollRow, scroller, tile, tileCount } from './page-turn-fixtures';
 
 const LONG_LENGTH = 6;
 const LATE_BAR = 4;
@@ -43,6 +45,10 @@ const openPresets = (screen: Screen) =>
   screen.getByRole('button', { name: 'Presets', exact: true }).click();
 const labels = (screen: Screen) =>
   [...progression(screen).elements()].map((item) => item.textContent.trim());
+
+afterEach(async () => {
+  await page.viewport(414, 896);
+});
 
 test('loading Axis replaces the progression', async () => {
   const { screen } = await app();
@@ -166,4 +172,31 @@ test('Roll again is hidden in Up mode', async () => {
 
   await openLane(screen, 'arp');
   await expect.element(screen.getByRole('button', { name: 'Roll again' })).not.toBeInTheDocument();
+});
+
+/** Loads the eight-chord Canon preset. */
+async function loadCanon(screen: Screen): Promise<void> {
+  await openPresets(screen);
+  await screen.getByRole('button', { name: /^Canon/ }).click();
+  await expect.poll(() => tileCount(screen)).toBe(8);
+}
+
+test.each([
+  ['the last', 8],
+  ['a middle', 4],
+])('a preset loaded again after %s chord was removed opens on its first', async (_, position) => {
+  const { screen } = await mountRow({ width: 320, height: 640 }, { progression: [] });
+
+  await loadCanon(screen);
+  tile(screen, position).click();
+  // Removing the open card's chord closes the card.
+  await screen
+    .getByRole('button', { name: new RegExp(`^Remove .*, chord ${String(position)}$`) })
+    .click();
+  await expect.poll(() => tileCount(screen)).toBe(7);
+  // Away from where the preset is to leave the row.
+  await scrollRow(screen, position === 8 ? 0 : scroller(screen).scrollWidth);
+  await loadCanon(screen);
+  await frames();
+  expect(scroller(screen).scrollLeft).toBe(0);
 });
