@@ -1,0 +1,35 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # These packages require exactly matching versions of each other.
+      vitest:
+        patterns:
+          - vitest
+          - '@vitest/*'
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Stay on the types for the Node version in .nvmrc.
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+      # typescript-eslint needs TypeScript below 6.1. Remove once it allows more.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - '*'
