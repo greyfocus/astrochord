@@ -12,7 +12,7 @@ import { matchPreset } from '$core/presets';
 import type { Preset } from '$core/presets';
 import type { Random } from '$core/random';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
-import type { SoundId, SoundInfo } from '$core/sound';
+import type { Level, SoundId, SoundInfo } from '$core/sound';
 import type { Bpm, Meter } from '$core/time';
 import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
@@ -37,15 +37,18 @@ export class Studio {
   readonly palette = $derived(palette(this.key, this.settings.chordKind));
   readonly chords = $derived(this.progression.map((ref) => resolveChord(this.key, ref)));
   readonly parts = $derived(this.session.saved.parts);
+  /** Each part's settings on their own: a new level leaves them the same, so nothing is rebuilt. */
+  private readonly chordPart = $derived(this.parts.chords);
+  private readonly arpPart = $derived(this.parts.arp);
   readonly partsOn: Readonly<Record<Part, boolean>> = $derived({
-    chords: this.parts.chords.on,
-    arp: this.parts.arp.on,
+    chords: this.chordPart.on,
+    arp: this.arpPart.on,
   });
   /** The part whose notes are outlined and listed: the first that is on, in lane order. */
   readonly listedPart: Part | null = $derived(PARTS.find((part) => this.partsOn[part]) ?? null);
   readonly keyboardOpen = $derived(this.session.saved.keyboardOpen);
-  private readonly chosenChords = $derived(this.choose('chords', this.parts.chords.sound));
-  private readonly chosenArp = $derived(this.choose('arp', this.parts.arp.sound));
+  private readonly chosenChords = $derived(this.choose('chords', this.chordPart.sound));
+  private readonly chosenArp = $derived(this.choose('arp', this.arpPart.sound));
   /** The sound each part plays: the saved one, or its replacement. */
   readonly chordSound: SoundInfo = $derived(this.chosenChords.sound);
   readonly arpSound: SoundInfo = $derived(this.chosenArp.sound);
@@ -57,8 +60,8 @@ export class Studio {
   /** The chords voiced once: the chord part plays them and the arpeggiator is built on them. */
   readonly voicings = $derived(
     voiceProgression(this.chords, {
-      style: this.parts.chords.voicing,
-      voiceLeading: this.parts.chords.voiceLeading,
+      style: this.chordPart.voicing,
+      voiceLeading: this.chordPart.voiceLeading,
       range: this.chordSound.range,
     }),
   );
@@ -121,6 +124,10 @@ export class Studio {
     const keep = this.chosenArp.replaced ? { sound: this.arpSound.id } : {};
 
     return this.apply(transitions.setArp(this.session, { ...keep, ...change }));
+  }
+
+  setLevel(part: Part, level: Level): boolean {
+    return this.apply(transitions.setLevel(this.session, part, level));
   }
 
   setTonic(tonic: PitchClass): boolean {
@@ -218,7 +225,8 @@ export class Studio {
   }
 
   private arrange() {
-    const { chords, arp } = this.parts;
+    const chords = this.chordPart;
+    const arp = this.arpPart;
 
     return arrangeProgression({
       chords: this.chords,

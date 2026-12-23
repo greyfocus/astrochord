@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { seededRandom } from '$core/random';
-import { soundId } from '$core/sound';
+import { level, soundId } from '$core/sound';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
@@ -108,6 +108,7 @@ function withSounds(chords: string | null, arp: string | null): SavedState {
   return {
     ...TWO,
     parts: {
+      ...DEFAULT_STATE.parts,
       chords: { ...DEFAULT_STATE.parts.chords, sound: chords === null ? null : soundId(chords) },
       arp: { ...DEFAULT_STATE.parts.arp, sound: arp === null ? null : soundId(arp) },
     },
@@ -279,4 +280,16 @@ test('the listed part is the first one that is on', () => {
   const studio = studioOf([1], { chords, arp: { ...DEFAULT_PARTS.arp, on: true } });
 
   expect(studio.listedPart).toBe('arp');
+});
+
+test('a level leaves the sequence the same object, and is saved', () => {
+  const save = vi.fn();
+  const studio = new Studio(ONE, save, TEST_CATALOGUE, seededRandom(1));
+  const sequence = studio.sequence;
+
+  expect(studio.setLevel('chords', level(50))).toBe(true);
+  expect(studio.sequence).toBe(sequence);
+  expect(studio.parts.levels.chords).toBe(level(50));
+  expect(save).toHaveBeenLastCalledWith({ ...ONE, parts: studio.parts });
+  expect(studio.setLevel('chords', level(50))).toBe(false);
 });

@@ -81,6 +81,21 @@
     color: var(--muted);
   }
 
+  /* A slider's name and, at the other end, what it is set to. */
+  :global(.reading) {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--small-text);
+    color: var(--muted);
+  }
+
+  :global(input[type='range']) {
+    box-sizing: border-box;
+    min-height: var(--touch-target);
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
   :global(.field) {
     display: flex;
     flex-direction: column;

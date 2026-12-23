@@ -24,6 +24,7 @@ const PARSED = parseParts(FULL);
 describe('parseParts', () => {
   it('reads a full record', () => {
     expect(PARSED).toEqual({
+      levels: { chords: 100, arp: 100 },
       chords: {
         on: true,
         voicing: 'spread',
@@ -138,5 +139,28 @@ describe('parseParts', () => {
 
   it('applies the same sound rule to the arpeggiator', () => {
     expect(parseParts({ ...FULL, arp: { ...FULL.arp, sound: 'Nope' } }).arp.sound).toBeNull();
+  });
+});
+
+describe('parseParts and the levels', () => {
+  const full = { chords: 100, arp: 100 };
+
+  it('keeps them', () => {
+    expect(parseParts({ levels: { chords: 0, arp: 55 } }).levels).toEqual({ chords: 0, arp: 55 });
+  });
+
+  it.each([-5, 105, 57, '50', undefined])('gives full for %s, each on its own', (value) => {
+    expect(parseParts({ levels: { chords: value, arp: 55 } }).levels).toEqual({
+      chords: 100,
+      arp: 55,
+    });
+    expect(parseParts({ levels: { chords: 55, arp: value } }).levels).toEqual({
+      chords: 55,
+      arp: 100,
+    });
+  });
+
+  it('gives full for a record without them', () => {
+    expect(parseParts(FULL).levels).toEqual(full);
   });
 });

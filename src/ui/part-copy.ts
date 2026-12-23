@@ -2,6 +2,7 @@ import { ARP_SEED, SEEDED_ARP_MODES, fittedRotate, isSeeded } from '$core/arpegg
 import type { ArpGate, ArpMode, SeededArpMode } from '$core/arpeggio';
 import type { Part } from '$core/arrangement';
 import type { PatternId } from '$core/rhythm';
+import type { Level } from '$core/sound';
 import type { StepCount } from '$core/time';
 import type { VoicingStyle } from '$core/voicing';
 import type { ArpPartSettings } from '$state/parts';
@@ -24,6 +25,12 @@ export const OFF_LANE_NOTES: Readonly<Record<Part, string>> = {
   chords: 'Off · tap to add the chords',
   arp: 'Off · tap to add an arpeggio',
 };
+
+export const LEVEL_LABEL = 'Level';
+export const LEVEL_HINT = 'Level: how loud this part is against the others.';
+
+/** A level as its slider says it, such as `80%`. */
+export const percentLabel = (level: Level): string => `${String(level)}%`;
 
 export const PARTS_LABEL = 'Parts';
 

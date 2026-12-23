@@ -86,10 +86,19 @@ class SynthEngine implements SoundEngine {
   }
 
   setGain(channel: Channel, gain: number): void {
-    // The start is given because Tone's own "now" runs a little ahead of the audio clock.
-    const now = this.setup.context.currentTime;
+    const value = gain * OUTPUT_GAIN;
+    const made = this.channels.get(channel);
 
-    this.gainFor(channel).gain.linearRampTo(gain * OUTPUT_GAIN, GAIN_RAMP_SECONDS, now);
+    // A new channel starts at its gain: nothing sounds through it yet to click, and ramping it while
+    // the context's time is 0 needs cancelAndHoldAtTime, which some browsers lack.
+    if (made === undefined) {
+      this.gainFor(channel, value);
+
+      return;
+    }
+
+    // The start is given because Tone's own "now" runs a little ahead of the audio clock.
+    made.gain.linearRampTo(value, GAIN_RAMP_SECONDS, this.setup.context.currentTime);
   }
 
   play(note: SoundNote): void {
@@ -151,13 +160,13 @@ class SynthEngine implements SoundEngine {
     if (this.toneContext instanceof Context) this.toneContext.clockSource = 'offline';
   }
 
-  /** The channel's gain node, made the first time it is needed. */
-  private gainFor(channel: Channel): Gain {
+  /** The channel's gain node, made at `value` the first time it is needed. */
+  private gainFor(channel: Channel, value = OUTPUT_GAIN): Gain {
     const made = this.channels.get(channel);
 
     if (made !== undefined) return made;
 
-    const gain = new Gain(OUTPUT_GAIN);
+    const gain = new Gain(value);
 
     gain.connect(this.setup.output);
     this.channels.set(channel, gain);

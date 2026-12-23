@@ -6,5 +6,6 @@ it('starts with a close block voicing, voice leading and the arpeggiator off', (
   expect(DEFAULT_PARTS).toEqual({
     chords: { on: true, voicing: 'close', voiceLeading: true, pattern: 'block', sound: null },
     arp: { ...DEFAULT_ARP, on: false, sound: null, seed: ARP_SEED },
+    levels: { chords: 100, arp: 100 },
   });
 });

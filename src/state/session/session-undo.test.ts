@@ -1,3 +1,4 @@
+import { FULL_LEVEL, level } from '$core/sound';
 import { describe, expect, it } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
@@ -17,6 +18,7 @@ import {
   setChordKind,
   setChordPart,
   setKeyboardOpen,
+  setLevel,
   setMeter,
   setScale,
   setTempo,
@@ -275,5 +277,20 @@ describe('setKeyboardOpen', () => {
 
   it('returns the same session when nothing changes', () => {
     expect(setKeyboardOpen(start, false)).toBe(start);
+  });
+});
+
+describe('startAgain and the levels', () => {
+  const quiet = setLevel(start, 'arp', level(50));
+
+  it('starts again for a level alone, sets it to full, and Undo brings it back', () => {
+    const next = startAgain(quiet);
+
+    expect(next.saved.parts.levels.arp).toBe(FULL_LEVEL);
+    expect(undo(next).saved.parts.levels.arp).toBe(level(50));
+  });
+
+  it('drops the undo point when a level changes after it', () => {
+    expect(setLevel(startAgain(quiet), 'chords', level(50)).undo).toBeNull();
   });
 });

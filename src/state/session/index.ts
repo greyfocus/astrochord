@@ -11,6 +11,7 @@ export {
   setChordKind,
   setChordPart,
   setKeyboardOpen,
+  setLevel,
   setMeter,
   setScale,
   setTempo,

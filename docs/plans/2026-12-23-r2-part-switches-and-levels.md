@@ -182,7 +182,7 @@
   - `Conductor.levelChanged(part: Part): void`; `Actions.changeLevel(part: Part, level: Level): void`.
   - `LevelSlider.svelte` with props `{ level: Level; onchange: (level: Level) => void }`; `LEVEL_LABEL = 'Level'` and `LEVEL_HINT` in `part-copy.ts`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `level.test.ts`: 0, 55 and 100 are levels; -5, 105, 57, 1.5, `NaN` and `'50'` are not, and `level` throws for the numbers among them.
   - `channels.test.ts`: the gain of 100 is 1, of 50 is 0.25, of 0 is 0.
   - `player.test.ts`: `setLevel sets its part's gain alone and hands over no note`, while playing: `gainOf('arp')` is 0.25 after a level of 50, `gainOf('chords')` and `gainOf('preview')` are 1, and `engine.played` has not grown and nothing was released.
@@ -193,14 +193,14 @@
   - `LevelSlider.test.ts`: a `slider` named `Level` from 0 to 100 in steps of 5, showing `80%` and with `aria-valuetext` `80%`, its hint under it; it calls back while it moves, not only when let go; ArrowLeft goes down by 5.
   - `PartSheet.test.ts`: Level stands under the purpose in both parts, stays in use while the part is off, and changes its own part.
   - `App-levels.test.ts`: `a silent part is still drawn, lit and listed`: with the arpeggiator at 0 its lane, the lit keyboard and Notes to copy are as at 100. `with one sound for both parts, a silent arpeggio leaves every chord note playing`: the notes on the channel `chords` are the ones played with the arpeggiator off. `a tapped chord is heard with the chord part silent`: `gainOf('preview')` is 1. `the levels are kept for the next visit`.
-- [ ] **Step 2: Run** `npx vitest run src/core/sound src/playback src/state src/ui tests/lint`; the new ones fail.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npx vitest run src/core/sound src/playback src/state src/ui tests/lint`; the new ones fail.
+- [x] **Step 3: Implement.**
   - `levels` sits beside the parts' settings, not in them, so that dragging the slider rebuilds nothing. For that, `Studio` reads `parts.chords` and `parts.arp` through a `$derived` of its own each, and `voicings`, `arrange` and the chosen sounds read those: an unchanged object stops there.
   - `startAgain`'s check for changed parts includes `levels`.
   - `Conductor` sets every part's level just before `player.play`, which covers a new rig, and one part's in `levelChanged` when there is a rig.
   - Add `level` to the lint rule's constructors, with a passing row (a const) and a failing one (passed on), like `position`'s.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Give each part a level`.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Give each part a level`.
 
 ### Task 5: The flows in every browser, heard
 
