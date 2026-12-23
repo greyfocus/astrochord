@@ -4,6 +4,7 @@ import type { Part } from '$core/arrangement';
 export const PART_CAPTIONS: Readonly<Record<Part, string>> = {
   chords: 'Chord part',
   arp: 'Arpeggiator',
+  bass: 'Bass line',
 };
 
 export const STEPS_TITLE = 'Steps in one bar';

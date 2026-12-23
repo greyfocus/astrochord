@@ -12,6 +12,7 @@ import {
   select,
   sessionFrom,
   setArp,
+  setBass,
   setChordKind,
   setChordPart,
   setLevel,
@@ -180,6 +181,19 @@ describe('part transitions', () => {
     expect(setArp(start, { on: false, mode: 'up' })).toBe(start);
   });
 
+  it('setBass changes only the named fields of the bass', () => {
+    const next = setBass(start, { on: true, pattern: 'walking' });
+    const before = start.saved.parts;
+
+    expect(next.saved.parts.bass).toEqual({ ...before.bass, on: true, pattern: 'walking' });
+    expect(next.saved.parts.chords).toBe(before.chords);
+    expect(next.saved.parts.arp).toBe(before.arp);
+  });
+
+  it('setBass returns the same session when nothing changes', () => {
+    expect(setBass(start, { on: false, pattern: 'root' })).toBe(start);
+  });
+
   it('leave the progression and the selection alone', () => {
     const chosen = withChords(1);
     const next = setArp(setChordPart(chosen, { pattern: 'pulse' }), { on: true });
@@ -194,7 +208,11 @@ describe('setLevel', () => {
     const next = setLevel(start, 'arp', level(50));
     const before = start.saved.parts;
 
-    expect(next.saved.parts.levels).toEqual({ chords: FULL_LEVEL, arp: level(50) });
+    expect(next.saved.parts.levels).toEqual({
+      chords: FULL_LEVEL,
+      arp: level(50),
+      bass: FULL_LEVEL,
+    });
     expect(next.saved.parts.chords).toBe(before.chords);
     expect(next.saved.parts.arp).toBe(before.arp);
   });

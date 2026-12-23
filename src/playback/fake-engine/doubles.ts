@@ -51,3 +51,11 @@ export const TEST_SOUND_2: SoundInfo = {
   id: soundId('test-2'),
   name: 'Second test sound',
 };
+
+/** A sound that goes down to E0, so a bass line in it keeps its own register. */
+export const TEST_BASS: SoundInfo = {
+  ...TEST_SOUND,
+  id: soundId('test-bass'),
+  name: 'Test bass',
+  range: { low: midi(28), high: midi(84) },
+};

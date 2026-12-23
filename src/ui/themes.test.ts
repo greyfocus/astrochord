@@ -15,6 +15,7 @@ const MARK_TOKENS: readonly ColourToken[] = [
   'dominant',
   'chord-part',
   'arp-part',
+  'bass-part',
 ];
 
 /** WCAG 2.2 relative luminance of a `#rrggbb` colour. */

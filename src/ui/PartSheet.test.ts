@@ -255,7 +255,7 @@ test('an open Sound list closes when the sheet switches parts', async () => {
   const load = { sound: TEST_SOUND_2.id, status: 'loading', fraction: 0.5 } as const;
 
   await chip(screen, 'Sound: Test sound').click();
-  given.chooser.loads = { chords: load, arp: null };
+  given.chooser.loads = { chords: load, arp: null, bass: null };
   await expect.element(screen.getByRole('progressbar')).toBeVisible();
   await screen.rerender({ ...given, part: 'arp' });
 
@@ -291,6 +291,6 @@ test.each(PART_CASES)(
 
     await expect.element(levelSlider(screen)).toBeEnabled();
     await levelSlider(screen).fill('40');
-    expect(given.studio.parts.levels).toEqual({ chords: 100, arp: 100, [part]: 40 });
+    expect(given.studio.parts.levels).toEqual({ chords: 100, arp: 100, bass: 100, [part]: 40 });
   },
 );

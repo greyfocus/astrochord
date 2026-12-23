@@ -82,8 +82,13 @@ const pane = (screen: Screen) =>
   screen.container.querySelector('[data-pane="middle"]') as HTMLElement;
 const overflow = (screen: Screen) => pane(screen).scrollHeight - pane(screen).clientHeight;
 
-test('at 1024 by 600 the stage does not overflow, empty or after a preset', async () => {
-  await page.viewport(1024, 600);
+test.each([
+  [1024, 600],
+  [1280, 641],
+  [1280, 700],
+  [1280, 737],
+])('at %i by %i the stage does not overflow, empty or after a preset', async (width, height) => {
+  await page.viewport(width, height);
 
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
 

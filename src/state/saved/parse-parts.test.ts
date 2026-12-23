@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARP_SEED } from '$core/arpeggio';
+import { BASS_SEED } from '$core/bass';
 import { soundId } from '$core/sound';
 import { DEFAULT_PARTS } from '$state/parts';
 import { parseParts } from './parse-parts';
@@ -17,6 +18,14 @@ const FULL = {
     hits: 3,
     rotate: 2,
   },
+  bass: {
+    on: true,
+    pattern: 'walking',
+    rhythm: 'push',
+    outsideNotes: false,
+    sound: 'round-bass',
+    seed: 7,
+  },
 };
 
 const PARSED = parseParts(FULL);
@@ -24,7 +33,8 @@ const PARSED = parseParts(FULL);
 describe('parseParts', () => {
   it('reads a full record', () => {
     expect(PARSED).toEqual({
-      levels: { chords: 100, arp: 100 },
+      levels: { chords: 100, arp: 100, bass: 100 },
+      bass: FULL.bass,
       chords: {
         on: true,
         voicing: 'spread',
@@ -143,24 +153,81 @@ describe('parseParts', () => {
 });
 
 describe('parseParts and the levels', () => {
-  const full = { chords: 100, arp: 100 };
+  const full = { chords: 100, arp: 100, bass: 100 };
 
   it('keeps them', () => {
-    expect(parseParts({ levels: { chords: 0, arp: 55 } }).levels).toEqual({ chords: 0, arp: 55 });
+    expect(parseParts({ levels: { chords: 0, arp: 55, bass: 20 } }).levels).toEqual({
+      chords: 0,
+      arp: 55,
+      bass: 20,
+    });
   });
 
   it.each([-5, 105, 57, '50', undefined])('gives full for %s, each on its own', (value) => {
-    expect(parseParts({ levels: { chords: value, arp: 55 } }).levels).toEqual({
+    expect(parseParts({ levels: { chords: value, arp: 55, bass: 20 } }).levels).toEqual({
       chords: 100,
       arp: 55,
+      bass: 20,
     });
-    expect(parseParts({ levels: { chords: 55, arp: value } }).levels).toEqual({
+    expect(parseParts({ levels: { chords: 55, arp: value, bass: 20 } }).levels).toEqual({
       chords: 55,
       arp: 100,
+      bass: 20,
+    });
+    expect(parseParts({ levels: { chords: 55, arp: 20, bass: value } }).levels).toEqual({
+      chords: 55,
+      arp: 20,
+      bass: 100,
     });
   });
 
   it('gives full for a record without them', () => {
     expect(parseParts(FULL).levels).toEqual(full);
   });
+});
+
+describe('parseParts and the bass', () => {
+  it.each([
+    ['on', false],
+    ['pattern', 'octaves'],
+    ['rhythm', 'offbeat'],
+    ['outsideNotes', true],
+    ['sound', 'pluck'],
+    ['seed', 0],
+  ])('keeps %s', (field, value) => {
+    expect(parseParts({ ...FULL, bass: { ...FULL.bass, [field]: value } }).bass).toEqual({
+      ...FULL.bass,
+      [field]: value,
+    });
+  });
+
+  it.each([
+    ['on', 'yes'],
+    ['pattern', 'slap'],
+    ['rhythm', 'swing'],
+    ['outsideNotes', 1],
+    ['sound', 'Nope'],
+    ['seed', -1],
+    ['seed', 1.5],
+  ] as const)('falls back for %s = %j and keeps the other fields', (field, value) => {
+    const defaults = new Map<string, unknown>(Object.entries(DEFAULT_PARTS.bass));
+    const parsed = parseParts({ ...FULL, bass: { ...FULL.bass, [field]: value } });
+
+    expect(parsed.bass).toEqual({ ...FULL.bass, [field]: defaults.get(field) });
+    expect(parsed.arp).toEqual(PARSED.arp);
+  });
+
+  it.each([undefined, null, 'bass'])(
+    'gives a record with %j for bass the defaults, off',
+    (bass) => {
+      expect(parseParts({ ...FULL, bass }).bass).toEqual({
+        on: false,
+        pattern: 'root',
+        rhythm: 'beat',
+        outsideNotes: true,
+        sound: null,
+        seed: BASS_SEED,
+      });
+    },
+  );
 });

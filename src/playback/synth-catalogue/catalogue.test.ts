@@ -81,11 +81,15 @@ describe('SYNTH_SOUNDS', () => {
     expect(SYNTH_SOUNDS.at(-1)?.character).toBe('Round and warm, for bass lines.');
   });
 
-  it('has the electric piano for the chords, the pluck for the arpeggiator and a fallback', () => {
+  it('has a default sound for each part and a fallback', () => {
     const ids = SYNTH_SOUNDS.map((s) => s.id);
 
     expect(SYNTH_CATALOGUE.sounds).toBe(SYNTH_SOUNDS);
-    expect(SYNTH_CATALOGUE.defaults).toEqual({ chords: ELECTRIC_PIANO, arp: PLUCK });
+    expect(SYNTH_CATALOGUE.defaults).toEqual({
+      chords: ELECTRIC_PIANO,
+      arp: PLUCK,
+      bass: ROUND_BASS,
+    });
     expect(SYNTH_CATALOGUE.fallback).toBe(ELECTRIC_PIANO);
     expect(ids).toContain(SYNTH_CATALOGUE.defaults.chords);
     expect(ids).toContain(SYNTH_CATALOGUE.defaults.arp);

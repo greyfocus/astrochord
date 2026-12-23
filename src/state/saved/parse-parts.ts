@@ -3,17 +3,17 @@ import {
   ARP_MODES,
   ARP_OCTAVES,
   ARP_RATES,
-  ARP_SEED,
   isArpHits,
   isArpRotate,
 } from '$core/arpeggio';
+import { BASS_PATTERNS, BASS_RHYTHMS } from '$core/bass';
 import { isSeed } from '$core/random';
 import { PATTERN_IDS } from '$core/rhythm';
 import { isLevel, soundId } from '$core/sound';
 import type { Level, SoundId } from '$core/sound';
 import { VOICING_STYLES } from '$core/voicing';
 import { DEFAULT_PARTS } from '$state/parts';
-import type { ArpPartSettings, ChordPartSettings, Parts } from '$state/parts';
+import type { ArpPartSettings, BassPartSettings, ChordPartSettings, Parts } from '$state/parts';
 import { isRecord, oneOf } from './fields';
 
 /** A sound id of the right shape is kept; the page checks it against the catalogue. */
@@ -27,8 +27,8 @@ function parseSound(value: unknown): SoundId | null {
   }
 }
 
-function parseSeed(value: unknown): number {
-  return isSeed(value) ? value : ARP_SEED;
+function parseSeed(value: unknown, fallback: number): number {
+  return isSeed(value) ? value : fallback;
 }
 
 function parseChords(value: unknown): ChordPartSettings {
@@ -60,7 +60,23 @@ function parseArp(value: unknown): ArpPartSettings {
     hits: isArpHits(value.hits) ? value.hits : defaults.hits,
     rotate: isArpRotate(value.rotate) ? value.rotate : defaults.rotate,
     sound: parseSound(value.sound),
-    seed: parseSeed(value.seed),
+    seed: parseSeed(value.seed, defaults.seed),
+  };
+}
+
+function parseBass(value: unknown): BassPartSettings {
+  const defaults = DEFAULT_PARTS.bass;
+
+  if (!isRecord(value)) return defaults;
+
+  return {
+    on: typeof value.on === 'boolean' ? value.on : defaults.on,
+    pattern: oneOf(BASS_PATTERNS, value.pattern, defaults.pattern),
+    rhythm: oneOf(BASS_RHYTHMS, value.rhythm, defaults.rhythm),
+    outsideNotes:
+      typeof value.outsideNotes === 'boolean' ? value.outsideNotes : defaults.outsideNotes,
+    sound: parseSound(value.sound),
+    seed: parseSeed(value.seed, defaults.seed),
   };
 }
 
@@ -71,6 +87,7 @@ function parseLevels(value: unknown): Parts['levels'] {
   return {
     chords: read(fields.chords, DEFAULT_PARTS.levels.chords),
     arp: read(fields.arp, DEFAULT_PARTS.levels.arp),
+    bass: read(fields.bass, DEFAULT_PARTS.levels.bass),
   };
 }
 
@@ -81,6 +98,7 @@ export function parseParts(value: unknown): Parts {
   return {
     chords: parseChords(fields.chords),
     arp: parseArp(fields.arp),
+    bass: parseBass(fields.bass),
     levels: parseLevels(fields.levels),
   };
 }

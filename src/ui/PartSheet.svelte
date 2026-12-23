@@ -40,12 +40,13 @@
   const meter = $derived(studio.settings.meter);
   const notice = $derived(studio.soundNoticeOf[part]);
   const on = $derived(studio.partsOn[part]);
+  const sound = $derived(studio.soundOf[part]);
   /** Whether there is anything of this part to show as notes. */
   const sounds = $derived(studio.chords.length > 0 && on);
   let notesOpen = $state(false);
 
   function isLoaded(id: SoundId): boolean {
-    return studio.sounds.some((sound) => sound.id === id && chooser.isLoaded(sound));
+    return studio.sounds.some((each) => each.id === id && chooser.isLoaded(each));
   }
 </script>
 
@@ -103,12 +104,12 @@
   -->
   {#key part}
     <SoundPicker
-      sound={part === 'chords' ? studio.chordSound : studio.arpSound}
+      {sound}
       sounds={studio.sounds}
       load={chooser.loads[part]}
       {isLoaded}
-      onchoose={(sound: SoundInfo) => {
-        chooser.choose(part, sound);
+      onchoose={(chosen: SoundInfo) => {
+        chooser.choose(part, chosen);
       }}
       oncancel={() => {
         chooser.cancel(part);
@@ -126,7 +127,7 @@
         onroll={actions.rollChordPart}
         {steps}
       />
-    {:else}
+    {:else if part === 'arp'}
       <ArpPartBody
         settings={studio.parts.arp}
         {meter}
@@ -138,6 +139,8 @@
           reveal.moreOpen.arp = !reveal.moreOpen.arp;
         }}
       />
+    {:else}
+      {@render steps()}
     {/if}
   </fieldset>
   {#if !wide && sounds}

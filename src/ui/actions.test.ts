@@ -63,6 +63,27 @@ test('a load still running through any other Undo is applied', async () => {
   expect(studio.parts.arp.sound).toBe(BIG_SOUND.id);
 });
 
+test.each([
+  ['Start again', false],
+  ['its Undo', true],
+])('%s forgets a bass sound that is still loading', async (_case, undone) => {
+  const { s, studio, actions, chooser } = choseArpSound();
+
+  if (undone) studio.startAgain();
+
+  chooser.choose('bass', BIG_SOUND);
+  await settle();
+
+  if (undone) actions.undo();
+  else actions.startAgain();
+
+  s.engine.gate.finish();
+  await settle();
+
+  expect(studio.parts.bass.sound).toBeNull();
+  expect(chooser.loads.bass).toBeNull();
+});
+
 test('a chosen sound goes to its part', () => {
   const { studio, actions } = stopped();
 
@@ -71,6 +92,8 @@ test('a chosen sound goes to its part', () => {
   expect(studio.parts.chords.sound).toBeNull();
   actions.choosePartSound('chords', TEST_SOUND.id);
   expect(studio.parts.chords.sound).toBe(TEST_SOUND.id);
+  actions.choosePartSound('bass', TEST_SOUND.id);
+  expect(studio.parts.bass.sound).toBe(TEST_SOUND.id);
 });
 
 test('a load that ends after Start again lands on no part', async () => {
@@ -85,7 +108,7 @@ test('a load that ends after Start again lands on no part', async () => {
 
   await settle();
   expect(studio.parts).toEqual(DEFAULT_PARTS);
-  expect(chooser.loads).toEqual({ chords: null, arp: null });
+  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null });
   expect(studio.undoPoint?.parts).not.toBeNull();
 });
 

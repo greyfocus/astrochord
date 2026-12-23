@@ -88,6 +88,26 @@ describe('the damper rule', () => {
     expect(together.map((e) => e.part).sort()).toEqual(['arp', 'chords']);
   });
 
+  it.each([
+    ['struck together', 0],
+    ['one after the other', 4],
+  ])('keeps a held bass note and a chord note on its key, %s, whole', (_case, later) => {
+    const on = (part: NoteEvent['part'], start: number, length: number): NoteEvent => ({
+      step: step(start),
+      length: duration(length),
+      pitch: midi(40),
+      name: pitchName(noteName('E'), midi(40)),
+      velocity: velocity(0.8),
+      articulation: 'sustain',
+      sound: sound.id,
+      part,
+    });
+
+    expect(damped([on('bass', 0, 16), on('chords', later, 8)]).map((e) => e.length)).toEqual([
+      16, 8,
+    ]);
+  });
+
   it('damps a repeated pitch within a part', () => {
     const at = (start: number, length: number): NoteEvent => ({
       step: step(start),

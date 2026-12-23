@@ -1,7 +1,7 @@
 import { expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import type { SoundCatalogue } from '$core/arrangement';
+import type { Part, SoundCatalogue } from '$core/arrangement';
 import { PRESETS } from '$core/presets';
 import { seededRandom } from '$core/random';
 import { noteName, scaleChords } from '$core/theory';
@@ -9,7 +9,7 @@ import type { Degree, Midi } from '$core/theory';
 import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedChord } from '$core/voicing';
-import { TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
+import { TEST_BASS, TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { DEFAULT_STATE, STORAGE_KEY } from '$state/saved';
 import type { KeyValueStore } from '$state/saved';
@@ -19,10 +19,10 @@ import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Studio } from './studio.svelte.js';
 
-/** The test catalogue: the chord part's sound is also the fallback, the arpeggiator has its own. */
+/** The test catalogue: the chord part's sound is also the fallback, the other parts have their own. */
 export const TEST_CATALOGUE: SoundCatalogue = {
-  sounds: [TEST_SOUND, TEST_SOUND_2],
-  defaults: { chords: TEST_SOUND.id, arp: TEST_SOUND_2.id },
+  sounds: [TEST_SOUND, TEST_SOUND_2, TEST_BASS],
+  defaults: { chords: TEST_SOUND.id, arp: TEST_SOUND_2.id, bass: TEST_BASS.id },
   fallback: TEST_SOUND.id,
 };
 
@@ -56,7 +56,7 @@ export async function tapChord(screen: Screen, label: string): Promise<void> {
 }
 
 /** The lane of a part, whether or not it shows. */
-export function lane(screen: Screen, part: 'chords' | 'arp') {
+export function lane(screen: Screen, part: Part) {
   const found = screen.container.querySelector<HTMLElement>(`[data-focus-key="lane-${part}"]`);
 
   if (found === null) throw new Error(`no ${part} lane`);
@@ -65,7 +65,7 @@ export function lane(screen: Screen, part: 'chords' | 'arp') {
 }
 
 /** Opens a part's sheet by tapping its lane. */
-export async function openLane(screen: Screen, part: 'chords' | 'arp'): Promise<void> {
+export async function openLane(screen: Screen, part: Part): Promise<void> {
   await lane(screen, part).click();
 }
 

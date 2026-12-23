@@ -23,6 +23,6 @@ export const DEFAULT_SETTINGS: Settings = {
   chordKind: 'triad',
 };
 
-export function keyOf(settings: Settings): Key {
+export function keyOf(settings: Pick<Settings, 'tonic' | 'scale'>): Key {
   return { tonic: tonicOf(settings.tonic, settings.scale), scale: settings.scale };
 }

@@ -73,7 +73,7 @@ export class Reveal {
   chordTab: ChordTab = $state('next');
   tileTapped = $state(false);
   laneTapped = $state(false);
-  moreOpen: Record<Part, boolean> = $state({ chords: false, arp: false });
+  moreOpen: Record<Part, boolean> = $state({ chords: false, arp: false, bass: false });
   presetStyle: PresetStyle = $state('pop');
   loaded: Loaded | null = $state.raw(null);
   /** The bar of the chord card that a part sheet took the place of, while that sheet is open. */

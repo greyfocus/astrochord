@@ -44,6 +44,7 @@
   .key {
     --lit-chords: var(--chord-part);
     --lit-arp: var(--arp-part);
+    --lit-bass: var(--bass-part);
     --mark: var(--chord-part);
 
     box-sizing: border-box;
@@ -58,6 +59,8 @@
   .key:not(.black) {
     --lit-chords: color-mix(in srgb, var(--chord-part) 70%, var(--shade));
     --lit-arp: color-mix(in srgb, var(--arp-part) 70%, var(--shade));
+    /* Lime is light: it takes more shade than the others to stand out from a white key. */
+    --lit-bass: color-mix(in srgb, var(--bass-part) 60%, var(--shade));
     --mark: var(--lit-chords);
 
     flex: 1 1 0;
@@ -113,7 +116,29 @@
     background: var(--lit-arp);
   }
 
+  .key[data-lit~='bass'] {
+    background: var(--lit-bass);
+  }
+
+  /* A key several parts play at once: an upright band for each, in the order of the lanes. */
   .key[data-lit='chords arp'] {
     background: linear-gradient(90deg, var(--lit-chords) 50%, var(--lit-arp) 50%);
+  }
+
+  .key[data-lit='chords bass'] {
+    background: linear-gradient(90deg, var(--lit-chords) 50%, var(--lit-bass) 50%);
+  }
+
+  .key[data-lit='arp bass'] {
+    background: linear-gradient(90deg, var(--lit-arp) 50%, var(--lit-bass) 50%);
+  }
+
+  .key[data-lit='chords arp bass'] {
+    background: linear-gradient(
+      90deg,
+      var(--lit-chords) calc(100% / 3),
+      var(--lit-arp) calc(100% / 3) calc(200% / 3),
+      var(--lit-bass) calc(200% / 3)
+    );
   }
 </style>

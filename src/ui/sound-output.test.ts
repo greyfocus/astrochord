@@ -5,6 +5,8 @@ import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { NoteEvent } from '$core/arrangement';
 import { DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
+import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
+import type { BassSettings } from '$core/bass';
 import type { PatternId } from '$core/rhythm';
 import { velocity, type SoundId, type SoundInfo } from '$core/sound';
 import { midi, noteName, scaleChords, type Midi } from '$core/theory';
@@ -12,7 +14,13 @@ import { DEFAULT_METER, bpm, seconds, secondsPerStep, stepsPerBar } from '$core/
 import type { Bpm } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { Channel, SoundEngine, SoundNote } from '$playback/player';
-import { ELECTRIC_PIANO, ROUND_BASS, SOFT_PAD, SYNTH_SOUNDS } from '$playback/synth-catalogue';
+import {
+  ELECTRIC_PIANO,
+  PLUCK,
+  ROUND_BASS,
+  SOFT_PAD,
+  SYNTH_SOUNDS,
+} from '$playback/synth-catalogue';
 import { createLimiter, createSynthEngine } from '$playback/synth-sounds';
 
 const SAMPLE_RATE = 44100;
@@ -154,17 +162,29 @@ interface Loop {
   readonly pattern: PatternId;
   readonly arp: SoundId;
   readonly settings: ArpSettings;
+  readonly bass: BassSettings;
 }
 
+const FAST = {
+  tempo: bpm(200),
+  pattern: 'pulse',
+  settings: { ...DEFAULT_ARP, rate: '1/16', octaves: 3, gate: 'long' },
+  bass: { ...DEFAULT_BASS, pattern: 'octaves', rhythm: 'eighths' },
+} as const;
+
+const SLOW = {
+  tempo: bpm(60),
+  pattern: 'block',
+  settings: { ...DEFAULT_ARP, rate: '1/4', gate: 'long' },
+  bass: { ...DEFAULT_BASS, rhythm: 'held' },
+} as const;
+
+// The bass spec, section 7. The bass plays the Round bass in every one of them.
 const LOOPS: readonly Loop[] = [
-  {
-    name: 'Soft pad for chords and arpeggio',
-    tempo: bpm(60),
-    chords: SOFT_PAD,
-    pattern: 'block',
-    arp: SOFT_PAD,
-    settings: { ...DEFAULT_ARP, rate: '1/4', octaves: 3, gate: 'long' },
-  },
+  { name: 'the default sounds', chords: ELECTRIC_PIANO, arp: PLUCK, ...FAST },
+  { name: 'Soft pad for chords and arpeggio', chords: SOFT_PAD, arp: SOFT_PAD, ...SLOW },
+  { name: 'Round bass everywhere, fast', chords: ROUND_BASS, arp: ROUND_BASS, ...FAST },
+  { name: 'Round bass everywhere, slow', chords: ROUND_BASS, arp: ROUND_BASS, ...SLOW },
 ];
 
 function soundOf(id: SoundId): SoundInfo {
@@ -211,6 +231,12 @@ function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } {
     meter,
     chordPart: { sound, pattern: loop.pattern },
     arp: { sound: soundOf(loop.arp), settings: loop.settings, seed: 1 },
+    bass: {
+      sound: soundOf(ROUND_BASS),
+      settings: loop.bass,
+      seed: BASS_SEED,
+      key: { tonic: noteName('C'), scale: 'major' },
+    },
   });
   const bar = stepsPerBar(meter) * secondsPerStep(loop.tempo);
   const taps = voicings.flatMap((notes, index) =>
@@ -228,12 +254,22 @@ function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } {
   };
 }
 
-describe('no loop goes past full scale', () => {
-  test.each(LOOPS)('$name', async (loop) => {
-    const { notes, length } = notesOfLoop(loop);
-    const samples = await rendered(length + 1, notes);
+/** The fast loops play many notes: on a slow machine one takes longer than a test may by default. */
+const RENDER_TIMEOUT_MS = 30_000;
 
-    expect(peak(samples)).toBeGreaterThan(0.3);
-    expect(peak(samples)).toBeLessThan(0.95);
-  });
+describe('no loop goes past full scale', () => {
+  test.each(LOOPS)(
+    '$name',
+    async (loop) => {
+      const { notes, length } = notesOfLoop(loop);
+      const samples = await rendered(length + 1, notes);
+
+      expect(new Set(notes.map((note) => note.channel))).toEqual(
+        new Set(['chords', 'arp', 'bass', 'preview']),
+      );
+      expect(peak(samples)).toBeGreaterThan(0.3);
+      expect(peak(samples)).toBeLessThan(0.95);
+    },
+    RENDER_TIMEOUT_MS,
+  );
 });

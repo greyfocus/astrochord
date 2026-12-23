@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
 import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
+import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { ArpSettings } from '$core/arpeggio';
 import type { PatternId } from '$core/rhythm';
 import { soundId } from '$core/sound';
@@ -100,5 +101,35 @@ describe('gridCells for the arpeggiator', () => {
     expect(cells[0]).toMatchObject({ kind: 'start', names: ['C4'], whole: false, accent: true });
     expect(cells[1]?.kind).toBe('rest');
     expect(cells[2]).toMatchObject({ kind: 'start', accent: false });
+  });
+});
+
+describe('gridCells for the bass', () => {
+  it('starts a note on every beat and accents the first', () => {
+    if (tonic === undefined) throw new Error('no chord');
+
+    const sequence = arrangeProgression({
+      chords: [tonic],
+      voicings: [[]],
+      meter: '4/4',
+      chordPart: null,
+      arp: null,
+      bass: {
+        sound,
+        settings: DEFAULT_BASS,
+        seed: BASS_SEED,
+        key: { tonic: noteName('C'), scale: 'major' },
+      },
+    });
+    const starts = gridCells(sequence, 'bass', 0, '4/4').filter((cell) => cell.kind === 'start');
+
+    expect(starts.map((cell) => [cell.step, cell.accent])).toEqual([
+      [0, true],
+      [4, false],
+      [8, false],
+      [12, false],
+    ]);
+    // The test sound starts at C1, so the line lies an octave up.
+    expect(starts[0]?.names).toEqual(['C2']);
   });
 });

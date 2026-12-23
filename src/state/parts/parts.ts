@@ -1,6 +1,8 @@
 import type { Part } from '$core/arrangement';
 import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
+import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
+import type { BassSettings } from '$core/bass';
 import { DEFAULT_PATTERN } from '$core/rhythm';
 import type { PatternId } from '$core/rhythm';
 import { FULL_LEVEL } from '$core/sound';
@@ -23,10 +25,18 @@ export interface ArpPartSettings extends ArpSettings {
   readonly seed: number;
 }
 
-/** How both parts are played; kept between visits. */
+/** The bass line: its own settings, whether it plays, its sound and the seed of Walking's line. */
+export interface BassPartSettings extends BassSettings {
+  readonly on: boolean;
+  readonly sound: SoundId | null;
+  readonly seed: number;
+}
+
+/** How the parts are played; kept between visits. */
 export interface Parts {
   readonly chords: ChordPartSettings;
   readonly arp: ArpPartSettings;
+  readonly bass: BassPartSettings;
   /** Beside the settings, not in them: a level changes no note, so nothing is arranged again. */
   readonly levels: Readonly<Record<Part, Level>>;
 }
@@ -34,5 +44,6 @@ export interface Parts {
 export const DEFAULT_PARTS: Parts = {
   chords: { on: true, voicing: 'close', voiceLeading: true, pattern: DEFAULT_PATTERN, sound: null },
   arp: { ...DEFAULT_ARP, on: false, sound: null, seed: ARP_SEED },
-  levels: { chords: FULL_LEVEL, arp: FULL_LEVEL },
+  bass: { ...DEFAULT_BASS, on: false, sound: null, seed: BASS_SEED },
+  levels: { chords: FULL_LEVEL, arp: FULL_LEVEL, bass: FULL_LEVEL },
 };

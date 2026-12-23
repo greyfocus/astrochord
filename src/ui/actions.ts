@@ -1,5 +1,6 @@
 import { tick } from 'svelte';
 
+import { PARTS } from '$core/arrangement';
 import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Preset } from '$core/presets';
@@ -7,7 +8,7 @@ import type { Level, SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
-import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
+import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
 import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
 
 import type { Conductor } from './conductor.svelte.js';
@@ -33,6 +34,12 @@ export class Actions {
   /** The player hears about a change only when it changed the saved state. */
   private whenChanged(changed: boolean, notify: () => void): void {
     if (changed) notify();
+  }
+
+  private forgetLoads(): void {
+    PARTS.forEach((part) => {
+      this.chooser.forget(part);
+    });
   }
 
   /** The selected chord is the open chord card: after a change, neither stays without the other. */
@@ -124,6 +131,12 @@ export class Actions {
     });
   };
 
+  changeBass = (change: Partial<BassPartSettings>): void => {
+    this.whenChanged(this.studio.setBass(change), () => {
+      this.conductor.partsChanged();
+    });
+  };
+
   changeLevel = (part: Part, level: Level): void => {
     this.whenChanged(this.studio.setLevel(part, level), () => {
       this.conductor.levelChanged(part);
@@ -135,6 +148,7 @@ export class Actions {
     const changers: Readonly<Record<Part, (to: PartChange) => void>> = {
       chords: this.changeChordPart,
       arp: this.changeArp,
+      bass: this.changeBass,
     };
 
     changers[part](change);
@@ -226,8 +240,7 @@ export class Actions {
   /** Clears the progression and resets the parts, with their sounds, keeping one Undo. */
   startAgain = (): void => {
     // A sound still loading must not land on a part that was reset.
-    this.chooser.forget('chords');
-    this.chooser.forget('arp');
+    this.forgetLoads();
     this.whenChanged(this.studio.startAgain(), () => {
       this.conductor.arrangementChanged();
     });
@@ -253,12 +266,15 @@ export class Actions {
     });
   };
 
+  rollBass = (): void => {
+    this.whenChanged(this.studio.rollBass(), () => {
+      this.conductor.partsChanged();
+    });
+  };
+
   undo = (): void => {
     // Undo of Start again brings the parts back: a sound still loading must not replace theirs.
-    if ((this.studio.undoPoint?.parts ?? null) !== null) {
-      this.chooser.forget('chords');
-      this.chooser.forget('arp');
-    }
+    if ((this.studio.undoPoint?.parts ?? null) !== null) this.forgetLoads();
 
     this.whenChanged(this.studio.undo(), () => {
       this.conductor.arrangementChanged();

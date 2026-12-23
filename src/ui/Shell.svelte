@@ -216,7 +216,7 @@
     grid-template:
       'top top top' auto
       'left middle right' minmax(0, auto)
-      'left views right' minmax(8rem, 1fr)
+      'left views right' minmax(var(--views-height, 8rem), 1fr)
       / var(--left-pane) minmax(0, 1fr) var(--right-pane);
     height: 100dvh;
     --page-padding: var(--space-m);
@@ -229,10 +229,11 @@
   }
 
   /* A short wide window: lower lanes and closer rows, so that both show without scrolling the stage. */
-  @media (max-height: 40rem) {
+  @media (max-height: 46rem) {
     main[data-layout='wide'] {
-      --lane-height: 3rem;
+      --lane-height: 2rem;
       --stage-gap: var(--space-xs);
+      --views-height: 6.5rem;
     }
   }
 

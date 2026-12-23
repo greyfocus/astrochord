@@ -47,6 +47,6 @@ export const SYNTH_SOUNDS: readonly SoundInfo[] = [
 
 export const SYNTH_CATALOGUE: SoundCatalogue = {
   sounds: SYNTH_SOUNDS,
-  defaults: { chords: ELECTRIC_PIANO, arp: PLUCK },
+  defaults: { chords: ELECTRIC_PIANO, arp: PLUCK, bass: ROUND_BASS },
   fallback: ELECTRIC_PIANO,
 };

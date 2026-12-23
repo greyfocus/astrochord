@@ -53,6 +53,10 @@
     --part: var(--arp-part);
   }
 
+  :global([data-part='bass']) {
+    --part: var(--bass-part);
+  }
+
   :global(html),
   :global(body) {
     margin: 0;

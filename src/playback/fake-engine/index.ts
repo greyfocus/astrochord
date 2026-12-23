@@ -1,4 +1,4 @@
-export { ManualClock, ManualTicker, TEST_SOUND, TEST_SOUND_2 } from './doubles';
+export { ManualClock, ManualTicker, TEST_BASS, TEST_SOUND, TEST_SOUND_2 } from './doubles';
 export { FakeSoundEngine } from './fake-engine';
 export {
   Am,
