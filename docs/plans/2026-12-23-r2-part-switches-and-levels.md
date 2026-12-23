@@ -215,13 +215,13 @@ The engine is outside the coverage rules because it needs real audio, so this ta
   - `listen(page: Page): Promise<void>`, called before `page.goto`: an init script that wraps `AudioNode.prototype.connect`, so that whatever connects to `context.destination` goes through one `AnalyserNode` (`fftSize` 32768) first.
   - `peak(page: Page): Promise<number>`: the largest absolute sample the analyser holds, about the last 0.7 s.
 
-- [ ] **Step 1: Write the tests,** each over a saved loop in the electric piano with the Rhythm `Pulse`, polling `peak` instead of waiting a fixed time.
+- [x] **Step 1: Write the tests,** each over a saved loop in the electric piano with the Rhythm `Pulse`, polling `peak` instead of waiting a fixed time.
   - `a level is heard at once, and silent is silent`: playing the chord part alone, `peak` is above 0.1; with Level at 0 (the slider's Home key) it falls to 0; at 100 (End) it is above 0.1 again.
   - `one part silent leaves the other, in one sound`: both parts in Electric piano; with the arpeggiator at 0 the peak stays above 0.1, and with the chord part at 0 too it falls to 0.
   - `a tapped chord is heard with every part off`: all off, playing: `peak` falls to 0; tap a chord button: above 0.1.
   - `switches parts from their lanes and keeps them`: tap both dots, see the all-off line and Stop still showing, set the arpeggiator's level to 50, reload, and find the switches and the level as they were.
   - `fits a narrow phone with every part off`: at `NARROW`, `horizontalOverflow` is at most 0 and `expectTouchTargets` passes, with nothing open and with each part's sheet open.
-- [ ] **Step 2: Run** `npx playwright test switches-and-levels --trace off`; all pass in the six projects. Check that the first two fail with `setGain`'s body removed, then put it back.
+- [x] **Step 2: Run** `npx playwright test switches-and-levels --trace off`; all pass in the six projects. Check that the first two fail with `setGain`'s body removed, then put it back.
 - [ ] **Step 3: Listen:** drag Level up and down over a held Soft pad chord, on a phone and on a computer; there are no clicks. If no one can listen, say so in the pull request.
-- [ ] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Test part switches and levels in every browser`.
+- [x] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Test part switches and levels in every browser`.
