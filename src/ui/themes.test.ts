@@ -5,7 +5,8 @@ import type { ColourToken, ThemeDef } from './themes.js';
 const MIN_TEXT_CONTRAST = 4.5;
 const MIN_NON_TEXT_CONTRAST = 3;
 const TEXT_TOKENS: readonly ColourToken[] = ['text', 'muted'];
-const TEXT_BACKGROUNDS: readonly ColourToken[] = ['ink', 'surface', 'accent-bg'];
+const TEXT_BACKGROUNDS: readonly ColourToken[] = ['ink', 'panel', 'surface', 'accent-bg'];
+const MARK_BACKGROUNDS: readonly ColourToken[] = ['ink', 'panel', 'surface'];
 const MARK_TOKENS: readonly ColourToken[] = [
   'accent',
   'selected',
@@ -81,14 +82,14 @@ test('applying a theme to a page without a theme-color tag still sets the colour
 
 function faintPairs(theme: ThemeDef): string[] {
   const pairs = [
+    // The word on the Play button.
+    { front: 'ink' as const, back: 'accent' as const, min: MIN_TEXT_CONTRAST },
     ...TEXT_TOKENS.flatMap((front) =>
       TEXT_BACKGROUNDS.map((back) => ({ front, back, min: MIN_TEXT_CONTRAST })),
     ),
-    ...MARK_TOKENS.map((front) => ({
-      front,
-      back: 'surface' as const,
-      min: MIN_NON_TEXT_CONTRAST,
-    })),
+    ...MARK_TOKENS.flatMap((front) =>
+      MARK_BACKGROUNDS.map((back) => ({ front, back, min: MIN_NON_TEXT_CONTRAST })),
+    ),
   ];
 
   return pairs

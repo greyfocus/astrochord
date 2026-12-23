@@ -105,9 +105,13 @@
 </main>
 
 <style>
-  /* The browser must not scroll the page to follow the stage when it is pinned or let go. */
+  /*
+   * The browser must not scroll the page to follow the stage when it is pinned or let go, nor
+   * bounce it at its ends.
+   */
   :global(html) {
     overflow-anchor: none;
+    overscroll-behavior: none;
   }
 
   main {
@@ -115,6 +119,7 @@
     min-height: 100dvh;
     max-width: var(--page-max);
     margin: 0 auto;
+    --lane: var(--surface);
     --page-padding: clamp(0.75rem, 3vw, 2rem);
     --page-left: max(var(--page-padding), env(safe-area-inset-left, 0px));
     --page-right: max(var(--page-padding), env(safe-area-inset-right, 0px));
@@ -214,9 +219,13 @@
       'left views right' minmax(8rem, 1fr)
       / var(--left-pane) minmax(0, 1fr) var(--right-pane);
     height: 100dvh;
-    padding-top: max(1rem, env(safe-area-inset-top, 0px));
-    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
-    gap: 1rem;
+    --page-padding: var(--space-m);
+    --backdrop: var(--panel);
+    --lane: var(--ink);
+    --panel-border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    padding-top: max(var(--space-m), env(safe-area-inset-top, 0px));
+    padding-bottom: max(var(--space-m), env(safe-area-inset-bottom, 0px));
+    gap: var(--space-m);
   }
 
   /* A short wide window: lower lanes and closer rows, so that both show without scrolling the stage. */
@@ -227,9 +236,18 @@
     }
   }
 
-  /* Scrolled to from the + tile, the chord buttons stop above the play bar. */
+  /* Scrolled to from the + button, the chord buttons stop above the play bar. */
   [data-layout='compact'] :global(#chord-buttons) {
     scroll-margin-bottom: var(--play-bar);
+  }
+
+  /* Each area is a panel of its own, with the same space inside. */
+  [data-layout='wide'] .top,
+  [data-layout='wide'] .pane {
+    padding: var(--space-m);
+    border: var(--panel-border);
+    border-radius: var(--radius);
+    background: var(--panel);
   }
 
   [data-layout='wide'] .top {
@@ -239,8 +257,7 @@
   [data-layout='wide'] .pane {
     min-height: 0;
     overflow-y: auto;
-    /* Room for focus and selection outlines, which the scrolling would cut off. */
-    padding: var(--space-xs);
+    overscroll-behavior: none;
   }
 
   [data-layout='wide'] [data-pane='left'] {
@@ -253,6 +270,11 @@
 
   [data-layout='wide'] [data-pane='views'] {
     grid-area: views;
+  }
+
+  /* With no chord there is nothing to show under the stage. */
+  [data-layout='wide'] [data-pane='views']:not(:has(> *)) {
+    visibility: hidden;
   }
 
   [data-layout='wide'] [data-pane='right'] {

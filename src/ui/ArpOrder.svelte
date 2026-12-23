@@ -36,23 +36,17 @@
       onchange({ mode: pick(BASIC, index, mode) });
     }}
   />
-  <div class="others">
-    <SelectField
-      label={MORE_ORDERS_NAME}
-      hideLabel
-      placeholder={MORE_ORDERS_LABEL}
-      options={OTHERS.map((other) => ARP_MODE_LABELS[other])}
-      groups={GROUPS}
-      selected={OTHERS.indexOf(mode)}
-      onchange={(index: number) => {
-        onchange({ mode: pick(OTHERS, index, mode) });
-      }}
-    />
-    <!-- The unchosen menu says ▾ in its own words; a chosen order's name needs it drawn. -->
-    {#if OTHERS.includes(mode)}
-      <span class="arrow" aria-hidden="true">▾</span>
-    {/if}
-  </div>
+  <SelectField
+    label={MORE_ORDERS_NAME}
+    hideLabel
+    placeholder={MORE_ORDERS_LABEL}
+    options={OTHERS.map((other) => ARP_MODE_LABELS[other])}
+    groups={GROUPS}
+    selected={OTHERS.indexOf(mode)}
+    onchange={(index: number) => {
+      onchange({ mode: pick(OTHERS, index, mode) });
+    }}
+  />
 </div>
 <p class="hint">{ARP_MODE_HINTS[mode]}</p>
 
@@ -62,25 +56,5 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-s);
-  }
-
-  .others {
-    position: relative;
-    display: flex;
-  }
-
-  /* No arrow of the browser's own: there is always one, and never two. */
-  .order :global(select) {
-    appearance: none;
-    padding-inline: var(--space-m) calc(var(--space-m) + 1.25em);
-  }
-
-  .arrow {
-    position: absolute;
-    inset-block: 0;
-    right: var(--space-m);
-    display: flex;
-    align-items: center;
-    pointer-events: none;
   }
 </style>

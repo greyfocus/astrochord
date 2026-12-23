@@ -60,8 +60,8 @@
   const settings = $derived(studio.settings);
   const status = $derived(STATUS_TEXT[link.status]);
   const covered = $derived(!layout.wide && reveal.detail !== null);
-  /** A short window under a sheet has no room for a status that asks for nothing. */
-  const quiet = $derived(covered && layout.short && !['failed', 'paused'].includes(link.status));
+  /** Only a status that asks for something shows; screen readers hear every one. */
+  const quiet = $derived(!['failed', 'paused'].includes(link.status));
 
   /** Escape closes what is open; Space plays or stops, once there is a chord. */
   function shortcut(event: KeyboardEvent): void {
@@ -97,7 +97,7 @@
 
 <Shell wide={layout.wide} short={layout.short} {reveal} {covered}>
   {#snippet top()}
-    <TopBar {studio} {conductor} {actions} {reveal} wide={layout.wide} {status} />
+    <TopBar {studio} {conductor} {actions} {reveal} wide={layout.wide} {status} {quiet} />
   {/snippet}
   {#snippet stage()}
     <Stage {studio} {conductor} {actions} {reveal} wide={layout.wide} {covered} />

@@ -42,11 +42,9 @@
 
   const bars = $derived(studio.chords.length);
   const full = $derived(isFull(studio.progression));
-  const columns = $derived.by(() => {
-    const tiles = `repeat(${String(bars || START_TILES)}, minmax(var(--touch-target), 1fr))`;
-
-    return full || bars === 0 ? tiles : `${tiles} var(--touch-target)`;
-  });
+  const columns = $derived(
+    `repeat(${String(bars || START_TILES)}, minmax(var(--touch-target), 1fr))`,
+  );
 
   /** The only lane to show over a sheet: the one the open detail concerns, if any. */
   const pinned = $derived.by((): Part | null => {
@@ -236,7 +234,8 @@
   }
 
   .scroll {
-    overflow-x: auto;
+    overflow: auto hidden;
+    overscroll-behavior-x: none;
     /* Room for focus and selection outlines, which the scrolling would cut off. */
     padding: var(--space-xs);
     margin: calc(-1 * var(--space-xs));

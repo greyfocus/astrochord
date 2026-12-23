@@ -74,7 +74,9 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: var(--surface);
+    /* Painted no wider than the tiles, though its box is. */
+    background: linear-gradient(var(--lane), var(--lane)) center / calc(100% - var(--column-gap))
+      no-repeat;
     color: inherit;
     font: inherit;
     text-align: left;
@@ -116,6 +118,7 @@
 
   .roll {
     display: block;
+    clip-path: inset(0 calc(var(--column-gap) / 2));
     position: relative;
   }
 

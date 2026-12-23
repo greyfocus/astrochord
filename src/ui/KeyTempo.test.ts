@@ -129,11 +129,10 @@ test('inline: key and scale selects, a tempo slider with − and +, and the mete
   expect(given.onmeter).toHaveBeenCalledWith('3/4');
 });
 
-test('inline: the only hint is the scale’s', async () => {
+test('inline: no hints, which the top bar has no room for', async () => {
   const screen = await render(KeyTempo, props({}, true));
 
-  await expect.element(screen.getByText('Major: bright and settled.')).toBeVisible();
-  expect(screen.container.querySelectorAll('.hint')).toHaveLength(1);
+  expect(screen.container.querySelectorAll('.hint')).toHaveLength(0);
 });
 
 test('inline: the keys are spelled for the scale', async () => {
@@ -182,9 +181,9 @@ test.each([false, true])('follows a key and scale set from outside (wide: %s)', 
         .element(screen.getByRole('button', { name, exact: true }))
         .toHaveAttribute('aria-pressed', 'true');
     }
-  }
 
-  await expect
-    .element(screen.getByText('Lydian: major, with a dreamy raised fourth.'))
-    .toBeVisible();
+    await expect
+      .element(screen.getByText('Lydian: major, with a dreamy raised fourth.'))
+      .toBeVisible();
+  }
 });

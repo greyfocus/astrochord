@@ -58,7 +58,6 @@
       <TempoControl tempo={settings.tempo} hint={false} onchange={ontempo} />
     </div>
     <MeterControl meter={settings.meter} hint={false} onchange={onmeter} />
-    <p class="hint under">{SCALE_HINTS[settings.scale]}</p>
   </div>
 {:else}
   <ToggleGroup
@@ -93,23 +92,13 @@
 {/if}
 
 <style>
-  /* The controls join the top bar's row; the top bar places the hint under it. */
+  /* The controls join the top bar's row; the chord buttons' pane explains the scale. */
   .inline {
     display: contents;
   }
 
   .tempo {
-    width: 12rem;
-  }
-
-  /* The value beside its label, clear of the next control's. */
-  .tempo :global(.row) {
-    justify-content: flex-start;
-    gap: var(--space-s);
-  }
-
-  .under {
-    margin: 0;
+    width: clamp(10.5rem, 15vw, 12rem);
   }
 
   .scales {

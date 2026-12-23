@@ -46,42 +46,65 @@
 
 <div class="field">
   <label for={id} class:visually-hidden={hideLabel}>{label}</label>
-  <select
-    bind:this={select}
-    {id}
-    data-focus-key={focusKey}
-    onchange={(event) => {
-      // The placeholder is an option too, ahead of the others.
-      onchange(event.currentTarget.selectedIndex - (unchosen ? 1 : 0));
-    }}
-  >
-    {#if unchosen}
-      <option disabled>{placeholder}</option>
-    {/if}
-    {#if groups === undefined}
-      {#each options as option (option)}
-        <option>{option}</option>
-      {/each}
-    {:else}
-      {#each grouped as group (group.label)}
-        <optgroup label={group.label}>
-          {#each group.options as option (option)}
-            <option>{option}</option>
-          {/each}
-        </optgroup>
-      {/each}
-    {/if}
-  </select>
+  <div class="box">
+    <select
+      bind:this={select}
+      {id}
+      data-focus-key={focusKey}
+      onchange={(event) => {
+        // The placeholder is an option too, ahead of the others.
+        onchange(event.currentTarget.selectedIndex - (unchosen ? 1 : 0));
+      }}
+    >
+      {#if unchosen}
+        <option disabled>{placeholder}</option>
+      {/if}
+      {#if groups === undefined}
+        {#each options as option (option)}
+          <option>{option}</option>
+        {/each}
+      {:else}
+        {#each grouped as group (group.label)}
+          <optgroup label={group.label}>
+            {#each group.options as option (option)}
+              <option>{option}</option>
+            {/each}
+          </optgroup>
+        {/each}
+      {/if}
+    </select>
+    <!-- One arrow in every browser; the placeholder has one in its own words. -->
+    {#if !unchosen}<span class="arrow" aria-hidden="true">▾</span>{/if}
+  </div>
 </div>
 
 <style>
+  .box {
+    position: relative;
+    display: flex;
+  }
+
+  .arrow {
+    position: absolute;
+    inset-block: 0;
+    right: var(--space-m);
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
   select {
+    appearance: none;
+    flex: 1;
+    min-width: 0;
     min-height: var(--touch-target);
-    padding: var(--space-s);
+    padding: var(--space-s) calc(var(--space-m) + 1em) var(--space-s) var(--space-m);
     border: var(--control-border);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--text);
     font: inherit;
+    font-size: var(--body-text);
   }
 </style>

@@ -1,7 +1,7 @@
 <!--
-  The progression's title with Explain, a tile per chord and the + tile; with no chord, what
-  to start from instead. It has no box of its
-  own: its parts are placed on the stage's grid, a column per bar.
+  The progression's title with Explain and the + button, and a tile per chord; with no chord,
+  what to start from instead. It has no box of its own: its parts are placed on the stage's
+  grid, a column per bar.
 -->
 <script lang="ts">
   import type { Chord } from '$core/harmony';
@@ -9,7 +9,7 @@
 
   import { chordLabel } from './chord-label.js';
   import { EXPLAIN_KEY, PLUS_KEY, tileKey } from './reveal.svelte.js';
-  import { EXPLAIN_BUTTON_LABEL, PLUS_TILE_LABEL, PROGRESSION_TITLE } from './stage-copy.js';
+  import { EXPLAIN_BUTTON_LABEL, PLUS_LABEL, PROGRESSION_TITLE } from './stage-copy.js';
   import StartHere from './StartHere.svelte';
 
   const SEPARATOR = ' · ';
@@ -51,7 +51,7 @@
   <h2 id="progression-title" tabindex="-1">{PROGRESSION_TITLE}</h2>
   <button
     type="button"
-    class="choice opens explain"
+    class="choice opens plain"
     data-focus-key={EXPLAIN_KEY}
     aria-label={EXPLAIN_BUTTON_LABEL}
     aria-expanded={explaining}
@@ -61,6 +61,17 @@
   >
     ⓘ
   </button>
+  {#if chords.length > 0 && !full}
+    <button
+      type="button"
+      class="choice plain plus"
+      data-focus-key={PLUS_KEY}
+      aria-label={PLUS_LABEL}
+      onclick={onplus}
+    >
+      +
+    </button>
+  {/if}
 </div>
 {#if chords.length === 0}
   <StartHere {choosingPreset} {onpreset} {onroll} />
@@ -91,30 +102,15 @@
       </li>
     {/each}
   </ol>
-  {#if !full}
-    <button
-      type="button"
-      class="choice plus"
-      data-focus-key={PLUS_KEY}
-      aria-label={PLUS_TILE_LABEL}
-      onclick={onplus}
-    >
-      +
-    </button>
-  {/if}
 {/if}
 
 <style>
-  /* The title stays in view while a long row scrolls sideways under it. */
+  /* The title stays in view while a long row scrolls sideways under it, as wide as what shows. */
   .title {
     grid-column: 1 / -1;
-    justify-self: start;
     position: sticky;
     left: 0;
-    margin: 0;
-  }
-
-  .title {
+    width: calc(var(--view-width) - 2 * var(--space-xs));
     display: flex;
     align-items: center;
     gap: var(--space-s);
@@ -136,7 +132,12 @@
     clip-path: inset(50%);
   }
 
-  :global(main.short) .explain {
+  /* At the end of the line, so that the tiles and the lanes have the whole width. */
+  .plus {
+    margin-left: auto;
+  }
+
+  :global(main.short) .title button {
     display: none;
   }
 
@@ -206,5 +207,8 @@
 
   .plus {
     padding: 0;
+    font-size: 1.5rem;
+    /* Its sign ends where the last tile does. */
+    text-align: right;
   }
 </style>

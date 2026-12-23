@@ -63,10 +63,19 @@
 
   const heading = () => root?.querySelector<HTMLElement>('h2');
 
-  // Opening moves focus to the heading. Without scrolling: a sheet still rising would take the
-  // page with it in WebKit.
+  // Another detail starts from its top (the sheet's body and the pane keep their scroll otherwise),
+  // and opening one moves focus to its heading. Without scrolling: a sheet still rising would take
+  // the page with it in WebKit.
   $effect(() => {
-    if (reveal.detail !== null) void tick().then(() => heading()?.focus({ preventScroll: true }));
+    const opened = reveal.detail !== null;
+
+    void tick().then(() => {
+      const scroller = root?.querySelector('.body') ?? root?.closest('[data-pane]');
+
+      if (scroller) scroller.scrollTop = 0;
+
+      if (opened) heading()?.focus({ preventScroll: true });
+    });
   });
 
   // A change of layout builds the detail anew: focus that was in it must not fall to the body.
@@ -177,7 +186,7 @@
   {/if}
 {/snippet}
 
-<div class="detail" bind:this={root}>
+<div class="detail" class:wide class:closable={view !== 'progression'} bind:this={root}>
   {#if view === null}
     <!-- Nothing is open. -->
   {:else if wide}
@@ -207,8 +216,24 @@
     gap: var(--space-s);
   }
 
+  .wide {
+    position: relative;
+  }
+
+  /* The heading's line is as high as the other panes', and ✕ stands at its end. */
+  .wide > :global(h2:first-of-type) {
+    min-height: var(--touch-target);
+    align-content: center;
+  }
+
+  .wide.closable > :global(h2:first-of-type) {
+    padding-right: calc(var(--touch-target) + var(--space-s));
+  }
+
   .close {
-    align-self: flex-end;
+    position: absolute;
+    top: 0;
+    right: 0;
   }
 
   h2 {
