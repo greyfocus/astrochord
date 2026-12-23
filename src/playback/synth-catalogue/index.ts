@@ -1,1 +1,8 @@
-export { ELECTRIC_PIANO, PLUCK, SOFT_PAD, SYNTH_CATALOGUE, SYNTH_SOUNDS } from './catalogue';
+export {
+  ELECTRIC_PIANO,
+  PLUCK,
+  ROUND_BASS,
+  SOFT_PAD,
+  SYNTH_CATALOGUE,
+  SYNTH_SOUNDS,
+} from './catalogue';

@@ -5,6 +5,7 @@ import type { SoundCatalogue } from '$core/arrangement';
 export const ELECTRIC_PIANO = soundId('electric-piano');
 export const SOFT_PAD = soundId('soft-pad');
 export const PLUCK = soundId('pluck');
+export const ROUND_BASS = soundId('round-bass');
 
 function synthSound(sound: Pick<SoundInfo, 'id' | 'name' | 'character' | 'range'>): SoundInfo {
   return {
@@ -34,6 +35,13 @@ export const SYNTH_SOUNDS: readonly SoundInfo[] = [
     name: 'Pluck',
     character: 'Short and bright, for arpeggios.',
     range: { low: midi(48), high: midi(96) },
+  }),
+  synthSound({
+    id: ROUND_BASS,
+    name: 'Round bass',
+    character: 'Round and warm, for bass lines.',
+    // Higher than a bass needs, so that the chords and the arpeggiator can play it too.
+    range: { low: midi(28), high: midi(84) },
   }),
 ];
 

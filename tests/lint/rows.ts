@@ -1,6 +1,7 @@
 import {
   audioContextPassRows,
   audioContextRows,
+  renderContextFailRows,
   corePassRows,
   engineBoundaryPassRows,
   enginePassRows,
@@ -36,6 +37,7 @@ const limits: { rule: string; over: string; atLimit: string }[] = [
 export const mustFail: FailRow[] = [
   ...groupRows,
   ...audioContextRows,
+  ...renderContextFailRows,
   ...numberFailRows,
   {
     name: 'svelte file creates an AudioContext',

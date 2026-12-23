@@ -13,13 +13,15 @@ import {
   type SoundNote,
 } from '$playback/player';
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
+import { createLimiter, type Limiter } from './limiter';
 import { VOICES, frequencyOf, velocityToGain } from './voices';
 import type { Voice, VoiceFactory } from './voices';
 
 // The gain of a channel at full level. Two parts in the electric piano, with chords tapped over them,
 // stay under full scale at this value: a tapped chord sounds beside the loop's same notes, on a
 // channel of its own, instead of cutting them (ADR 0027). The pad's sustain matches the electric
-// piano's held level, but its slowly fading chords still add up past full scale.
+// piano's held level, but its slowly fading chords still add up past full scale; the limiter the
+// channels meet in holds those.
 const OUTPUT_GAIN = 0.48;
 
 /** How long a channel takes to reach a new gain, so that it does not click. */
@@ -42,6 +44,7 @@ class SynthEngine implements SoundEngine {
   private readonly ledger = new NoteLedger<number>();
   private nextHandle = 0;
   private readonly toneContext: BaseContext;
+  private readonly limiter: Limiter;
 
   constructor(private readonly setup: EngineSetup) {
     // Tone adopts this context globally, so one engine per app. Never dispose Tone's Context: that
@@ -49,6 +52,7 @@ class SynthEngine implements SoundEngine {
     // watch the state with addEventListener('statechange'), never by assigning onstatechange.
     setContext(setup.context);
     this.toneContext = getContext();
+    this.limiter = createLimiter(setup.context, setup.output);
   }
 
   sounds(): readonly SoundInfo[] {
@@ -160,6 +164,7 @@ class SynthEngine implements SoundEngine {
       gain.dispose();
     });
     this.channels.clear();
+    this.limiter.dispose();
     this.loaded.clear();
 
     // Tone's wrapper of the old context keeps a worker ticking for good; stop it (offline = none).
@@ -175,7 +180,7 @@ class SynthEngine implements SoundEngine {
 
     const gain = new Gain(value);
 
-    gain.connect(this.setup.output);
+    gain.connect(this.limiter.input);
     this.channels.set(channel, gain);
 
     return gain;
