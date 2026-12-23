@@ -1,49 +1,17 @@
 import { render } from 'vitest-browser-svelte';
-import { expect, test, vi } from 'vitest';
-import type { Part } from '$core/arrangement';
-import type { Degree } from '$core/theory';
+import { expect, test } from 'vitest';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { Parts } from '$state/parts';
-import { setup } from './app-fixtures';
-import { AudioLink } from './audio-link.svelte.js';
-import { controls } from './conductor-fixtures';
+import { expectInOrder } from './order-fixtures';
 import { PART_PURPOSES } from './part-copy';
-import { Conductor } from './conductor.svelte.js';
+import { sheetProps as props } from './part-sheet-fixtures';
 import PartSheet from './PartSheet.svelte';
-import { Reveal } from './reveal.svelte.js';
 import Theme from './Theme.svelte';
-import { studioOf } from './views-fixtures';
 
 const ARP_ON: Partial<Parts> = { arp: { ...DEFAULT_PARTS.arp, on: true } };
 
-function props(part: Part, parts: Partial<Parts> = {}, degrees: readonly Degree[] = [1, 5]) {
-  const studio = studioOf(degrees, parts);
-  const link = new AudioLink(setup().connectAudio);
-  const conductor = new Conductor(link, studio);
-  const reveal = new Reveal();
-
-  return {
-    part,
-    studio,
-    conductor,
-    reveal,
-    ...controls(link, studio, conductor, reveal),
-    wide: false,
-    onpart: vi.fn(),
-  };
-}
-
 type Screen = Awaited<ReturnType<typeof render>>;
-
-/** Each element comes before the next one on the page. */
-function expectInOrder(...elements: Element[]): void {
-  elements.slice(1).forEach((next, i) => {
-    const before = elements[i] as Element;
-
-    expect(before.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-}
 
 const chip = (screen: Screen, name: string) => screen.getByRole('button', { name, exact: true });
 

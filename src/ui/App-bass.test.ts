@@ -18,6 +18,7 @@ import {
   triads,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import { expectInOrder } from './order-fixtures';
 
 const EPSILON = 1e-6;
 
@@ -25,8 +26,9 @@ afterEach(async () => {
   await page.viewport(414, 896);
 });
 
-function record(degrees: readonly number[], parts: object = {}) {
+function record(degrees: readonly number[], parts: object = {}, meter = '4/4') {
   return {
+    meter,
     version: SAVE_VERSION,
     tonic: 0,
     progression: degrees.map((degree) => ({ degree, borrowed: false, seventh: false })),
@@ -83,11 +85,7 @@ test('its sheet has the switch, the purpose, Level and Sound, in that order', as
     screen.getByRole('button', { name: /^Sound/ }),
   ].map((found) => found.element());
 
-  for (const [index, element] of inOrder.slice(1).entries()) {
-    const before = inOrder[index] as Element;
-
-    expect(before.compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  }
+  expectInOrder(...inOrder);
 });
 
 test('switched on while playing, the bass sounds, is drawn and has a step grid', async () => {
@@ -154,4 +152,81 @@ test('after a reload the bass is still on', async () => {
   const again = await mount(first.store);
 
   await expect.element(again.screen.getByRole('switch', { name: 'Bass lane' })).toBeChecked();
+});
+
+const walkingBass = (change: object = {}) => ({
+  bass: { ...DEFAULT_PARTS.bass, on: true, pattern: 'walking', ...change },
+});
+
+/** The notes the bass lane draws: where each starts and its pitch. */
+const line = (screen: Screen) =>
+  [...bars(screen, 'bass')]
+    .map((bar) => `${String(bar.getAttribute('x'))}:${String(bar.getAttribute('data-pitch'))}`)
+    .join(' ');
+
+async function openBass(parts: object, degrees: readonly number[] = LOOP, meter = '4/4') {
+  const mounted = await mount(memoryStore(record(degrees, parts, meter)));
+
+  await openLane(mounted.screen, 'bass');
+
+  return mounted;
+}
+
+const outsideNotes = (screen: Screen) => screen.getByRole('switch', { name: 'Outside notes' });
+const seedBox = (screen: Screen) => screen.getByRole('textbox', { name: 'Seed' });
+
+test('turning Outside notes keeps the seed', async () => {
+  const { screen } = await openBass(walkingBass({ seed: 7 }));
+
+  await outsideNotes(screen).click();
+  await expect.element(outsideNotes(screen)).not.toBeChecked();
+  await expect.element(chip(screen, 'More · seed 7')).toBeVisible();
+  await outsideNotes(screen).click();
+  await expect.element(chip(screen, 'More · seed 7')).toBeVisible();
+});
+
+test('leaving Walking and coming back plays the same line', async () => {
+  const { screen } = await openBass(walkingBass({ seed: 7 }));
+  const before = line(screen);
+
+  await chip(screen, 'Root').click();
+  await expect.poll(() => line(screen)).not.toBe(before);
+  await chip(screen, 'Walking').click();
+  await expect.poll(() => line(screen)).toBe(before);
+});
+
+test('a typed seed changes the notes', async () => {
+  const { screen } = await openBass(walkingBass());
+  const before = line(screen);
+
+  await chip(screen, 'More').click();
+  await seedBox(screen).fill('7');
+  await expect.poll(() => line(screen)).not.toBe(before);
+});
+
+test('every Roll a new line while playing changes what the lane shows', async () => {
+  const PRESSES = 10;
+  const { s, screen } = await openBass(walkingBass({ outsideNotes: false }), [3], '3/4');
+  const roll = chip(screen, 'Roll a new line');
+
+  await startPlaying(screen);
+  s.tickThrough(0, START_DELAY + INTO_BAR);
+
+  for (let press = 0; press < PRESSES; press += 1) {
+    const before = line(screen);
+
+    await roll.click();
+    await expect.poll(() => line(screen), { message: `press ${String(press)}` }).not.toBe(before);
+  }
+});
+
+test('the settings are disabled while the bass is off', async () => {
+  const { screen } = await openBass({});
+
+  for (const name of ['Root', 'On the beat', 'Roll a new line']) {
+    await expect.element(chip(screen, name)).toBeDisabled();
+  }
+
+  await bassSwitch(screen).click();
+  await expect.element(chip(screen, 'Root')).toBeEnabled();
 });
