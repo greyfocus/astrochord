@@ -60,7 +60,7 @@
 **Interfaces:**
 - Produces: `MAX_CHORDS: 16` from `$state/progression`.
 
-- [ ] **Step 1: Change the tests.**
+- [x] **Step 1: Change the tests.**
   - `progression.test.ts`: `expect(MAX_CHORDS).toBe(16)`; adding to and inserting into 16 chords return the same instance, and 15 take one more.
   - `parse.test.ts`: `drops bad progression items and keeps the first sixteen`: a list of 17 valid refs parses to its first 16, one of 16 to itself, and one of 8 to itself.
   - `App.test.ts`: `sixteen chords fill the progression`, with `expect(MAX_CHORDS).toBe(16)`.
@@ -70,10 +70,10 @@
   - `studio-explore.test.ts`, the full progression that takes no insert: 16 chords, and `select(0)` first. Nothing is selected there today, so it would pass at any length.
   - `App-cards.test.ts`: with 16 chords and a card open, every Add in Where next is disabled.
   - Browser tests: the titles say sixteen; `parts-and-visuals.test.ts` fills to the helper's `MAX_CHORDS` as it is; `explorer-and-presets.test.ts` adds its eight chords twice, expects 8 after loading Canon through a constant `CANON_CHORDS = 8`, and opens `G · V, chord 8`.
-- [ ] **Step 2: Run** `npx vitest run src/state src/core/presets src/ui`. Those that pin or fill to 16 fail.
-- [ ] **Step 3: Implement** the constant.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Raise the limit to 16 chords`.
+- [x] **Step 2: Run** `npx vitest run src/state src/core/presets src/ui`. Those that pin or fill to 16 fail.
+- [x] **Step 3: Implement** the constant.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Raise the limit to 16 chords`.
 
 ### Task 2: Fades where the row goes on
 

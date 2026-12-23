@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { START_DELAY } from '$playback/player';
+import { MAX_CHORDS } from '$state/progression';
 
 import { BAR, INTO_BAR, LOOP, chip, mountLoop, settle, tapChord } from './app-fixtures';
 import type { Screen } from './app-fixtures';
@@ -13,7 +14,7 @@ afterEach(async () => {
 const SMALL = [320, 640] as const;
 
 /** A full row on the smallest phone: wider than the stage, so it scrolls sideways. */
-async function longRow(chords = 8) {
+async function longRow(chords = MAX_CHORDS) {
   const mounted = await mountLoop(...SMALL);
 
   for (let i = LOOP.length; i < chords; i += 1) await tapChord(mounted.screen, 'C · I');
@@ -72,11 +73,11 @@ test('the playing chord’s tile is brought into the row’s view', async () => 
   const { s, screen } = await longRow();
 
   scroller(screen).scrollLeft = 0;
-  expect(outside(screen, 8)).toBeGreaterThan(0);
+  expect(outside(screen, MAX_CHORDS)).toBeGreaterThan(0);
   await chip(screen, 'Play').click();
   await expect.element(chip(screen, 'Stop')).toBeVisible();
-  s.at(START_DELAY + 7 * BAR + INTO_BAR);
-  await expect.poll(() => outside(screen, 8)).toBe(0);
+  s.at(START_DELAY + (MAX_CHORDS - 1) * BAR + INTO_BAR);
+  await expect.poll(() => outside(screen, MAX_CHORDS)).toBe(0);
 });
 
 test('compact: + does not move the page while the chord buttons are in view', async () => {

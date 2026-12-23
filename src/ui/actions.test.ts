@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
+import { MAX_CHORDS } from '$state/progression';
 import { TEST_SOUND } from '$playback/fake-engine';
 import { playing, settle } from './app-fixtures';
 import { BIG_SOUND, chordOn, controls, gatedView, stopped } from './conductor-fixtures';
@@ -88,10 +89,10 @@ test('a load that ends after Start again lands on no part', async () => {
   expect(studio.undoPoint?.parts).not.toBeNull();
 });
 
-const EIGHT_TONICS: readonly Degree[] = [1, 1, 1, 1, 1, 1, 1, 1];
+const FULL_TONICS: readonly Degree[] = Array.from({ length: MAX_CHORDS }, () => 1);
 
 test('a chord button on a full progression previews while the loop plays on', async () => {
-  const { s, studio, link, conductor } = await playing(EIGHT_TONICS);
+  const { s, studio, link, conductor } = await playing(FULL_TONICS);
   const { actions } = controls(link, studio, conductor, new Reveal());
   const replaced = vi.spyOn(s.player, 'setSequence');
   const heard = s.engine.played.length;
@@ -101,5 +102,5 @@ test('a chord button on a full progression previews while the loop plays on', as
   expect(s.engine.played.length).toBeGreaterThan(heard);
   expect(replaced).not.toHaveBeenCalled();
   expect(s.player.isPlaying()).toBe(true);
-  expect(studio.progression).toHaveLength(EIGHT_TONICS.length);
+  expect(studio.progression).toHaveLength(FULL_TONICS.length);
 });

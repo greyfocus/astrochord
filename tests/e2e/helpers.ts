@@ -45,7 +45,7 @@ export function contextCount(page: Page): Promise<number> {
 }
 
 /** The most chords a progression holds; the state module's cap, pinned by a unit test. */
-export const MAX_CHORDS = 8;
+export const MAX_CHORDS = 16;
 
 /** The button with exactly this accessible name. */
 export function button(page: Page, name: string) {

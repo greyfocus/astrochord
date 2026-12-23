@@ -132,7 +132,7 @@ test('opens on the defaults when the save is broken', async ({ page }) => {
   await expect(page.getByText('Start here')).toBeVisible();
 });
 
-test('fits a narrow phone with sevenths, eight chords and borrowed chords', async ({ page }) => {
+test('fits a narrow phone with sevenths, sixteen chords and borrowed chords', async ({ page }) => {
   await page.setViewportSize(NARROW);
   // No rising sheet: a box measured mid-animation is a rounding error short of its size.
   await page.emulateMedia({ reducedMotion: 'reduce' });

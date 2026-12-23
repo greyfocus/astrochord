@@ -7,7 +7,7 @@ import type { Meter } from '$core/time';
 export type Progression = readonly ChordRef[];
 
 /** How many chords a progression holds at most. */
-export const MAX_CHORDS = 8;
+export const MAX_CHORDS = 16;
 
 export function isFull(progression: Progression): boolean {
   return progression.length >= MAX_CHORDS;

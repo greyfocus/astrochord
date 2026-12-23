@@ -3,6 +3,7 @@ import type { ChordRef } from '$core/harmony';
 import { seededRandom } from '$core/random';
 import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
+import { MAX_CHORDS } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
 import { TEST_CATALOGUE, minorRiff } from './app-fixtures';
@@ -69,7 +70,9 @@ test('nothing is inserted without a selection, or when full', () => {
   expect(studio.progression.map((ref) => ref.degree)).toEqual([1, 5]);
   expect(studio.selected).toBeNull();
 
-  const full = studioOf([1, 2, 3, 4, 5, 6, 7, 1]).studio;
+  const full = studioOf(Array.from({ length: MAX_CHORDS }, () => 1)).studio;
+
+  full.select(0);
 
   expect(full.insertAfterExplored(triad(6))).toBeNull();
 });

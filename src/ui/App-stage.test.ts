@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { PRESETS } from '$core/presets';
+import { MAX_CHORDS } from '$state/progression';
 import { START_DELAY } from '$playback/player';
 import { UNDO_LABEL } from './preset-copy.js';
+import { tileKey } from './reveal.svelte.js';
 import {
   BAR,
   INTO_BAR,
@@ -16,7 +18,6 @@ import {
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
-const MAX_CHORDS = 8;
 const TOUCH_TARGET = 44;
 
 afterEach(async () => {
@@ -176,7 +177,7 @@ test('at 1024 by 768 the position and a hint fit the line while playing', async 
   await expect.element(chip(screen, 'Stop')).toBeVisible();
   s.at(START_DELAY + (MAX_CHORDS - 1) * BAR + INTO_BAR);
 
-  const position = screen.getByText('Bar 8 of 8 · G♭maj7');
+  const position = screen.getByText('Bar 16 of 16 · G♭maj7');
 
   await expect.element(position).toBeVisible();
 
@@ -229,7 +230,9 @@ test('a scale that widens the names keeps the open tile in view', async () => {
   const scroller = screen.container.querySelector('.scroll') as HTMLElement;
   // Its name changes with the scale.
   const last = () =>
-    screen.container.querySelector<HTMLElement>('[data-focus-key="tile-7"]') as HTMLElement;
+    screen.container.querySelector<HTMLElement>(
+      `[data-focus-key="${tileKey(MAX_CHORDS - 1)}"]`,
+    ) as HTMLElement;
 
   for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
 
@@ -252,7 +255,9 @@ test('a tempo or time signature change leaves a scrolled row where it is', async
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
   const scroller = screen.container.querySelector('.scroll') as HTMLElement;
   const last = () =>
-    screen.container.querySelector<HTMLElement>('[data-focus-key="tile-7"]') as HTMLElement;
+    screen.container.querySelector<HTMLElement>(
+      `[data-focus-key="${tileKey(MAX_CHORDS - 1)}"]`,
+    ) as HTMLElement;
   const past = () => last().getBoundingClientRect().right - scroller.getBoundingClientRect().right;
 
   for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
