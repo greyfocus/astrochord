@@ -1,4 +1,4 @@
-export { closeVoicing, transposed } from './close';
+export { closeVoicing, semitonesUp, transposed } from './close';
 export type { VoicedChord, VoicedNote } from './close';
 export { voiceProgression } from './lead';
 export type { VoicingOptions } from './lead';
