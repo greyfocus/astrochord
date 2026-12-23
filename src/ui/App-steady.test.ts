@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { PRESETS } from '$core/presets';
 import { DEFAULT_STATE, SAVE_VERSION } from '$state/saved';
 import { START_DELAY } from '$playback/player';
+import { MAX_CHORDS } from '$state/progression';
 import {
   BAR,
   INTO_BAR,
@@ -107,10 +108,10 @@ test('at 1024 wide the position does not widen the grid', async () => {
   expect(scroller(screen).scrollWidth).toBeLessThanOrEqual(scroller(screen).clientWidth);
 });
 
-const BARS = 8;
+const BARS = MAX_CHORDS;
 const IN_LAST_BAR = START_DELAY + (BARS - 1) * BAR + INTO_BAR;
 
-test('at 1024 wide a playing seventh chord in bar 8 is named in full', async () => {
+test('at 1024 wide a playing seventh chord in bar 16 is named in full', async () => {
   await page.viewport(1024, 768);
 
   const s = setup();
@@ -124,7 +125,7 @@ test('at 1024 wide a playing seventh chord in bar 8 is named in full', async () 
   await expect.element(button(screen, 'Stop')).toBeVisible();
   s.tickThrough(0, IN_LAST_BAR);
 
-  const position = screen.getByText('Bar 8 of 8 · G7');
+  const position = screen.getByText('Bar 16 of 16 · G7');
 
   await expect.element(position).toBeVisible();
 

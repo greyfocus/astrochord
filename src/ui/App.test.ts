@@ -56,10 +56,10 @@ test('tapping a chord adds it, plays it and turns the sound on', async () => {
   expect(s.engine.played.map((n) => n.pitch).sort((a, b) => a - b)).toEqual(pitchesOf(Am));
 });
 
-test('eight chords fill the progression', async () => {
+test('sixteen chords fill the progression', async () => {
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
 
-  expect(MAX_CHORDS).toBe(8);
+  expect(MAX_CHORDS).toBe(16);
 
   for (let i = 0; i < MAX_CHORDS; i += 1) await tapChord(screen, 'C · I');
 

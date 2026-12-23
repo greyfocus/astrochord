@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { START_DELAY } from '$playback/player';
+import { MAX_CHORDS } from '$state/progression';
 import { SAVE_VERSION, STORAGE_KEY } from '$state/saved';
 import {
   BAR,
@@ -128,7 +129,7 @@ test.each([
 });
 
 test('a row scrolled sideways takes the lanes with it', async () => {
-  const full = Array.from({ length: 8 }, () => LOOP[0]);
+  const full = Array.from({ length: MAX_CHORDS }, () => LOOP[0]);
   const { screen } = await mount(320, 568, record(true, { progression: full }));
   const scroller = screen.container.querySelector('.scroll') as HTMLElement;
 
@@ -136,10 +137,13 @@ test('a row scrolled sideways takes the lanes with it', async () => {
   expect(scroller.scrollLeft).toBeGreaterThan(0);
 
   const roll = box(screen, 'chords');
-  const last = tileBox(screen, 8);
-  const before = tileBox(screen, 7);
+  const last = tileBox(screen, MAX_CHORDS);
+  const before = tileBox(screen, MAX_CHORDS - 1);
 
-  expect(roll.left + (roll.width * 7) / 8).toBeCloseTo((before.right + last.left) / 2, 0);
+  expect(roll.left + (roll.width * (MAX_CHORDS - 1)) / MAX_CHORDS).toBeCloseTo(
+    (before.right + last.left) / 2,
+    0,
+  );
   await expect.element(screen.getByText('Chords', { exact: false }).first()).toBeInViewport();
 });
 

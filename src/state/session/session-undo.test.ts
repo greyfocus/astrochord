@@ -78,6 +78,15 @@ describe('replaceProgression', () => {
     });
   });
 
+  it('stores copies, so no chord is taken for one of a preset or table it shares', () => {
+    const given = [five, four];
+    const next = replaceProgression(withChords(null), given);
+
+    expect(next.saved.progression).toEqual(given);
+
+    for (const [i, ref] of next.saved.progression.entries()) expect(ref).not.toBe(given[i]);
+  });
+
   it('keeps the scale when none is given', () => {
     const next = replaceProgression(withChords(null), [five]);
 

@@ -128,12 +128,15 @@ describe('the saved record', () => {
     expect(progression).toEqual([{ degree: 6, borrowed: false, seventh: false }]);
   });
 
-  it('drops bad progression items and keeps the first eight', () => {
+  it('drops bad progression items and keeps the first sixteen', () => {
     const bad = [{ ...plain, degree: 8 }, { degree: 2, borrowed: false }, 'x', null];
-    const nine = Array.from({ length: 9 }, (_, i) => ({ ...plain, degree: (i % 7) + 1 }));
+    const list = (length: number) =>
+      Array.from({ length }, (_, i) => ({ ...plain, degree: (i % 7) + 1 }));
 
     expect(parseState({ ...valid, progression: [...bad, plain] }).progression).toEqual([plain]);
-    expect(parseState({ ...valid, progression: nine }).progression).toEqual(nine.slice(0, 8));
+    expect(parseState({ ...valid, progression: list(17) }).progression).toEqual(list(16));
+    expect(parseState({ ...valid, progression: list(16) }).progression).toEqual(list(16));
+    expect(parseState({ ...valid, progression: list(8) }).progression).toEqual(list(8));
     expect(parseState({ ...valid, progression: 'x' }).progression).toEqual([]);
   });
 });

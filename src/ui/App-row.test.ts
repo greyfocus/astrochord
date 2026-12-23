@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { START_DELAY } from '$playback/player';
+import { MAX_CHORDS } from '$state/progression';
 
-import { BAR, INTO_BAR, LOOP, chip, mountLoop, settle, tapChord } from './app-fixtures';
+import { LOOP, chip, mountLoop, settle, tapChord } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 afterEach(async () => {
@@ -13,7 +13,7 @@ afterEach(async () => {
 const SMALL = [320, 640] as const;
 
 /** A full row on the smallest phone: wider than the stage, so it scrolls sideways. */
-async function longRow(chords = 8) {
+async function longRow(chords = MAX_CHORDS) {
   const mounted = await mountLoop(...SMALL);
 
   for (let i = LOOP.length; i < chords; i += 1) await tapChord(mounted.screen, 'C · I');
@@ -65,17 +65,6 @@ test('a chord added from the palette is brought into the row’s view', async ()
 
   scroller(screen).scrollLeft = 0;
   await tapChord(screen, 'G · V');
-  await expect.poll(() => outside(screen, 8)).toBe(0);
-});
-
-test('the playing chord’s tile is brought into the row’s view', async () => {
-  const { s, screen } = await longRow();
-
-  scroller(screen).scrollLeft = 0;
-  expect(outside(screen, 8)).toBeGreaterThan(0);
-  await chip(screen, 'Play').click();
-  await expect.element(chip(screen, 'Stop')).toBeVisible();
-  s.at(START_DELAY + 7 * BAR + INTO_BAR);
   await expect.poll(() => outside(screen, 8)).toBe(0);
 });
 

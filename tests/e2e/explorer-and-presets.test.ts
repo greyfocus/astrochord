@@ -29,6 +29,7 @@ import {
 
 /** What Roll dice gives. */
 const ROLLED_CHORDS = 4;
+const CANON_CHORDS = 8;
 const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
 const UNDO = 'Undo: bring back what was replaced or cleared';
 const PAIR_NOTES = 'Stays: G3. Moves away: B3, D4. Arrives: C4, E4.';
@@ -219,8 +220,13 @@ test('fits a narrow phone with every section open', async ({ page }) => {
   await page.goto('/');
   await tap(page, 'Sevenths');
   await showBorrowed(page);
-  await addChords(page, 'Cmaj7 · Imaj7', 'A♭maj7 · ♭VImaj7', 'Fm7 · iv7', 'G7 · V7');
-  await addChords(page, 'Dm7 · ii7', 'Cmaj7 · Imaj7', 'Fm7 · iv7', 'G7 · V7');
+
+  // Eight chords, twice over: a full progression.
+  for (let time = 0; time < 2; time += 1) {
+    await addChords(page, 'Cmaj7 · Imaj7', 'A♭maj7 · ♭VImaj7', 'Fm7 · iv7', 'G7 · V7');
+    await addChords(page, 'Dm7 · ii7', 'Cmaj7 · Imaj7', 'Fm7 · iv7', 'G7 · V7');
+  }
+
   await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
   await expectSoundOnOnce(page);
 
@@ -234,12 +240,12 @@ test('fits a narrow phone with every section open', async ({ page }) => {
   await closeDetail(page);
 
   await loadPreset(page, 'Pop', 'Canon');
-  await expect(progressionChips(page)).toHaveCount(MAX_CHORDS);
+  await expect(progressionChips(page)).toHaveCount(CANON_CHORDS);
   await expect(button(page, UNDO)).toBeVisible();
   await openExplain(page);
   await expectFitsPhone(page);
   await closeDetail(page);
-  await openChord(page, `G · V, chord ${String(MAX_CHORDS)}`);
+  await openChord(page, `G · V, chord ${String(CANON_CHORDS)}`);
   await tap(page, 'Hear the pair: G · V then Em7 · iii7');
   await expect(page.getByRole('group', { name: /^Stays: / })).toBeVisible();
   await expectFitsPhone(page);

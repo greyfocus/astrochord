@@ -60,7 +60,7 @@
 **Interfaces:**
 - Produces: `MAX_CHORDS: 16` from `$state/progression`.
 
-- [ ] **Step 1: Change the tests.**
+- [x] **Step 1: Change the tests.**
   - `progression.test.ts`: `expect(MAX_CHORDS).toBe(16)`; adding to and inserting into 16 chords return the same instance, and 15 take one more.
   - `parse.test.ts`: `drops bad progression items and keeps the first sixteen`: a list of 17 valid refs parses to its first 16, one of 16 to itself, and one of 8 to itself.
   - `App.test.ts`: `sixteen chords fill the progression`, with `expect(MAX_CHORDS).toBe(16)`.
@@ -70,10 +70,10 @@
   - `studio-explore.test.ts`, the full progression that takes no insert: 16 chords, and `select(0)` first. Nothing is selected there today, so it would pass at any length.
   - `App-cards.test.ts`: with 16 chords and a card open, every Add in Where next is disabled.
   - Browser tests: the titles say sixteen; `parts-and-visuals.test.ts` fills to the helper's `MAX_CHORDS` as it is; `explorer-and-presets.test.ts` adds its eight chords twice, expects 8 after loading Canon through a constant `CANON_CHORDS = 8`, and opens `G · V, chord 8`.
-- [ ] **Step 2: Run** `npx vitest run src/state src/core/presets src/ui`. Those that pin or fill to 16 fail.
-- [ ] **Step 3: Implement** the constant.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Raise the limit to 16 chords`.
+- [x] **Step 2: Run** `npx vitest run src/state src/core/presets src/ui`. Those that pin or fill to 16 fail.
+- [x] **Step 3: Implement** the constant.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Raise the limit to 16 chords`.
 
 ### Task 2: Fades where the row goes on
 
@@ -91,7 +91,7 @@
   - `interface RowEdges { readonly before: boolean; readonly after: boolean }` and `edgesOf(scroller: HTMLElement): RowEdges` (whether the row goes on past the left and the right by more than 1 px, since `scrollLeft` is fractional on dense screens and the widths are rounded)
 - Produces: `StageScroller.svelte` with props `{ progression: Progression; tileText: string; selected: number | null; current: number | null; children: Snippet }`. It sets `--view-width` on the scroller, for the grid inside to inherit, and keeps the class `scroll`, which tests use.
 
-- [ ] **Step 1: Write the failing tests** in `App-fades.test.ts`, over a saved progression of 16 `C · I`, with a helper that reads the two fades by `[data-fade="before"]` and `[data-fade="after"]`:
+- [x] **Step 1: Write the failing tests** in `App-fades.test.ts`, over a saved progression of 16 `C · I`, with a helper that reads the two fades by `[data-fade="before"]` and `[data-fade="after"]`:
   - `a long row fades at the edges it goes past`, at 320 × 640: at the start only `after` shows; scrolled to the middle, both; at the end only `before`.
   - `a row that fits has no fade`: four chords at 1280 × 800 show neither.
   - `the fades follow the window's width`: 8 chords show `after` at 320 × 640, neither at 834 × 1194, and `after` again at 320 × 640, with no scroll in between.
@@ -100,14 +100,14 @@
   - `the title, the hint line and the lane names are over the fade`: scrolled to the middle, with `pointer-events: auto` set on the fades by the test (without it the fade is never hit, and the test could not fail), `document.elementFromPoint` just inside the title, the hint and each lane name gives that text's element, not the fade.
   - `a tap at a faded edge reaches the tile`: `elementFromPoint` in the middle of the `after` fade, at tile height, is inside a tile.
   - `the off lane's words keep clear of the fades`: with the arpeggiator off, the row scrolled to the middle and the root font size at 200%, so that the words fill their line, their text (measured with a `Range`) lies between the two fades.
-- [ ] **Step 2: Run** `npx vitest run src/ui/App-fades.test.ts`; they fail with no fade found.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npx vitest run src/ui/App-fades.test.ts`; they fail with no fade found.
+- [x] **Step 3: Implement.**
   - The scroller sets `scroll-padding-inline: var(--row-fade)`, which also keeps a tile reached with Tab clear of the fades. `row-view.ts` reads that value, and takes from each side the smaller of it and how far the row goes on there, so the first and last tiles can stand at the ends.
   - A frame around the scroller has `position: relative; isolation: isolate`, and takes over the scroller's negative margin, so the two are the same size. It holds one fade per edge, `var(--row-fade)` wide and as tall as the scroller's `clientHeight`, so a classic scroll bar under the row is not faded. The sticky title, message and lane heads sit over it with `z-index: 1`; no ancestor between them and the frame may form a stacking context.
   - The edges are read again on `scroll`, when the width of the scroller or of what it holds changes (`bind:clientWidth` on the scroller, and on a wrapper of its own with `min-width: max-content` around `children`), and when `tileText` changes.
   - The effects move over from `Stage.svelte` with their behaviour unchanged.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Look at screenshots at 390 × 844 and 1440 × 900, with the arpeggiator on and off and a sheet open: the fade matches what is behind it on both layouts.
-- [ ] **Step 5: Commit** `Fade the row where it goes on`.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Look at screenshots at 390 × 844 and 1440 × 900, with the arpeggiator on and off and a sheet open: the fade matches what is behind it on both layouts.
+- [x] **Step 5: Commit** `Fade the row where it goes on`.
 
 ### Task 3: Turn the page, and stay put
 
@@ -129,8 +129,8 @@ A turn from the bar `from` to `bar` is **wanted** when all of these hold: no cho
 - `barChanged(bar)`, with `from` the bar it was given last: null forgets any due turn and does nothing more. If the turn is wanted, the row turns to `bar`; while held, it instead keeps `from` as the due turn's, unless one is due already.
 - `release()`: with a turn due, asks again whether it is wanted, from the due turn's `from` to the latest bar, and turns if so. Either way nothing is due any more.
 
-- [ ] **Step 1: Write the failing unit tests** in `row-follow.test.ts`, a table over a fake `FollowedRow` whose views the test sets: each clause of *wanted* on its own; a `from` past the end; held over one bar line, and over two (views: 5 whole, 6 and 7 none; bars 5, 6, 7; release turns to 7); held over a bar line that wanted no turn, then scrolled so that it would (release does nothing); held, then scrolled away (nothing); held from before Play; stopped while held (nothing); a card opened while held (nothing).
-- [ ] **Step 2: Write the failing page tests** in `App-page-turn.test.ts` and `App-page-hold.test.ts`: 16 chords at 320 × 640, the clock moved with `s.at(START_DELAY + n * BAR + INTO_BAR)`, and helpers `whole(n)` and `firstWhole()` read from the tiles' boxes and the fades. Move the clock one bar at a time, waiting for the tile's `aria-current` each time.
+- [x] **Step 1: Write the failing unit tests** in `row-follow.test.ts`, a table over a fake `FollowedRow` whose views the test sets: each clause of *wanted* on its own; a `from` past the end; held over one bar line, and over two (views: 5 whole, 6 and 7 none; bars 5, 6, 7; release turns to 7); held over a bar line that wanted no turn, then scrolled so that it would (release does nothing); held, then scrolled away (nothing); held from before Play; stopped while held (nothing); a card opened while held (nothing).
+- [x] **Step 2: Write the failing page tests** in `App-page-turn.test.ts` and `App-page-hold.test.ts`: 16 chords at 320 × 640, the clock moved with `s.at(START_DELAY + n * BAR + INTO_BAR)`, and helpers `whole(n)` and `firstWhole()` read from the tiles' boxes and the fades. Move the clock one bar at a time, waiting for the tile's `aria-current` each time.
   - `the page turns when the loop passes the edge`: the row does not move while the playing tile is whole; at the first bar past the edge, `firstWhole()` is that bar and the next two are whole too.
   - `the last page goes to the row's end`: at bar 16, `scrollLeft + clientWidth` is `scrollWidth`, within 1.
   - `the loop's restart returns to the first chord`: from bar 16 to bar 1, `scrollLeft` is 0.
@@ -149,13 +149,13 @@ A turn from the bar `from` to `bar` is **wanted** when all of these hold: no cho
   - `turning a tablet does not bring back a chord scrolled away from`: a saved row of F♯ major sevenths, which is wider than 834 px, playing bar 1; scroll to the end, then turn: chord 1 stays out of view. With chord 14's card open instead, chord 14 is whole.
   - `a row that fits never moves`: four chords at 1280 × 800 through a whole loop.
   - In `App-stage.test.ts`: `a scale that widens the names keeps the playing chord in view`, and `… leaves a row scrolled away from the playing chord where its first tile was in view`: while playing bar 1, scrolled to the end, change the scale: chord 1 stays out of view.
-- [ ] **Step 3: Run** `npx vitest run src/ui/row-follow.test.ts src/ui/App-page-turn.test.ts src/ui/App-page-hold.test.ts src/ui/App-stage.test.ts`; the new ones fail.
-- [ ] **Step 4: Implement** `RowFollow`, then in `StageScroller.svelte`:
+- [x] **Step 3: Run** `npx vitest run src/ui/row-follow.test.ts src/ui/App-page-turn.test.ts src/ui/App-page-hold.test.ts src/ui/App-stage.test.ts`; the new ones fail.
+- [x] **Step 4: Implement** `RowFollow`, then in `StageScroller.svelte`:
   - An effect reads `current` and calls `barChanged` inside `untrack`. Tracked, what `barChanged` reads would run it again when a card closes or a chord is added, and turn the page mid-bar.
   - The component remembers whether the playing tile was in view, not `'none'`, read again after each bar change and on each `scroll`. When the scroller's width changes, or the progression or `tileText` does, that memory is from before the change: bring in `selected`, or, with none, `current` only if it was in view, then read the memory again, since such a change can show the tile with no `scroll`. `appended` and `replaced` stay as they are.
   - Touch and mouse listeners call `hold`, and `release` after `SETTLE_MS` with no `scroll`. The window's listeners and the timer go with the component.
-- [ ] **Step 5: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 6: Commit** `Turn the page as the loop plays`.
+- [x] **Step 5: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 6: Commit** `Turn the page as the loop plays`.
 
 ### Task 4: The flow in every browser, and its speed
 
@@ -165,12 +165,12 @@ A turn from the bar `from` to `bar` is **wanted** when all of these hold: no cho
 **Interfaces:**
 - Consumes: `MAX_CHORDS`, `NARROW`, `STORAGE_KEY`, `progressionChips`, `expectTouchTargets`, `horizontalOverflow`, `watchPage`, `tap`, `closeDetail` (`tests/e2e/helpers.ts`).
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
   - `fills to sixteen, makes room and fills again, and keeps them`: tap `C · I` 16 times; `Full: remove a chord to add more.` shows and `Add a chord` is gone; remove chord 1; add `G · V`; reload; 16 tiles, the last `G · V, chord 16`.
   - `turns the page while playing`: saved F♯ major sevenths, 16 chords, 3/4 at 200 BPM (0.9 s a bar), so the row is longer than the stage in every project; Play; wait for the first tile wholly past the edge at the start to get `aria-current`; it and the tile after it are in the viewport with ratio 1, and the row's `scrollLeft` is above 0. Then scroll to the row's end: the `after` fade is gone (dense screens round differently).
   - `a tap at a bar line opens the tapped chord`, in the four touch projects: the same loop; tap the first tile while the last whole tile's bar gives way to the next, by holding a touch over the bar line where the driver allows it (Chromium, `Input.dispatchTouchEvent`) and by a plain `tap()` just before it in WebKit; the card that opens is the first tile's, and the row does not move.
   - `fits a narrow phone with sixteen sevenths`: at `NARROW`, `horizontalOverflow` is at most 0 and `expectTouchTargets` passes, with nothing open, with a chord card open, and with Explain and a part's Notes to copy open, whose 16th line can be scrolled into view.
-- [ ] **Step 2: Run** `npx playwright test sixteen-chords --trace off`; all pass in the six projects. (The behaviour exists by now; check that the page-turn test fails with the `barChanged` call removed, then put it back.)
-- [ ] **Step 3: Measure the speed** with a throwaway script, not committed: Chromium at 390 × 844 with the CPU slowed 4 times, sevenths, spread voicing, a 1/16 arpeggio over 3 octaves, at 200 BPM, playing one whole 16-bar loop (19.2 s), so that pages turn and the loop restarts, with 8 chords and then 16; then, still playing, remove a chord, add one and change the key. Record the 95th percentile of the time between frames and the longest task. With 16 chords the first is within 10% of that with 8, and no task is longer than 100 ms, the player's lookahead (`LOOKAHEAD`). If either fails, find what grows with the number of bars and fix it with a test before going on. Put the numbers in the pull request.
-- [ ] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Test 16 chords in every browser`.
+- [x] **Step 2: Run** `npx playwright test sixteen-chords --trace off`; all pass in the six projects. (The behaviour exists by now; check that the page-turn test fails with the `barChanged` call removed, then put it back.)
+- [x] **Step 3: Measure the speed** with a throwaway script, not committed: Chromium at 390 × 844 with the CPU slowed 4 times, sevenths, spread voicing, a 1/16 arpeggio over 3 octaves, at 200 BPM, playing one whole 16-bar loop (19.2 s), so that pages turn and the loop restarts, with 8 chords and then 16; then, still playing, remove a chord, add one and change the key. Record the 95th percentile of the time between frames and the longest task. With 16 chords the first is within 10% of that with 8, and no task is longer than 100 ms, the player's lookahead (`LOOKAHEAD`). If either fails, find what grows with the number of bars and fix it with a test before going on. Put the numbers in the pull request.
+- [x] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Test 16 chords in every browser`.

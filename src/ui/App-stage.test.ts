@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { PRESETS } from '$core/presets';
+import { MAX_CHORDS } from '$state/progression';
 import { START_DELAY } from '$playback/player';
 import { UNDO_LABEL } from './preset-copy.js';
 import {
@@ -15,8 +16,20 @@ import {
   setup,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import {
+  closeCard,
+  TONIC,
+  frames,
+  mountRow,
+  playTo,
+  scrollRow,
+  scroller,
+  seen,
+  start,
+  tile,
+  whole,
+} from './page-turn-fixtures';
 
-const MAX_CHORDS = 8;
 const TOUCH_TARGET = 44;
 
 afterEach(async () => {
@@ -24,9 +37,6 @@ afterEach(async () => {
 });
 
 const steps = (screen: Screen) => screen.container.querySelector('figcaption')?.textContent;
-
-const close = (screen: Screen) =>
-  screen.getByRole('button', { name: /^Close (sheet|pane)$/ }).click();
 
 test.each([
   [414, 896],
@@ -47,7 +57,7 @@ test.each([
   await expect.poll(() => steps(screen)).toBe('Chord part, bar 3 of 4');
 
   // Until the part sheet closes.
-  await close(screen);
+  await closeCard(screen);
   await openLane(screen, 'chords');
   await expect.poll(() => steps(screen)).toBe('Chord part, bar 1 of 4');
 });
@@ -58,7 +68,7 @@ test.each(['button', 'Escape'])('closing a chord card with %s gives bar 1', asyn
   await chip(screen, 'F · IV, chord 3').click();
 
   if (how === 'Escape') await userEvent.keyboard('{Escape}');
-  else await close(screen);
+  else await closeCard(screen);
 
   await openLane(screen, 'chords');
   await expect.poll(() => steps(screen)).toBe('Chord part, bar 1 of 4');
@@ -90,7 +100,6 @@ test('a kept bar that no longer exists gives bar 1, also when chords come back',
 
 test('a preset one bar longer scrolls the row to its start', async () => {
   const { screen } = await mountLoop(320, 640);
-  const scroller = screen.container.querySelector('.scroll') as HTMLElement;
 
   await loadCircle(screen);
   await expect.element(screen.getByRole('button', { name: /, chord 5$/ })).toBeInTheDocument();
@@ -98,11 +107,11 @@ test('a preset one bar longer scrolls the row to its start', async () => {
   const out = () => {
     const first = screen.getByRole('button', { name: /, chord 1$/ }).element();
 
-    return scroller.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    return scroller(screen).getBoundingClientRect().left - first.getBoundingClientRect().left;
   };
 
   await expect.poll(out).toBeLessThanOrEqual(0);
-  expect(scroller.scrollLeft).toBe(0);
+  expect(scroller(screen).scrollLeft).toBe(0);
 });
 
 test.each([1280, 1024])('wide %i shows both lanes in full at 600 high', async (width) => {
@@ -138,7 +147,7 @@ test.each([
     if (what === 'tile') await chip(screen, 'C · I, chord 1').click();
     else await openLane(screen, 'chords');
 
-    await close(screen);
+    await closeCard(screen);
   };
 
   expect(hints(screen)).toEqual([1, 1]);
@@ -176,7 +185,7 @@ test('at 1024 by 768 the position and a hint fit the line while playing', async 
   await expect.element(chip(screen, 'Stop')).toBeVisible();
   s.at(START_DELAY + (MAX_CHORDS - 1) * BAR + INTO_BAR);
 
-  const position = screen.getByText('Bar 8 of 8 · G♭maj7');
+  const position = screen.getByText('Bar 16 of 16 · G♭maj7');
 
   await expect.element(position).toBeVisible();
 
@@ -222,51 +231,82 @@ test.each(['chords', 'tile'] as const)('focus shows on an open %s', async (what)
   expect(outline(element)).not.toBe(selected);
 });
 
+/** How far the last of a full row's tiles goes past the row's right edge. */
+const past = (screen: Screen) =>
+  tile(screen, MAX_CHORDS).getBoundingClientRect().right -
+  scroller(screen).getBoundingClientRect().right;
+
 test('a scale that widens the names keeps the open tile in view', async () => {
   await page.viewport(1024, 768);
 
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
-  const scroller = screen.container.querySelector('.scroll') as HTMLElement;
-  // Its name changes with the scale.
-  const last = () =>
-    screen.container.querySelector<HTMLElement>('[data-focus-key="tile-7"]') as HTMLElement;
 
   for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
 
-  last().click();
+  tile(screen, MAX_CHORDS).click();
 
-  const past = () => last().getBoundingClientRect().right - scroller.getBoundingClientRect().right;
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
 
-  await expect.poll(past).toBeLessThanOrEqual(0);
-
-  const width = scroller.scrollWidth;
+  const width = scroller(screen).scrollWidth;
 
   await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
-  await expect.poll(() => scroller.scrollWidth).toBeGreaterThan(width);
-  await expect.poll(past).toBeLessThanOrEqual(0);
+  await expect.poll(() => scroller(screen).scrollWidth).toBeGreaterThan(width);
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
 });
 
 test('a tempo or time signature change leaves a scrolled row where it is', async () => {
   await page.viewport(1024, 768);
 
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });
-  const scroller = screen.container.querySelector('.scroll') as HTMLElement;
-  const last = () =>
-    screen.container.querySelector<HTMLElement>('[data-focus-key="tile-7"]') as HTMLElement;
-  const past = () => last().getBoundingClientRect().right - scroller.getBoundingClientRect().right;
 
   for (let added = 0; added < MAX_CHORDS; added += 1) await chip(screen, 'G · V').click();
 
-  last().click();
-  await expect.poll(past).toBeLessThanOrEqual(0);
-  scroller.scrollLeft = 0;
-  expect(past()).toBeGreaterThan(0);
+  tile(screen, MAX_CHORDS).click();
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
+  scroller(screen).scrollLeft = 0;
+  expect(past(screen)).toBeGreaterThan(0);
 
   await chip(screen, 'Faster').click();
   await chip(screen, '3/4').click();
   await expect.element(chip(screen, '3/4')).toHaveAttribute('aria-pressed', 'true');
-  expect(scroller.scrollLeft).toBe(0);
+  expect(scroller(screen).scrollLeft).toBe(0);
 
   await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
-  await expect.poll(past).toBeLessThanOrEqual(0);
+  await expect.poll(() => past(screen)).toBeLessThanOrEqual(0);
+});
+
+/** Playing on wide, up to `bar`, over a row of 16 G, whose names change with the scale. */
+async function playingFifths(bar: number) {
+  const progression = Array.from({ length: MAX_CHORDS }, () => ({ ...TONIC, degree: 5 }));
+  const mounted = await mountRow({ width: 1024, height: 768 }, { progression });
+
+  await start(mounted.screen, mounted.clock);
+  await playTo(mounted.screen, mounted.clock, bar);
+
+  return mounted;
+}
+
+/** Changes the scale, and waits for the wider names. */
+async function widen(screen: Screen): Promise<void> {
+  const width = scroller(screen).scrollWidth;
+
+  await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');
+  await expect.poll(() => scroller(screen).scrollWidth).toBeGreaterThan(width);
+  await frames();
+}
+
+test('a scale that widens the names keeps the playing chord in view', async () => {
+  const { screen } = await playingFifths(MAX_CHORDS);
+
+  await widen(screen);
+  await expect.poll(() => whole(screen, MAX_CHORDS)).toBe(true);
+});
+
+test('a scale that widens the names leaves a row scrolled away from the playing chord', async () => {
+  const { screen } = await playingFifths(1);
+
+  await scrollRow(screen, scroller(screen).scrollWidth);
+  expect(seen(screen, 1)).toBe(false);
+  await widen(screen);
+  expect(seen(screen, 1)).toBe(false);
 });
