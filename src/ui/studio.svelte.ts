@@ -1,5 +1,6 @@
 import { PARTS, arrangeProgression, chooseSound } from '$core/arrangement';
 import type { Part, SoundCatalogue } from '$core/arrangement';
+import { bassLine } from '$core/bass';
 import {
   explainProgression,
   palette,
@@ -16,8 +17,8 @@ import type { Level, SoundId, SoundInfo } from '$core/sound';
 import type { Bpm, Meter } from '$core/time';
 import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
-import { rollArpSeed, rollChordPart } from '$state/parts';
-import type { ArpPartSettings, ChordPartSettings } from '$state/parts';
+import { rollBassRhythm, rollChordPart, rollLineSeed, rollSeed } from '$state/parts';
+import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
 import * as transitions from '$state/session';
 import type { Session, UndoPoint } from '$state/session';
 import { DEFAULT_STATE } from '$state/saved';
@@ -33,29 +34,44 @@ export class Studio {
   readonly settings = $derived(this.session.saved.settings);
   readonly progression = $derived(this.session.saved.progression);
   readonly selected = $derived(this.session.selected);
-  readonly key = $derived(keyOf(this.settings));
+  /** On their own: a new tempo makes new settings, which must not rebuild the sequence. */
+  private readonly meter = $derived(this.settings.meter);
+  private readonly tonic = $derived(this.settings.tonic);
+  private readonly scale = $derived(this.settings.scale);
+  readonly key = $derived(keyOf({ tonic: this.tonic, scale: this.scale }));
   readonly palette = $derived(palette(this.key, this.settings.chordKind));
   readonly chords = $derived(this.progression.map((ref) => resolveChord(this.key, ref)));
   readonly parts = $derived(this.session.saved.parts);
   /** Each part's settings on their own: a new level leaves them the same, so nothing is rebuilt. */
   private readonly chordPart = $derived(this.parts.chords);
   private readonly arpPart = $derived(this.parts.arp);
+  private readonly bassPart = $derived(this.parts.bass);
   readonly partsOn: Readonly<Record<Part, boolean>> = $derived({
     chords: this.chordPart.on,
     arp: this.arpPart.on,
+    bass: this.bassPart.on,
   });
   /** The part whose notes are outlined and listed: the first that is on, in lane order. */
   readonly listedPart: Part | null = $derived(PARTS.find((part) => this.partsOn[part]) ?? null);
   readonly keyboardOpen = $derived(this.session.saved.keyboardOpen);
   private readonly chosenChords = $derived(this.choose('chords', this.chordPart.sound));
   private readonly chosenArp = $derived(this.choose('arp', this.arpPart.sound));
+  private readonly chosenBass = $derived(this.choose('bass', this.bassPart.sound));
   /** The sound each part plays: the saved one, or its replacement. */
   readonly chordSound: SoundInfo = $derived(this.chosenChords.sound);
   readonly arpSound: SoundInfo = $derived(this.chosenArp.sound);
+  readonly bassSound: SoundInfo = $derived(this.chosenBass.sound);
+  /** The same three by part, for a view of any one part; the arrangement reads them apart. */
+  readonly soundOf: Readonly<Record<Part, SoundInfo>> = $derived({
+    chords: this.chordSound,
+    arp: this.arpSound,
+    bass: this.bassSound,
+  });
   /** For each part, the line saying that its saved sound is not in the catalogue, else null. */
   readonly soundNoticeOf: Readonly<Record<Part, string | null>> = $derived({
     chords: this.chosenChords.replaced ? soundNotice(this.chordSound.name) : null,
     arp: this.chosenArp.replaced ? soundNotice(this.arpSound.name) : null,
+    bass: this.chosenBass.replaced ? soundNotice(this.bassSound.name) : null,
   });
   /** The chords voiced once: the chord part plays them and the arpeggiator is built on them. */
   readonly voicings = $derived(
@@ -124,6 +140,12 @@ export class Studio {
     const keep = this.chosenArp.replaced ? { sound: this.arpSound.id } : {};
 
     return this.apply(transitions.setArp(this.session, { ...keep, ...change }));
+  }
+
+  setBass(change: Partial<BassPartSettings>): boolean {
+    const keep = this.chosenBass.replaced ? { sound: this.bassSound.id } : {};
+
+    return this.apply(transitions.setBass(this.session, { ...keep, ...change }));
   }
 
   setLevel(part: Part, level: Level): boolean {
@@ -213,7 +235,21 @@ export class Studio {
   }
 
   rollArpSeed(): boolean {
-    return this.setArp({ seed: rollArpSeed(this.parts.arp.seed, this.random) });
+    return this.setArp({ seed: rollSeed(this.parts.arp.seed, this.random) });
+  }
+
+  /** Walking draws another line through the chords; the other patterns, another rhythm. */
+  rollBass(): boolean {
+    const { pattern, rhythm, seed } = this.parts.bass;
+
+    if (pattern !== 'walking') return this.setBass({ rhythm: rollBassRhythm(rhythm, this.random) });
+
+    if (this.chords.length === 0) return this.setBass({ seed: rollSeed(seed, this.random) });
+
+    const playing = this.walkingPitches(seed);
+    const sameLine = (other: number) => this.walkingPitches(other) === playing;
+
+    return this.setBass({ seed: rollLineSeed(seed, this.random, sameLine) });
   }
 
   undo(): boolean {
@@ -224,16 +260,34 @@ export class Studio {
     return chooseSound(this.catalogue, part, saved);
   }
 
+  /** The pitches of the loop's bass line with this seed, as one string to compare. */
+  private walkingPitches(seed: number): string {
+    const line = bassLine({
+      key: this.key,
+      chords: this.chords,
+      meter: this.settings.meter,
+      settings: this.parts.bass,
+      range: this.bassSound.range,
+      seed,
+    });
+
+    return line.map((bar) => bar.map((bass) => bass.note.pitch).join()).join(';');
+  }
+
   private arrange() {
     const chords = this.chordPart;
     const arp = this.arpPart;
+    const bass = this.bassPart;
 
     return arrangeProgression({
       chords: this.chords,
       voicings: this.voicings,
-      meter: this.settings.meter,
+      meter: this.meter,
       chordPart: chords.on ? { sound: this.chordSound, pattern: chords.pattern } : null,
       arp: arp.on ? { sound: this.arpSound, settings: arp, seed: arp.seed } : null,
+      bass: bass.on
+        ? { sound: this.bassSound, settings: bass, seed: bass.seed, key: this.key }
+        : null,
     });
   }
 

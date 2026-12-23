@@ -21,7 +21,7 @@ test('starts with nothing open and the first choices of a visit', () => {
   expect(reveal.chordTab).toBe('next');
   expect(reveal.tileTapped).toBe(false);
   expect(reveal.laneTapped).toBe(false);
-  expect(reveal.moreOpen).toEqual({ chords: false, arp: false });
+  expect(reveal.moreOpen).toEqual({ chords: false, arp: false, bass: false });
   expect(reveal.presetStyle).toBe('pop');
 });
 

@@ -53,7 +53,8 @@ describe('the saved record', () => {
       parts: {
         chords: { ...DEFAULT_PARTS.chords, voicing: 'open', sound: soundId('soft-pad') },
         arp: { ...DEFAULT_PARTS.arp, on: true, octaves: 2 },
-        levels: { chords: level(80), arp: level(0) },
+        bass: { ...DEFAULT_PARTS.bass, on: true, pattern: 'walking' },
+        levels: { chords: level(80), arp: level(0), bass: level(40) },
       },
       keyboardOpen: true,
     };

@@ -8,6 +8,7 @@ export {
   select,
   sessionFrom,
   setArp,
+  setBass,
   setChordKind,
   setChordPart,
   setKeyboardOpen,

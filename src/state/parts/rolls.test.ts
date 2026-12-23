@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { BASS_RHYTHMS, DEFAULT_BASS, bassLine } from '$core/bass';
+import { resolveChord } from '$core/harmony';
+import { midi, noteName } from '$core/theory';
 import { PATTERN_IDS } from '$core/rhythm';
 import { SEED_LIMIT, seededRandom } from '$core/random';
 import { VOICING_STYLES } from '$core/voicing';
 import { DEFAULT_PARTS } from './parts';
-import { rollArpSeed, rollChordPart } from './rolls';
+import { rollBassRhythm, rollChordPart, rollLineSeed, rollSeed } from './rolls';
 
 const PAIR_COUNT = VOICING_STYLES.length * PATTERN_IDS.length;
 const DRAWS_FEW = 100;
@@ -61,12 +64,12 @@ describe('rollChordPart', () => {
   });
 });
 
-describe('rollArpSeed', () => {
+describe('rollSeed', () => {
   it('gives an integer in range other than the current seed', () => {
     const random = seededRandom(1);
 
     for (let i = 0; i < DRAWS_FEW; i += 1) {
-      const seed = rollArpSeed(1, random);
+      const seed = rollSeed(1, random);
 
       expect(Number.isInteger(seed)).toBe(true);
       expect(seed).toBeGreaterThanOrEqual(0);
@@ -76,17 +79,90 @@ describe('rollArpSeed', () => {
   });
 
   it('keeps a draw below the current seed as it is', () => {
-    expect(rollArpSeed(5, () => 0)).toBe(0);
+    expect(rollSeed(5, () => 0)).toBe(0);
   });
 
   it('skips the current seed even when the draw lands on it', () => {
-    expect(rollArpSeed(0, () => 0)).toBe(1);
+    expect(rollSeed(0, () => 0)).toBe(1);
   });
 
   it('reaches the top of the range and never leaves it', () => {
     const top = SEED_LIMIT - 1;
 
-    expect(rollArpSeed(0, () => 1 - Number.EPSILON)).toBe(top);
-    expect(rollArpSeed(top, () => 1 - Number.EPSILON)).toBe(top - 1);
+    expect(rollSeed(0, () => 1 - Number.EPSILON)).toBe(top);
+    expect(rollSeed(top, () => 1 - Number.EPSILON)).toBe(top - 1);
+  });
+});
+
+describe('rollBassRhythm', () => {
+  it.each(BASS_RHYTHMS)('never returns %s again, and reaches the other four', (current) => {
+    const random = seededRandom(1);
+    const seen = new Set(Array.from({ length: DRAWS_FEW }, () => rollBassRhythm(current, random)));
+
+    expect([...seen].sort()).toEqual(BASS_RHYTHMS.filter((r) => r !== current).sort());
+  });
+});
+
+const ROLLS = 50;
+
+/** The pitches of Em alone in C major, Outside notes off, in 3/4: only three lines exist. */
+function lineOfEm(seed: number): string {
+  const key = { tonic: noteName('C'), scale: 'major' } as const;
+  const bars = bassLine({
+    key,
+    chords: [resolveChord(key, { degree: 3, borrowed: false, seventh: false })],
+    meter: '3/4',
+    settings: { ...DEFAULT_BASS, pattern: 'walking', outsideNotes: false },
+    range: { low: midi(28), high: midi(84) },
+    seed,
+  });
+
+  return bars
+    .flat()
+    .map((bass) => bass.note.pitch)
+    .join();
+}
+
+describe('rollLineSeed', () => {
+  const same = (current: number) => (seed: number) => lineOfEm(seed) === lineOfEm(current);
+
+  it('changes the line every time, though only three exist', () => {
+    const random = seededRandom(1);
+    const lines = new Set<string>();
+    let seed = 1;
+
+    for (let i = 0; i < ROLLS; i += 1) {
+      const next = rollLineSeed(seed, random, same(seed));
+
+      expect(next).not.toBe(seed);
+      expect(lineOfEm(next)).not.toBe(lineOfEm(seed));
+      lines.add(lineOfEm(next));
+      seed = next;
+    }
+
+    expect(lines.size).toBe(3);
+  });
+
+  it.each([0, 1 - Number.EPSILON])('returns when random always gives %f', (value) => {
+    const seed = rollLineSeed(1, () => value, same(1));
+
+    expect(lineOfEm(seed)).not.toBe(lineOfEm(1));
+  });
+
+  it('counts on from the drawn seed, wrapping and skipping the current one', () => {
+    const top = SEED_LIMIT - 1;
+    const tried: number[] = [];
+    const seed = rollLineSeed(
+      0,
+      () => 1 - Number.EPSILON,
+      (at) => {
+        tried.push(at);
+
+        return at === top;
+      },
+    );
+
+    expect(seed).toBe(1);
+    expect(tried).toEqual([top, 1]);
   });
 });

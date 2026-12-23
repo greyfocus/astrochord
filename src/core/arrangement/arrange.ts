@@ -1,5 +1,8 @@
 import { arpeggiate } from '$core/arpeggio';
 import type { ArpNote, ArpSettings } from '$core/arpeggio';
+import { bassLine } from '$core/bass';
+import type { BassNote, BassSettings } from '$core/bass';
+import type { Key } from '$core/harmony';
 import { seededRandom } from '$core/random';
 import { BLOCK_VELOCITY, pattern } from '$core/rhythm';
 import type { HitVoices, Pattern, PatternId } from '$core/rhythm';
@@ -48,6 +51,16 @@ export interface ArpPartInput {
   readonly settings: ArpSettings;
   /** Combined with each bar's index for the random notes; alone for the riff of Invent. */
   readonly seed: number;
+}
+
+/** What the bass plays: in which sound, with which settings. */
+export interface BassPartInput {
+  readonly sound: SoundInfo;
+  readonly settings: BassSettings;
+  /** Combined with each bar's index for Walking's draws. */
+  readonly seed: number;
+  /** Walking moves along its scale. */
+  readonly key: Key;
 }
 
 const PREVIEW_BAR_FRACTION = 0.5;
@@ -114,6 +127,24 @@ function arpBar(
   }));
 }
 
+function bassBar(
+  notes: readonly BassNote[],
+  bar: number,
+  meter: Meter,
+  sound: SoundInfo,
+): readonly NoteEvent[] {
+  return notes.map((bass) => ({
+    step: step(bar * stepsPerBar(meter) + bass.step),
+    length: duration(bass.length),
+    pitch: bass.note.pitch,
+    name: pitchName(bass.note.name, bass.note.pitch),
+    velocity: bass.velocity,
+    articulation: ARTICULATION,
+    sound: sound.id,
+    part: 'bass' as const,
+  }));
+}
+
 /** What `arrangeProgression` needs: the chords and their voicings, one bar each. */
 interface ArrangementInput {
   readonly chords: readonly VoicedChord[];
@@ -122,6 +153,8 @@ interface ArrangementInput {
   /** Null plays no chord part. */
   readonly chordPart: ChordPartInput | null;
   readonly arp: ArpPartInput | null;
+  /** Absent or null plays no bass. */
+  readonly bass?: BassPartInput | null;
 }
 
 function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): readonly NoteEvent[] {
@@ -141,6 +174,18 @@ function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): re
   return arpBar(notes, bar, meter, arp.sound);
 }
 
+/** The bass for the whole loop at once: a walking line leads from each bar into the next. */
+function bassEvents(input: ArrangementInput): readonly NoteEvent[] {
+  const { chords, meter, bass } = input;
+
+  if (bass === undefined || bass === null) return [];
+
+  const { key, settings, seed, sound } = bass;
+  const bars = bassLine({ key, chords, meter, settings, range: sound.range, seed });
+
+  return bars.flatMap((notes, bar) => bassBar(notes, bar, meter, sound));
+}
+
 function chordEvents(
   input: ArrangementInput,
   voicing: readonly VoicedNote[],
@@ -155,7 +200,7 @@ function chordEvents(
 
 /**
  * One bar per chord: its voicing played with the pattern, and the arpeggio of
- * the chord beside it. A part that is off has no events; the loop keeps its
+ * the chord beside it, over the bass line. A part that is off has no events; the loop keeps its
  * length. The damper rule of ADR 0022 is applied to the result.
  */
 export function arrangeProgression(input: ArrangementInput): Sequence {
@@ -165,13 +210,14 @@ export function arrangeProgression(input: ArrangementInput): Sequence {
     throw new RangeError(`${String(chords.length)} chords but ${String(voicings.length)} voicings`);
   }
 
-  const events = chords.flatMap((chord, bar) => [
+  const barEvents = chords.flatMap((chord, bar) => [
     ...chordEvents(input, voicings[bar] ?? [], bar),
     ...arpEvents(input, chord, bar),
   ]);
+  const events = [...barEvents, ...bassEvents(input)];
 
   return {
-    events: damped([...events].sort(byStepPartPitch)),
+    events: damped(events.sort(byStepPartPitch)),
     length: stepCount(chords.length * stepsPerBar(meter)),
   };
 }

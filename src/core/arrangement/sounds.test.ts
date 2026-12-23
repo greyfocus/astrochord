@@ -22,7 +22,7 @@ function sound(id: string): SoundInfo {
 
 const catalogue: SoundCatalogue = {
   sounds: [sound('piano'), sound('pad'), sound('pluck')],
-  defaults: { chords: soundId('piano'), arp: soundId('pluck') },
+  defaults: { chords: soundId('piano'), arp: soundId('pluck'), bass: soundId('pad') },
   fallback: soundId('piano'),
 };
 

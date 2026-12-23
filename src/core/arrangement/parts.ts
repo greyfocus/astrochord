@@ -1,5 +1,5 @@
-/** The two parts of a sequence: the chords, and the arpeggiator beside them. */
-export type Part = 'chords' | 'arp';
+/** The parts of a sequence: the chords, the arpeggiator beside them and the bass under both. */
+export type Part = 'chords' | 'arp' | 'bass';
 
-/** The parts in sequence order: the chord part sorts before the arpeggiator. */
-export const PARTS: readonly Part[] = ['chords', 'arp'];
+/** The parts in sequence order, which is the lanes' order too. */
+export const PARTS: readonly Part[] = ['chords', 'arp', 'bass'];

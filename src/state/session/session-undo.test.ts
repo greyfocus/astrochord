@@ -15,6 +15,7 @@ import {
   select,
   sessionFrom,
   setArp,
+  setBass,
   setChordKind,
   setChordPart,
   setKeyboardOpen,
@@ -229,6 +230,7 @@ describe('startAgain', () => {
     ['chords alone', { ...start, saved: { ...start.saved, progression: [one] } }],
     ['a chord part setting alone', setChordPart(start, { voicing: 'open' })],
     ['an arpeggiator setting alone', setArp(start, { on: true })],
+    ['a bass setting alone', setBass(start, { rhythm: 'push' })],
   ])('resets %s', (_name, before) => {
     const next = startAgain(before);
 
@@ -240,6 +242,7 @@ describe('startAgain', () => {
   it.each([
     ['a chord part', (s: Session) => setChordPart(s, { voicing: 'spread' })],
     ['an arpeggiator', (s: Session) => setArp(s, { on: true })],
+    ['a bass', (s: Session) => setBass(s, { on: true })],
   ])('loses its undo point to %s change, so that change stays', (_name, change) => {
     const changed = change(startAgain(busy()));
 

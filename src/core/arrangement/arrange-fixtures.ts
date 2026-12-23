@@ -1,11 +1,14 @@
 import { ARP_SEED } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
+import { BASS_SEED } from '$core/bass';
+import type { BassSettings } from '$core/bass';
 import type { PatternId } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { midi, noteName, scaleChords } from '$core/theory';
 import type { Degree, ScaleChord } from '$core/theory';
 import { voiceProgression } from '$core/voicing';
+import type { VoicingStyle } from '$core/voicing';
 
 import { arrangeProgression } from './arrange';
 import type { Sequence } from './arrange';
@@ -46,7 +49,17 @@ export const other: SoundInfo = { ...wide, id: soundId('other') };
 
 export const narrow: SoundInfo = { ...other, range: { low: midi(66), high: midi(84) } };
 
+/** A sound that goes down to E0, so the bass keeps its own register. */
+export const bassSound: SoundInfo = {
+  ...wide,
+  id: soundId('bass'),
+  range: { low: midi(28), high: midi(84) },
+};
+
 interface ArrangedOptions {
+  style?: VoicingStyle;
+  /** Arranges a bass line with these settings, in C major. */
+  bass?: BassSettings;
   pattern?: PatternId;
   meter?: '4/4' | '3/4';
   arp?: ArpSettings;
@@ -62,7 +75,7 @@ export function arrangedChords(
   options: ArrangedOptions = {},
 ): Sequence {
   const voicings = voiceProgression(chords, {
-    style: 'close',
+    style: options.style ?? 'close',
     voiceLeading: true,
     range: wide.range,
   });
@@ -80,6 +93,15 @@ export function arrangedChords(
             sound: options.arpSound ?? other,
             settings: options.arp,
             seed: options.seed ?? ARP_SEED,
+          },
+    bass:
+      options.bass === undefined
+        ? null
+        : {
+            sound: bassSound,
+            settings: options.bass,
+            seed: BASS_SEED,
+            key: { tonic: noteName('C'), scale: 'major' },
           },
   });
 }

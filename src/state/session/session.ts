@@ -5,7 +5,7 @@ import type { Level } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
-import type { ArpPartSettings, ChordPartSettings, Parts } from '$state/parts';
+import type { ArpPartSettings, BassPartSettings, ChordPartSettings, Parts } from '$state/parts';
 import {
   addChord,
   barAfterMove,
@@ -115,6 +115,12 @@ export function setArp(session: Session, change: Partial<ArpPartSettings>): Sess
   return differs(arp, change) ? changeParts(session, { arp: { ...arp, ...change } }) : session;
 }
 
+export function setBass(session: Session, change: Partial<BassPartSettings>): Session {
+  const { bass } = session.saved.parts;
+
+  return differs(bass, change) ? changeParts(session, { bass: { ...bass, ...change } }) : session;
+}
+
 export function setLevel(session: Session, part: Part, level: Level): Session {
   const { levels } = session.saved.parts;
 
@@ -215,12 +221,13 @@ export function clear(session: Session): Session {
   return { ...withProgression(session, [], null), undo: undoPoint(session) };
 }
 
-/** Clears the progression and resets both parts, keeping the settings and one undo point. */
+/** Clears the progression and resets the parts, keeping the settings and one undo point. */
 export function startAgain(session: Session): Session {
   const { progression, parts } = session.saved;
   const partsChanged =
     differs(parts.chords, DEFAULT_PARTS.chords) ||
     differs(parts.arp, DEFAULT_PARTS.arp) ||
+    differs(parts.bass, DEFAULT_PARTS.bass) ||
     differs(parts.levels, DEFAULT_PARTS.levels);
 
   if (progression.length === 0 && !partsChanged) return session;

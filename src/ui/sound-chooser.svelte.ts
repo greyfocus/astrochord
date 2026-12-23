@@ -23,8 +23,12 @@ interface Request {
  * its sound until then. Each part has at most one download, on its own.
  */
 export class SoundChooser {
-  loads: Readonly<Record<Part, SoundLoad | null>> = $state.raw({ chords: null, arp: null });
-  private readonly requests: Record<Part, Request | null> = { chords: null, arp: null };
+  loads: Readonly<Record<Part, SoundLoad | null>> = $state.raw({
+    chords: null,
+    arp: null,
+    bass: null,
+  });
+  private readonly requests: Record<Part, Request | null> = { chords: null, arp: null, bass: null };
 
   constructor(
     private readonly link: AudioLink,

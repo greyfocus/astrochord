@@ -8,22 +8,29 @@ import type { VoicingStyle } from '$core/voicing';
 import type { ArpPartSettings } from '$state/parts';
 
 /** How each part is named on its lane and in the sheet's row of parts. */
-export const LANE_NAMES: Readonly<Record<Part, string>> = { chords: 'Chords', arp: 'Arp' };
+export const LANE_NAMES: Readonly<Record<Part, string>> = {
+  chords: 'Chords',
+  arp: 'Arp',
+  bass: 'Bass',
+};
 
 /** The names of the lanes' dots, which differ from the sheet's switches, on screen beside them. */
 export const LANE_SWITCH_LABELS: Readonly<Record<Part, string>> = {
   chords: 'Chords lane',
   arp: 'Arp lane',
+  bass: 'Bass lane',
 };
 
 export const PART_PURPOSES: Readonly<Record<Part, string>> = {
   chords: 'The chords themselves, struck in a rhythm.',
   arp: "Play an arpeggio. The chord's notes one at a time, in a pattern.",
+  bass: 'Play a bass line. The left hand: low notes under the chords.',
 };
 
 export const OFF_LANE_NOTES: Readonly<Record<Part, string>> = {
   chords: 'Off · tap to add the chords',
   arp: 'Off · tap to add an arpeggio',
+  bass: 'Off · tap to add a bass line',
 };
 
 export const LEVEL_LABEL = 'Level';

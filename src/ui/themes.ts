@@ -15,6 +15,7 @@ export type ColourToken =
   | 'error'
   | 'chord-part'
   | 'arp-part'
+  | 'bass-part'
   | 'white-key'
   | 'key-edge'
   | 'shade'
@@ -53,6 +54,7 @@ const DARK: ThemeDef = {
     error: '#f07a7a',
     'chord-part': '#8ab4ff',
     'arp-part': '#f0a8e0',
+    'bass-part': '#b0f25c',
     'white-key': '#f2f3f7',
     'key-edge': '#5b627e',
     shade: '#000000',

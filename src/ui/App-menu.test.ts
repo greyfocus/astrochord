@@ -60,6 +60,8 @@ test('an empty progression shows Start here, the lanes and nothing else in the s
     'lane-chords',
     'Arp lane',
     'lane-arp',
+    'Bass lane',
+    'lane-bass',
   ]);
   await expect
     .element(lane(screen, 'chords').getByText('Add chords to hear them here.'))

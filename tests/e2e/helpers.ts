@@ -261,12 +261,12 @@ export function row(page: Page): Locator {
 }
 
 /** A part's lane in the stage. */
-export function lane(page: Page, part: 'chords' | 'arp') {
+export function lane(page: Page, part: 'chords' | 'arp' | 'bass') {
   return page.locator(`[data-focus-key="lane-${part}"]`);
 }
 
 /** Opens a part's sheet from its lane; over another part's sheet, use its row of parts. */
-export async function openLane(page: Page, part: 'chords' | 'arp'): Promise<void> {
+export async function openLane(page: Page, part: 'chords' | 'arp' | 'bass'): Promise<void> {
   await lane(page, part).click();
   await expect(page.getByRole('group', { name: 'Parts', exact: true })).toBeVisible();
 }
