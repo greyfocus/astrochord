@@ -56,17 +56,21 @@
     return detail?.kind === 'chord' || detail?.kind === 'progression' ? 'chords' : null;
   });
 
-  /** The preset just loaded, until the next change of the progression, settings or parts. */
+  /** A loop with bars that nothing plays. */
+  const allOff = $derived(bars > 0 && studio.listedPart === null);
+  /**
+   * The preset just loaded, until the next change of the progression, settings or parts. It
+   * waits while a loop plays with every part off: the line then says why nothing sounds.
+   */
   const loaded = $derived(
     reveal.loaded !== null &&
+      !(allOff && conductor.playing) &&
       studio.undoPoint === reveal.loaded.point &&
       studio.settings === reveal.loaded.settings &&
       studio.parts === reveal.loaded.parts
       ? reveal.loaded.preset
       : null,
   );
-  /** A loop with bars that nothing plays. */
-  const allOff = $derived(bars > 0 && studio.listedPart === null);
   /** What the message line's status region says: a loaded preset before the parts being off. */
   const message = $derived.by(() => {
     if (loaded !== null) return loadedPreset(loaded.name);
