@@ -1,3 +1,4 @@
+import { FULL_LEVEL, level } from '$core/sound';
 import { describe, expect, it } from 'vitest';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
@@ -13,6 +14,7 @@ import {
   setArp,
   setChordKind,
   setChordPart,
+  setLevel,
   setMeter,
   setScale,
   setTempo,
@@ -184,5 +186,20 @@ describe('part transitions', () => {
 
     expect(next.selected).toBe(1);
     expect(next.saved.progression).toBe(chosen.saved.progression);
+  });
+});
+
+describe('setLevel', () => {
+  it('changes the level alone, leaving each part’s settings the same objects', () => {
+    const next = setLevel(start, 'arp', level(50));
+    const before = start.saved.parts;
+
+    expect(next.saved.parts.levels).toEqual({ chords: FULL_LEVEL, arp: level(50) });
+    expect(next.saved.parts.chords).toBe(before.chords);
+    expect(next.saved.parts.arp).toBe(before.arp);
+  });
+
+  it('returns the same session for the level already set', () => {
+    expect(setLevel(start, 'chords', FULL_LEVEL)).toBe(start);
   });
 });

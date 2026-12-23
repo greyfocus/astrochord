@@ -9,8 +9,8 @@ import {
 } from '$core/arpeggio';
 import { isSeed } from '$core/random';
 import { PATTERN_IDS } from '$core/rhythm';
-import { soundId } from '$core/sound';
-import type { SoundId } from '$core/sound';
+import { isLevel, soundId } from '$core/sound';
+import type { Level, SoundId } from '$core/sound';
 import { VOICING_STYLES } from '$core/voicing';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { ArpPartSettings, ChordPartSettings, Parts } from '$state/parts';
@@ -64,9 +64,23 @@ function parseArp(value: unknown): ArpPartSettings {
   };
 }
 
+function parseLevels(value: unknown): Parts['levels'] {
+  const fields = isRecord(value) ? value : {};
+  const read = (stored: unknown, fallback: Level) => (isLevel(stored) ? stored : fallback);
+
+  return {
+    chords: read(fields.chords, DEFAULT_PARTS.levels.chords),
+    arp: read(fields.arp, DEFAULT_PARTS.levels.arp),
+  };
+}
+
 /** Reads the stored part settings field by field; anything invalid gets its default. */
 export function parseParts(value: unknown): Parts {
   const fields = isRecord(value) ? value : {};
 
-  return { chords: parseChords(fields.chords), arp: parseArp(fields.arp) };
+  return {
+    chords: parseChords(fields.chords),
+    arp: parseArp(fields.arp),
+    levels: parseLevels(fields.levels),
+  };
 }

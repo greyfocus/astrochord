@@ -3,7 +3,7 @@ import { tick } from 'svelte';
 import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Preset } from '$core/presets';
-import type { SoundId } from '$core/sound';
+import type { Level, SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
@@ -116,6 +116,12 @@ export class Actions {
   changeArp = (change: Partial<ArpPartSettings>): void => {
     this.whenChanged(this.studio.setArp(change), () => {
       this.conductor.partsChanged();
+    });
+  };
+
+  changeLevel = (part: Part, level: Level): void => {
+    this.whenChanged(this.studio.setLevel(part, level), () => {
+      this.conductor.levelChanged(part);
     });
   };
 

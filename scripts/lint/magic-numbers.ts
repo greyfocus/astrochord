@@ -116,6 +116,7 @@ export const MAGIC_NUMBERS_CONFIG: Linter.Config = {
           'velocity',
           'duration',
           'position',
+          'level',
         ],
       },
     ],

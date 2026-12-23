@@ -266,3 +266,31 @@ test('an open Sound list closes when the sheet switches parts', async () => {
   // Nothing of the first part's download is announced in the second.
   expect(screen.getByRole('status').element().textContent).toBe('');
 });
+
+const levelSlider = (screen: Screen) => screen.getByRole('slider', { name: 'Level' });
+
+test.each(PART_CASES)('Level stands under the purpose in the $part sheet', async ({ part }) => {
+  const screen = await render(PartSheet, props(part, ARP_ON));
+
+  expectInOrder(
+    screen.getByText(PART_PURPOSES[part]).element(),
+    levelSlider(screen).element(),
+    screen.getByRole('button', { name: /^Sound:/ }).element(),
+  );
+});
+
+test.each(PART_CASES)(
+  'the $part level stays in use while off and changes its own part',
+  async ({ part }) => {
+    const off = {
+      chords: { ...DEFAULT_PARTS.chords, on: false },
+      arp: DEFAULT_PARTS.arp,
+    };
+    const given = props(part, off);
+    const screen = await render(PartSheet, given);
+
+    await expect.element(levelSlider(screen)).toBeEnabled();
+    await levelSlider(screen).fill('40');
+    expect(given.studio.parts.levels).toEqual({ chords: 100, arp: 100, [part]: 40 });
+  },
+);

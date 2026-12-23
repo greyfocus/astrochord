@@ -1,5 +1,5 @@
-import { arrangePair, arrangePreview } from '$core/arrangement';
-import type { PositionMap } from '$core/arrangement';
+import { PARTS, arrangePair, arrangePreview } from '$core/arrangement';
+import type { Part, PositionMap } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { SoundInfo } from '$core/sound';
 import { stepsPerBar } from '$core/time';
@@ -154,6 +154,10 @@ export class Conductor {
       if (!ready || ticket !== this.latestPlay || rig !== this.link.rig) return;
 
       this.stopPair(rig);
+      // Here, so that a rig connected just now has them before its first note.
+      PARTS.forEach((part) => {
+        rig.player.setLevel(part, this.studio.parts.levels[part]);
+      });
       rig.player.play(this.studio.sequence, this.studio.settings.tempo);
       this.refreshPlaying(rig.player.isPlaying());
     });
@@ -178,6 +182,11 @@ export class Conductor {
     if (rig === null) return;
 
     this.swap(rig);
+  }
+
+  /** A level needs no new sequence: it goes to the part's channel, sounding notes included. */
+  levelChanged(part: Part): void {
+    this.link.rig?.player.setLevel(part, this.studio.parts.levels[part]);
   }
 
   tempoChanged(): void {

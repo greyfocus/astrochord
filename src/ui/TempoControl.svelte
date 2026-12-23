@@ -28,7 +28,7 @@
   }
 </script>
 
-<div class="row">
+<div class="reading">
   <label for={id}>Tempo</label>
   <output for={id}>{shown} BPM</output>
 </div>
@@ -75,13 +75,6 @@
 {#if hint}<p class="hint">BPM is beats per minute: how fast the music goes.</p>{/if}
 
 <style>
-  .row {
-    display: flex;
-    justify-content: space-between;
-    font-size: var(--small-text);
-    color: var(--muted);
-  }
-
   .slide {
     display: flex;
     align-items: center;
@@ -93,9 +86,5 @@
   input {
     flex: 1;
     min-width: 0;
-    box-sizing: border-box;
-    min-height: var(--touch-target);
-    margin: 0;
-    accent-color: var(--accent);
   }
 </style>

@@ -1,7 +1,9 @@
 import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
+import type { Level } from '$core/sound';
 import { duration, position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
+import { levelGain } from './channels';
 import type { Channel } from './channels';
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
 import {
@@ -144,6 +146,11 @@ export class Player {
     run.nextStep = next;
     this.joinBar(run, step(0), null);
     this.schedule();
+  }
+
+  /** Sets how loud a part is, playing or stopped; no note changes. */
+  setLevel(part: Part, level: Level): void {
+    this.engine.setGain(part, levelGain(level));
   }
 
   stop(): void {

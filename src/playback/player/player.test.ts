@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_ARP } from '$core/arpeggio';
+import { level } from '$core/sound';
 import { DEFAULT_TEMPO } from '$core/time';
 import {
   Am,
@@ -284,5 +285,25 @@ describe('Player while the loop runs', () => {
 
     expect(engine.played).toHaveLength(before);
     expect(sounding(10.9)).toEqual(pitchesOf(C));
+  });
+});
+
+describe('Player.setLevel', () => {
+  it("sets its part's gain alone and hands over no note", () => {
+    const { player, engine, at } = rig();
+
+    at(10);
+    player.play(loopWithArp({ degrees: [C], arp: null }), DEFAULT_TEMPO);
+
+    const played = engine.played.length;
+    const releases = vi.spyOn(engine, 'releaseAll');
+
+    player.setLevel('arp', level(50));
+
+    expect(engine.gainOf('arp')).toBe(0.25);
+    expect(engine.gainOf('chords')).toBe(1);
+    expect(engine.gainOf('preview')).toBe(1);
+    expect(engine.played).toHaveLength(played);
+    expect(releases).not.toHaveBeenCalled();
   });
 });

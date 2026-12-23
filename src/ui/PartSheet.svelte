@@ -1,16 +1,17 @@
 <!--
   A part's sheet: the row of parts, to switch without closing, then what every part has (its
-  switch, purpose and sound), its own settings and, on compact screens, its notes.
+  switch, purpose, level and sound), its own settings and, on compact screens, its notes.
 -->
 <script lang="ts">
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
-  import type { SoundId, SoundInfo } from '$core/sound';
+  import type { Level, SoundId, SoundInfo } from '$core/sound';
 
   import type { Actions } from './actions.js';
   import ArpPartBody from './ArpPartBody.svelte';
   import ChordsPartBody from './ChordsPartBody.svelte';
   import type { Conductor } from './conductor.svelte.js';
+  import LevelSlider from './LevelSlider.svelte';
   import MoreRow from './MoreRow.svelte';
   import NoteList from './NoteList.svelte';
   import { PART_PURPOSES, PARTS_LABEL, partRowLabel } from './part-copy.js';
@@ -86,6 +87,13 @@
     }}
   />
   <p class="hint">{PART_PURPOSES[part]}</p>
+  <!-- Outside what the switch disables: a part can be prepared before it is heard. -->
+  <LevelSlider
+    level={studio.parts.levels[part]}
+    onchange={(level: Level) => {
+      actions.changeLevel(part, level);
+    }}
+  />
   {#if notice !== null}
     <p class="hint">{notice}</p>
   {/if}

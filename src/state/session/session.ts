@@ -1,5 +1,7 @@
+import type { Part } from '$core/arrangement';
 import { normaliseRef, sameRefs } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
+import type { Level } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
@@ -113,6 +115,14 @@ export function setArp(session: Session, change: Partial<ArpPartSettings>): Sess
   return differs(arp, change) ? changeParts(session, { arp: { ...arp, ...change } }) : session;
 }
 
+export function setLevel(session: Session, part: Part, level: Level): Session {
+  const { levels } = session.saved.parts;
+
+  return levels[part] === level
+    ? session
+    : changeParts(session, { levels: { ...levels, [part]: level } });
+}
+
 export function setKeyboardOpen(session: Session, keyboardOpen: boolean): Session {
   return differs(session.saved, { keyboardOpen })
     ? { ...session, saved: { ...session.saved, keyboardOpen } }
@@ -209,7 +219,9 @@ export function clear(session: Session): Session {
 export function startAgain(session: Session): Session {
   const { progression, parts } = session.saved;
   const partsChanged =
-    differs(parts.chords, DEFAULT_PARTS.chords) || differs(parts.arp, DEFAULT_PARTS.arp);
+    differs(parts.chords, DEFAULT_PARTS.chords) ||
+    differs(parts.arp, DEFAULT_PARTS.arp) ||
+    differs(parts.levels, DEFAULT_PARTS.levels);
 
   if (progression.length === 0 && !partsChanged) return session;
 

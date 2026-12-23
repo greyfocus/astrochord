@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { seededRandom } from '$core/random';
+import { level } from '$core/sound';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { START_DELAY } from '$playback/player';
@@ -11,6 +12,7 @@ import {
   chordPitches,
   ledPitches,
   playing,
+  rigOf,
   settle,
   setup,
 } from './app-fixtures';
@@ -203,3 +205,57 @@ test.each(['tap', 'toggle'] as const)(
     expect(link.status).toBe('on');
   },
 );
+
+test('Play sets every level before the first note', async () => {
+  const { s, actions } = stopped();
+  const play = vi.spyOn(s.player, 'play').mockImplementation(() => {
+    atPlay = [s.engine.gainOf('chords'), s.engine.gainOf('arp')];
+
+    return 'started';
+  });
+  let atPlay: number[] = [];
+
+  actions.changeLevel('chords', level(50));
+  actions.changeLevel('arp', level(0));
+  actions.toggle();
+  await vi.waitFor(() => {
+    expect(play).toHaveBeenCalled();
+  });
+  expect(atPlay).toEqual([0.25, 0]);
+});
+
+test('a rig connected after one was dropped gets the levels', async () => {
+  const { studio } = stopped();
+  const first = setup();
+  const second = setup();
+  const firstRig = rigOf(first);
+  const rigs = [firstRig, rigOf(second)];
+  const connect = vi.fn(() => Promise.resolve(rigs[connect.mock.calls.length - 1] ?? firstRig));
+  const link = new AudioLink(connect);
+  const conductor = new Conductor(link, studio);
+
+  studio.setLevel('arp', level(50));
+  conductor.toggle();
+  await vi.waitFor(() => {
+    expect(first.player.isPlaying()).toBe(true);
+  });
+  firstRig.wake = () => Promise.resolve(false);
+  void link.get();
+  await settle();
+  expect(link.rig).toBeNull();
+  conductor.toggle();
+  await vi.waitFor(() => {
+    expect(second.player.isPlaying()).toBe(true);
+  });
+  expect(second.engine.gainOf('arp')).toBe(0.25);
+});
+
+test('a level changed while playing reaches the engine at once, without a new sequence', async () => {
+  const { s, studio, conductor } = await playing();
+  const setSequence = vi.spyOn(s.player, 'setSequence');
+
+  studio.setLevel('chords', level(50));
+  conductor.levelChanged('chords');
+  expect(s.engine.gainOf('chords')).toBe(0.25);
+  expect(setSequence).not.toHaveBeenCalled();
+});
