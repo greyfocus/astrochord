@@ -1,7 +1,7 @@
 # A larger piano roll for copying notes
 
 - **Date:** 2026-12-24
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). Adds a
   second button to the lanes of section 4.2 of the UI redesign
   (`2026-12-21-ui-redesign.md`) and a view that covers the page.
@@ -31,7 +31,7 @@ too small to read; the page scrolling sideways behind it.
 
 The three were offered to the owner as a clickable mock-up.
 
-1. **Full screen (proposed).** The roll covers the app. One bar fills a
+1. **Full screen (chosen).** The roll covers the app. One bar fills a
    phone's width, with steps about 20 px wide; a computer shows three
    or four bars. The chords and settings are out of sight until it closes.
 2. **A taller lane, in place.** Stays lined up with the chord tiles, but
