@@ -15,6 +15,7 @@
   import NoteList from './NoteList.svelte';
   import PlayBar from './PlayBar.svelte';
   import { Reveal } from './reveal.svelte.js';
+  import RollView from './RollView.svelte';
   import Shell from './Shell.svelte';
   import { shownBar } from './shown-bar.js';
   import { SoundChooser } from './sound-chooser.svelte.js';
@@ -63,13 +64,20 @@
   /** Only a status that asks for something shows; screen readers hear every one. */
   const quiet = $derived(!['failed', 'paused'].includes(link.status));
 
+  /** A held Escape repeats, and closes one thing only; the large notes close by themselves. */
+  function escape(event: KeyboardEvent): void {
+    if (event.repeat || reveal.roll !== null) return;
+
+    // Wide shows the key and tempo controls in the top bar, so a key detail has nothing to close.
+    if (!(layout.wide && reveal.detail?.kind === 'key')) actions.closeDetail();
+  }
+
   /** Escape closes what is open; Space plays or stops, once there is a chord. */
   function shortcut(event: KeyboardEvent): void {
     if (event.defaultPrevented) return;
 
     if (event.key === 'Escape') {
-      // Wide shows the key and tempo controls in the top bar, so a key detail has nothing to close.
-      if (!(layout.wide && reveal.detail?.kind === 'key')) actions.closeDetail();
+      escape(event);
     } else if (studio.progression.length > 0 && spaceTogglesPlay(event)) {
       event.preventDefault();
 
@@ -151,3 +159,15 @@
     />
   {/snippet}
 </Shell>
+<!-- Beside the page, not in it: it stays open however the layout under it changes. -->
+{#if reveal.roll !== null}
+  <RollView
+    part={reveal.roll}
+    {studio}
+    {conductor}
+    {reveal}
+    {status}
+    {quiet}
+    ontoggle={actions.toggle}
+  />
+{/if}

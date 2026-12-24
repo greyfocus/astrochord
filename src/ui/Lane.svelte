@@ -1,7 +1,7 @@
 <!--
   One part's lane: its notes over the whole loop, on the columns of the tiles above it. The whole
   lane is the button that opens the part's sheet, but for the dot at its start, which switches the
-  part off and on.
+  part off and on, and the ⤢ at its end, which shows the notes large.
 -->
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
@@ -9,6 +9,7 @@
   import { stepsPerBar } from '$core/time';
   import type { Meter, Position } from '$core/time';
 
+  import LaneExpand from './LaneExpand.svelte';
   import LaneSwitch from './LaneSwitch.svelte';
   import { LANE_NAMES, OFF_LANE_NOTES } from './part-copy.js';
   import PianoRoll from './PianoRoll.svelte';
@@ -30,10 +31,22 @@
     hidden: boolean;
     onopen: (opener: HTMLElement) => void;
     ontoggle: () => void;
+    onexpand: (opener: HTMLElement) => void;
   }
 
-  const { part, sequence, meter, position, on, notice, expanded, hidden, onopen, ontoggle }: Props =
-    $props();
+  const {
+    part,
+    sequence,
+    meter,
+    position,
+    on,
+    notice,
+    expanded,
+    hidden,
+    onopen,
+    ontoggle,
+    onexpand,
+  }: Props = $props();
 
   const bars = $derived(sequence.length / stepsPerBar(meter));
   const notes = $derived(partSequence(sequence, part));
@@ -64,10 +77,14 @@
       {/if}
     </span>
   </button>
+  <!-- After the lane's button, in the order the three read and take Tab. -->
+  {#if on && bars > 0}
+    <LaneExpand {part} {onexpand} />
+  {/if}
 </div>
 
 <style>
-  /* One cell, which the button fills and the dot lies over. */
+  /* One cell, which the button fills and the dot and ⤢ lie over. */
   .lane {
     --head-padding: var(--space-xs);
     display: grid;
@@ -131,6 +148,11 @@
     position: sticky;
     left: 0;
     z-index: 1;
+    /* Of what shows of a long row, and of the lane, it leaves ⤢ its room at the right. */
+    box-sizing: border-box;
+    max-width: calc(
+      min(100%, var(--view-width, 100vw) - 2 * var(--space-xs)) - var(--touch-target)
+    );
     /* At the left, none of the name is under the dot. */
     padding: var(--head-padding) var(--space-s) var(--head-padding) var(--touch-target);
     font-size: var(--small-text);

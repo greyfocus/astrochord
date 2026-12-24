@@ -1,5 +1,7 @@
+import { tick } from 'svelte';
 import { afterEach, expect, test } from 'vitest';
-import { Reveal } from './reveal.svelte.js';
+import type { Part } from '$core/arrangement';
+import { Reveal, rollKey } from './reveal.svelte.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -95,4 +97,92 @@ test('part details are told apart by their part', () => {
   expect(reveal.isOpen({ kind: 'part', part: 'chords' })).toBe(false);
   reveal.toggle({ kind: 'part', part: 'chords' }, null);
   expect(reveal.detail).toEqual({ kind: 'part', part: 'chords' });
+});
+
+/** A part's ⤢, standing for the one on its lane. */
+function expander(part: Part): HTMLButtonElement {
+  const button = focusable();
+
+  button.dataset['focusKey'] = rollKey(part);
+
+  return button;
+}
+
+test('the roll opens on a part, switches to another and closes', () => {
+  const reveal = new Reveal();
+
+  expect(reveal.roll).toBeNull();
+  reveal.openRoll('arp', expander('arp'));
+  expect(reveal.roll).toBe('arp');
+  reveal.switchRoll('bass');
+  expect(reveal.roll).toBe('bass');
+  reveal.closeRoll();
+  expect(reveal.roll).toBeNull();
+});
+
+test('closing the roll focuses the ⤢ of the part last shown', async () => {
+  const reveal = new Reveal();
+  const [chords, bass] = [expander('chords'), expander('bass')];
+
+  reveal.openRoll('chords', chords);
+  reveal.switchRoll('bass');
+  reveal.closeRoll();
+  await tick();
+  expect(document.activeElement).toBe(bass);
+});
+
+test('where that lane is hidden, the opener takes focus; where both are, another ⤢', async () => {
+  const reveal = new Reveal();
+  const [chords, arp, bass] = [expander('chords'), expander('arp'), expander('bass')];
+
+  bass.hidden = true;
+  reveal.openRoll('chords', chords);
+  reveal.switchRoll('bass');
+  reveal.closeRoll();
+  await tick();
+  expect(document.activeElement).toBe(chords);
+
+  chords.hidden = true;
+  reveal.openRoll('chords', chords);
+  reveal.switchRoll('bass');
+  reveal.closeRoll();
+  await tick();
+  expect(document.activeElement).toBe(arp);
+});
+
+test('with no ⤢ to be seen, the progression heading takes focus', async () => {
+  const reveal = new Reveal();
+  const heading = focusable('progression-title');
+  const opener = expander('arp');
+
+  reveal.openRoll('arp', opener);
+  opener.remove();
+  reveal.closeRoll();
+  await tick();
+  expect(document.activeElement).toBe(heading);
+});
+
+test('closing a roll that is not open moves no focus', async () => {
+  const reveal = new Reveal();
+
+  expander('arp');
+
+  const elsewhere = focusable();
+
+  elsewhere.focus();
+  reveal.closeRoll();
+  await tick();
+  expect(document.activeElement).toBe(elsewhere);
+});
+
+test('the roll leaves the open detail and its kept bar as they were', () => {
+  const reveal = new Reveal();
+
+  reveal.open({ kind: 'part', part: 'arp' }, null);
+  reveal.keptBar = 2;
+  reveal.openRoll('chords', expander('chords'));
+  reveal.switchRoll('bass');
+  reveal.closeRoll();
+  expect(reveal.detail).toEqual({ kind: 'part', part: 'arp' });
+  expect(reveal.keptBar).toBe(2);
 });
