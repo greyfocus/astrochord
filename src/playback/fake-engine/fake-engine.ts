@@ -15,6 +15,8 @@ interface Played {
   cancelled: boolean;
 }
 
+export type StruckNote = SoundNote & { readonly end: Seconds };
+
 /** The test double of ADR 0021: records notes and works out what would sound. */
 export class FakeSoundEngine implements SoundEngine {
   readonly defaultSound: SoundId;
@@ -42,6 +44,11 @@ export class FakeSoundEngine implements SoundEngine {
   /** Every note handed to the engine, cancelled ones included. */
   get played(): readonly SoundNote[] {
     return this.records.map((r) => r.note);
+  }
+
+  /** The notes handed over and not cancelled, each with the end it came to. */
+  get struck(): readonly StruckNote[] {
+    return this.records.filter((r) => !r.cancelled).map((r) => ({ ...r.note, end: r.end }));
   }
 
   sounds(): readonly SoundInfo[] {

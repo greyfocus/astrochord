@@ -85,7 +85,7 @@ export function comparePlaces(a: Duration, b: Duration): number;
 - **`setSequence` in a step whose tempo already changed:** the tempo's join at the next step stands, so a rest note is cut and joined in the same way, and joins are worked out from the new sequence, not replayed from `run.joined`.
 - `changedParts` compares at the exact position, `positionAt(...)`, in both sequences. `follow` still receives a whole step; the fraction is added to what it returns. How long each note has left is compared with `comparePlaces`, not as text: the same bar at another place in the loop rounds differently, and a part that did not change must ring on.
 
-- [ ] **Step 1: Write the failing tests** with a one-part loop of 1/8T notes on alternating pitches, `gate` Long, at 96 BPM:
+- [x] **Step 1: Write the failing tests** with a one-part loop of 1/8T notes on alternating pitches, `gate` Long, at 96 BPM:
   - Played through two loops, every note is handed over once, within 1e-9 s of `start * stepLength`, across the loop's end.
   - The same loop set again at step 1.1: the note at 4/3 is struck once and lasts to 8/3; nothing is struck at step 2.
   - A loop with another pitch from step 0, set at step 1.5: the note that began at 4/3 is released at once, and the new one joins at step 2.
@@ -96,9 +96,9 @@ export function comparePlaces(a: Duration, b: Duration): number;
   - A bar moved by one bar with `follow`, tried at 200 places within a step, for block chords and for triplets: no unchanged part is released or struck again.
   - `setSequence` from a 1/16T Long loop to a 1/4 loop at step 0.5: nothing of the old loop sounds after it.
   - **A property over 200 seeds** (`seededRandom`): 1/16T or 1/32 loops with random `setTempo` and same-loop `setSequence` calls at random times, some of them exactly on a step, and ticks at most 0.09 s apart (under `LOOKAHEAD`). No two notes in `struck` share pitch and time, and at every sampled time the pitches sounding are those of a model that adds up the tempo changes itself. Sample away from boundaries by 1 ms. With gaps up to 0.4 s, check only that nothing is struck twice.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/playback`; they fail.
-- [ ] **Step 3: Implement.** Every existing player test passes unchanged.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Hand over notes between steps`.
+- [x] **Step 2: Run** `npx vitest run --project unit src/playback`; they fail.
+- [x] **Step 3: Implement.** Every existing player test passes unchanged.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Hand over notes between steps`.
 
 ### Task 3: The views between steps
 

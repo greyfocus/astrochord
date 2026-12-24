@@ -6,7 +6,16 @@ import { midi, noteName, pitchName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
 import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
-import { DEFAULT_METER, MS_PER_SECOND, duration, position, seconds, stepCount } from '$core/time';
+import {
+  DEFAULT_METER,
+  MS_PER_SECOND,
+  STEPS_PER_QUARTER,
+  duration,
+  position,
+  seconds,
+  stepCount,
+  stepsPerBar,
+} from '$core/time';
 import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
@@ -201,4 +210,27 @@ export function handLoop(
     })),
     length: stepCount(steps),
   };
+}
+
+/** Eighth triplets in a 4/4 bar. */
+const TRIPLETS_PER_BAR = 12;
+
+const TRIPLETS_PER_QUARTER = 3;
+
+/**
+ * A loop of one bar of eighth triplets for each pair of pitches, which take turns. Each note lasts
+ * until the next begins, as a Long gate has it.
+ */
+export function tripletLoop(...bars: readonly (readonly [number, number])[]): Sequence {
+  const startOf = (slot: number) => (slot * STEPS_PER_QUARTER) / TRIPLETS_PER_QUARTER;
+  const notes = bars.flatMap((pitches, bar) =>
+    Array.from({ length: TRIPLETS_PER_BAR }, (_, i) => {
+      const start = startOf(bar * TRIPLETS_PER_BAR + i);
+      const pitch = pitches[i % 2 === 0 ? 0 : 1];
+
+      return [start, startOf(1), pitch] as const;
+    }),
+  );
+
+  return handLoop(bars.length * stepsPerBar(DEFAULT_METER), ...notes);
 }
