@@ -1,6 +1,6 @@
 /**
- * Tells when the user holds the row, with a finger on it or a mouse drag from it, and when they
- * have let go and the row has come to rest.
+ * Tells when the user holds the row, or the large notes, with a finger on it or a mouse drag from
+ * it, and when they have let go and it has come to rest.
  */
 
 /** How long the row must be still after letting go: a flick is over, and a tap's click in. */

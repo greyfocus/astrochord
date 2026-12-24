@@ -1,7 +1,7 @@
 /**
- * Whether a new bar turns the page of the row. It follows the loop unless a chord card is open
- * or the user has scrolled the chord that just played out of view; while the row is held, a
- * turn waits for the release.
+ * Whether a new bar turns the page of the row, or of the large notes, whose bars stand for its
+ * tiles. It follows the loop unless a chord card is open or the user has scrolled the chord that
+ * just played out of view; while held, a turn waits for the release.
  */
 import type { InView } from './row-view.js';
 
