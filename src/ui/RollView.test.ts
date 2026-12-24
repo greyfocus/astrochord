@@ -10,6 +10,7 @@ import { Reveal } from './reveal.svelte.js';
 import { barTexts } from './roll-copy.js';
 import RollView from './RollView.svelte';
 import './Theme.svelte';
+import { NOTES_HINT } from './views-copy.js';
 import { studioOf } from './views-fixtures';
 
 /** C, G, Am and F, one bar each, with the arpeggiator on and the bass off. */
@@ -58,6 +59,12 @@ test('the bass part’s dialog is named too', async () => {
   const screen = await mount(given);
 
   await expect.element(screen.getByRole('dialog', { name: 'Bass notes' })).toBeVisible();
+});
+
+test('says which C the octave numbers count from', async () => {
+  const screen = await mount();
+
+  await expect.element(screen.getByText(NOTES_HINT)).toBeVisible();
 });
 
 const partButtons = (container: Element) => [
