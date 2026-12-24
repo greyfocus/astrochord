@@ -4,3 +4,4 @@ export { barNotes } from './notes';
 export type { BarNote, NoteOrder } from './notes';
 export { partSequence } from './parts';
 export { keyboardSpan, pitchSpan, soundingAt } from './spans';
+export { keyNames, rollRows, roomAfter } from './roll';
