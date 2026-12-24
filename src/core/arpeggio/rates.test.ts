@@ -20,6 +20,7 @@ function play(settings: Partial<ArpSettings>, meter: Meter) {
     meter,
     settings: { ...DEFAULT_ARP, ...settings },
     range,
+    bar: 0,
     random: seededRandom(5),
     riffRandom: seededRandom(5),
   });

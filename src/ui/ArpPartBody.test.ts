@@ -1,18 +1,19 @@
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
-import { ARP_MODES, isSeeded } from '$core/arpeggio';
+import { ARP_MODES } from '$core/arpeggio';
+import type { ArpMode } from '$core/arpeggio';
 import { DEFAULT_PARTS } from '$state/parts';
 import ArpPartBody from './ArpPartBody.svelte';
-import { ARP_MODE_GROUPS, ARP_MODE_HINTS, ARP_MODE_LABELS, ROLL_ARP_HINTS } from './part-copy';
+import { ARP_MODE_GROUPS, ARP_MODE_LABELS, arpModeHint, rollArpHint } from './part-copy';
 import Theme from './Theme.svelte';
 
 const steps = createRawSnippet(() => ({ render: () => '<p>The steps</p>' }));
 const BASIC = ['Up', 'Down', 'Up and down', 'Down and up', 'Up and down, ends twice'];
 /** The hints of a part that draws no random notes, and More closed. */
-const HINTS = 4;
-/** A seeded mode adds the dice's hint. */
-const SEEDED_HINTS = HINTS + 1;
+const HINTS = 5;
+/** Invent adds the dice's hint; Random does too, but has no Length. */
+const HINTS_OF: Partial<Record<ArpMode, number>> = { invent: HINTS + 1, random: HINTS };
 
 function props(overrides: Partial<typeof DEFAULT_PARTS.arp> = {}, onchange = vi.fn()) {
   return {
@@ -135,17 +136,15 @@ test('every mode shows its hint, and Random and Invent add the roll hint', async
 
   for (const mode of ARP_MODES) {
     await screen.rerender(props({ on: true, mode }));
-    await expect.element(screen.getByText(ARP_MODE_HINTS[mode], { exact: true })).toBeVisible();
-    expect(screen.container.querySelectorAll('.hint')).toHaveLength(
-      isSeeded(mode) ? SEEDED_HINTS : HINTS,
-    );
+    await expect.element(screen.getByText(arpModeHint(mode, 1), { exact: true })).toBeVisible();
+    expect(screen.container.querySelectorAll('.hint')).toHaveLength(HINTS_OF[mode] ?? HINTS);
   }
 });
 
 test('every button group shows its name above its buttons', async () => {
   const screen = await render(ArpPartBody, props({ on: true }));
 
-  for (const name of ['Order', 'Octaves', 'Gate']) {
+  for (const name of ['Order', 'Length', 'Octaves', 'Gate']) {
     await expect.element(screen.getByText(name, { exact: true })).toBeVisible();
     await expect.element(screen.getByRole('group', { name })).toBeVisible();
   }
@@ -158,11 +157,11 @@ test('Roll again shows in Random and Invent only', async () => {
 
   await expect.element(again()).not.toBeInTheDocument();
   await screen.rerender({ ...props({ on: true, mode: 'random' }), onroll });
-  await expect.element(screen.getByText(ROLL_ARP_HINTS.random)).toBeVisible();
+  await expect.element(screen.getByText(rollArpHint('random', 1))).toBeVisible();
   await again().click();
   expect(onroll).toHaveBeenCalledTimes(1);
   await screen.rerender({ ...props({ on: true, mode: 'invent' }), onroll });
-  await expect.element(screen.getByText(ROLL_ARP_HINTS.invent)).toBeVisible();
+  await expect.element(screen.getByText(rollArpHint('invent', 1))).toBeVisible();
   await again().click();
   expect(onroll).toHaveBeenCalledTimes(2);
 });

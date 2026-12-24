@@ -29,6 +29,7 @@ function expectedBar(
     meter: options.meter ?? '4/4',
     settings: options.settings ?? invent,
     range: other.range,
+    bar,
     random: seededRandom(SEED + bar),
     riffRandom: seededRandom(options.riffSeed ?? SEED),
   }).map((n) => n.note.pitch);

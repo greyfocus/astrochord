@@ -1,4 +1,5 @@
 import {
+  ARP_BARS,
   ARP_GATES,
   ARP_MODES,
   ARP_OCTAVES,
@@ -59,6 +60,7 @@ function parseArp(value: unknown): ArpPartSettings {
     gate: oneOf(ARP_GATES, value.gate, defaults.gate),
     hits: isArpHits(value.hits) ? value.hits : defaults.hits,
     rotate: isArpRotate(value.rotate) ? value.rotate : defaults.rotate,
+    bars: oneOf(ARP_BARS, value.bars, defaults.bars),
     sound: parseSound(value.sound),
     seed: parseSeed(value.seed, defaults.seed),
   };

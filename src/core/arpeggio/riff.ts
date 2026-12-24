@@ -32,15 +32,17 @@ function fittingLengths(notesPerBar: number): readonly number[] {
   return fitting.length > 0 ? fitting : RIFF_LENGTHS;
 }
 
+/** One move of a riff. */
+export function drawMove(random: Random): number {
+  return weightedPick(random, MOVES, (m) => m.weight).move;
+}
+
 /**
  * A riff drawn from the generator: the moves first, then the length, so the moves depend on
  * the seed alone and the riffs of one seed are prefixes of each other.
  */
 export function inventRiff(random: Random, notesPerBar: number): Riff {
-  const moves = Array.from(
-    { length: MOVE_COUNT },
-    () => weightedPick(random, MOVES, (m) => m.weight).move,
-  );
+  const moves = Array.from({ length: MOVE_COUNT }, () => drawMove(random));
   const length = pick(random, fittingLengths(notesPerBar));
   const positions = [0];
   let at = 0;
