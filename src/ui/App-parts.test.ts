@@ -235,7 +235,7 @@ test('changing the arpeggiator rate while playing keeps the beat on the same cho
   await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
   await openArp(screen);
   await arpSwitch(screen).click();
-  await screen.getByRole('button', { name: '1/16', exact: true }).click();
+  await screen.getByRole('combobox', { name: 'Rate' }).selectOptions('1/16');
   s.tickThrough(IN_BAR_2, IN_BAR_2 + 0.2);
   await expect.element(progression(screen).nth(1)).toHaveAttribute('aria-current', 'true');
 });

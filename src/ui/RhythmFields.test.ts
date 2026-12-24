@@ -1,6 +1,7 @@
 import { render } from 'vitest-browser-svelte';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { stepCount } from '$core/time';
+import type { Meter } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { patternLabel } from './part-copy.js';
 import RhythmFields from './RhythmFields.svelte';
@@ -12,12 +13,17 @@ function props(
   onchange = vi.fn(),
 ) {
   return {
+    meter: '4/4' as Meter,
     settings: { ...DEFAULT_PARTS.arp, ...overrides },
     steps: stepCount(steps),
     hits,
     onchange,
   };
 }
+
+afterEach(() => {
+  document.documentElement.style.fontSize = '';
+});
 
 function options(select: HTMLSelectElement): string[] {
   return Array.from(select.options, (o) => o.text);
@@ -109,3 +115,65 @@ test('the Rotate hint and the named rhythm hint show when fewer than all play', 
   await screen.rerender(props({ hits: 7, rate: '1/16' }, 12, 7));
   await expect.element(screen.getByText('The West African bell pattern.')).toBeVisible();
 });
+
+/** The sheet's room on a 360px phone, less its margins. */
+const ROOM = 328;
+/** A rounding difference between two boxes that are meant to meet. */
+const NEAR = 0.5;
+
+/** A mark's own drawing, which may be wider than the place given to it. */
+function inkOf(mark: Element): DOMRect {
+  const range = document.createRange();
+
+  range.selectNodeContents(mark);
+
+  return range.getBoundingClientRect();
+}
+
+test.each([
+  { steps: 16, meter: '4/4', size: '100%', rows: [16] },
+  { steps: 24, meter: '4/4', size: '100%', rows: [12, 12] },
+  { steps: 32, meter: '4/4', size: '100%', rows: [16, 16] },
+  { steps: 24, meter: '3/4', size: '100%', rows: [8, 8, 8] },
+  { steps: 24, meter: '6/8', size: '100%', rows: [12, 12] },
+  { steps: 6, meter: '6/8', size: '100%', rows: [6] },
+  { steps: 24, meter: '4/4', size: '200%', rows: [6, 6, 6, 6] },
+  { steps: 32, meter: '4/4', size: '200%', rows: [8, 8, 8, 8] },
+] as const)(
+  'at 360 px and $size text, $steps steps of $meter stay inside and apart, wrapping on a beat',
+  async ({ steps, meter, size, rows }) => {
+    document.documentElement.style.fontSize = size;
+
+    const target = document.body.appendChild(document.createElement('div'));
+
+    target.style.width = `${String(ROOM)}px`;
+
+    const given = { ...props({ hits: 3 }, steps, 3), meter };
+    const screen = await render(RhythmFields, { target, props: given });
+    const box = pattern(screen).element();
+    const marks = [...box.querySelectorAll('span')].filter((mark) => mark.children.length === 0);
+    const inks = marks.map(inkOf);
+    const perRow = new Map<number, number>();
+
+    for (const ink of inks) {
+      const top = Math.round(ink.top);
+
+      perRow.set(top, (perRow.get(top) ?? 0) + 1);
+    }
+
+    expect(marks).toHaveLength(steps);
+    expect([...perRow.values()]).toEqual(rows);
+    expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+
+    for (const [i, a] of inks.entries()) {
+      expect(a.left).toBeGreaterThanOrEqual(box.getBoundingClientRect().left - NEAR);
+      expect(a.right).toBeLessThanOrEqual(box.getBoundingClientRect().right + NEAR);
+
+      for (const b of inks.slice(i + 1)) {
+        const overlaps = a.right > b.left + NEAR && b.right > a.left + NEAR;
+
+        expect(overlaps && Math.abs(a.top - b.top) < a.height / 2).toBe(false);
+      }
+    }
+  },
+);

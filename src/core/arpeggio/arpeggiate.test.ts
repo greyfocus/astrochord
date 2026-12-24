@@ -5,7 +5,7 @@ import { midi } from '$core/theory';
 import type { MidiRange, ScaleChord } from '$core/theory';
 
 import { chordAt } from './arp-fixtures';
-import { arpSteps, arpeggiate } from './arpeggiate';
+import { arpeggiate } from './arpeggiate';
 import { inventRiff, riffTone } from './riff';
 import { arpTones } from './tones';
 import { DEFAULT_ARP } from './types';
@@ -27,22 +27,6 @@ function play(
     riffRandom: seededRandom(5),
   });
 }
-
-describe('arpSteps', () => {
-  it.each([
-    ['4/4', '1/4', 4],
-    ['4/4', '1/8', 8],
-    ['4/4', '1/16', 16],
-    ['3/4', '1/4', 3],
-    ['3/4', '1/8', 6],
-    ['3/4', '1/16', 12],
-    ['6/8', '1/4', 3],
-    ['6/8', '1/8', 6],
-    ['6/8', '1/16', 12],
-  ] as const)('counts the steps of %s at %s as %i', (meter, rate, expected) => {
-    expect(arpSteps(meter, rate)).toBe(expected);
-  });
-});
 
 describe('arpeggiate', () => {
   it('fits hits and rotation to a bar of three steps', () => {

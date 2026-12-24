@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { SoundCatalogue } from '$core/arrangement';
   import type { Random } from '$core/random';
-  import { stepsPerBar } from '$core/time';
   import { loadState, saveState } from '$state/saved';
   import type { KeyValueStore } from '$state/saved';
 
@@ -17,6 +16,7 @@
   import PlayBar from './PlayBar.svelte';
   import { Reveal } from './reveal.svelte.js';
   import RollView from './RollView.svelte';
+  import { partCells } from './part-cells.js';
   import Shell from './Shell.svelte';
   import { shownBar } from './shown-bar.js';
   import { SoundChooser } from './sound-chooser.svelte.js';
@@ -165,7 +165,7 @@
   <RollView
     part={reveal.roll}
     {studio}
-    cells={stepsPerBar(studio.settings.meter)}
+    cells={partCells(reveal.roll, studio.parts.arp, studio.settings.meter)}
     {conductor}
     {reveal}
     {status}
