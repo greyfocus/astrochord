@@ -54,12 +54,12 @@ class VoiceStock<K, V extends StockedVoice> {
 }
 ```
 
-- [ ] **Step 1: Write the failing unit tests** with fake timers: takes the voice given back last, and one built ahead only after the used ones; resets it first; builds when empty; builds ahead to 12, one per 20 ms, the emptiest key first, then has no timer pending; starts again after a take; disposes of a voice on its 32nd return; `add` twice keeps the spares; a voice given back after `remove` is disposed of; `remove` and `dispose` dispose of the spares and leave no timer; `add` after `dispose` starts none.
-- [ ] **Step 2: Write the rendered tests** in `sound-output.test.ts` for each sound of the catalogue: (a) a note plays out, the context is suspended after its release, the fake timers run, then another pitch plays; (b) a note at 0.5 s is cancelled and another pitch plays at 0.3 s; (c) as (a), but suspended in the middle of the note. Each matches the same second note from a new engine to within 0.001, and the count of `createConstantSource` calls, read after the timers have run, does not rise for the second note. The count fails today. The loops of that file move to `sound-loops-fixtures.ts`, to stay within the file limit. Update its comment on timers and the file's description in `AGENTS.md`.
-- [ ] **Step 3: Run** both files; the new tests fail as expected.
-- [ ] **Step 4: Implement** the stock; each voice factory makes a typed voice with its own `reset` (no `any`); voices are created unconnected and connected to their channel in `play`; `disposeVoice` disconnects and gives back; `unload` removes the sound's stock before its active notes go; `dispose` disposes of the stock.
-- [ ] **Step 5: Run** `npm run fix && npm run check`, and `npm run test:e2e` in all six projects; all pass.
-- [ ] **Step 6: Commit** `Use synth voices again instead of building each`.
+- [x] **Step 1: Write the failing unit tests** with fake timers: takes the voice given back last, and one built ahead only after the used ones; resets it first; builds when empty; builds ahead to 12, one per 20 ms, the emptiest key first, then has no timer pending; starts again after a take; disposes of a voice on its 32nd return; `add` twice keeps the spares; a voice given back after `remove` is disposed of; `remove` and `dispose` dispose of the spares and leave no timer; `add` after `dispose` starts none.
+- [x] **Step 2: Write the rendered tests** in `sound-output.test.ts` for each sound of the catalogue: (a) a note plays out, the context is suspended after its release, the fake timers run, then another pitch plays; (b) a note at 0.5 s is cancelled and another pitch plays at 0.3 s; (c) as (a), but suspended in the middle of the note. Each matches the same second note from a new engine to within 0.001, and the count of `createConstantSource` calls, read after the timers have run, does not rise for the second note. The count fails today. The loops of that file move to `sound-loops-fixtures.ts`, to stay within the file limit. Update its comment on timers and the file's description in `AGENTS.md`.
+- [x] **Step 3: Run** both files; the new tests fail as expected.
+- [x] **Step 4: Implement** the stock; each voice factory makes a typed voice with its own `reset` (no `any`); voices are created unconnected and connected to their channel in `play`; `disposeVoice` disconnects and gives back; `unload` removes the sound's stock before its active notes go; `dispose` disposes of the stock.
+- [x] **Step 5: Run** `npm run fix && npm run check`, and `npm run test:e2e` in all six projects; all pass.
+- [x] **Step 6: Commit** `Use synth voices again instead of building each`.
 
 ### Task 3: Measure
 
