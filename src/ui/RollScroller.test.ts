@@ -163,7 +163,8 @@ test('large text: ruler labels keep apart and whole, key names stay in keys', as
   document.documentElement.style.fontSize = '200%';
 
   const degrees = [1, 4, 5, 6, 1, 4, 5, 6, 1, 4, 5, 6, 1, 4, 5, 6] as const;
-  const roll = await mount({ degrees, meter: '6/8', width: 320 });
+  // Wide enough that some counts have room in every machine's font, and narrow enough that not all.
+  const roll = await mount({ degrees, meter: '6/8', width: 360 });
 
   await expect.poll(() => box(roll.one('[data-bar]')).width).toBeGreaterThan(100);
 
@@ -175,6 +176,7 @@ test('large text: ruler labels keep apart and whole, key names stay in keys', as
 
   expect(titles).toHaveLength(16);
   expect(shown.length).toBeGreaterThan(0);
+  expect(shown.length).toBeLessThan(roll.all('[data-count]').length);
 
   for (const label of shown) expect(inside(label, label.parentElement as Element)).toBe(true);
 
