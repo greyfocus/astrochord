@@ -1,10 +1,20 @@
-/** Where a chord's tile stands in the row's scroller, and the two ways to scroll to it. */
+/**
+ * Where a chord's tile stands in the row's scroller, and the two ways to scroll to it. The large
+ * notes measure what is in view the same way.
+ */
 import { keyed, tileKey } from './reveal.svelte.js';
 
 export type InView = 'whole' | 'part' | 'none';
 
-/** Browsers snap `scrollLeft` to whole pixels, while tiles have fractional widths. */
-const TOLERANCE = 1;
+/** Browsers snap scroll places to whole pixels, while sizes are fractional. */
+export const TOLERANCE = 1;
+
+/** How much of something `width` wide is in view, when this much of its width is. */
+export function amountInView(width: number, inside: number): InView {
+  if (width - inside <= TOLERANCE) return 'whole';
+
+  return inside > TOLERANCE ? 'part' : 'none';
+}
 
 /** Whether the row goes on past the scroller's left and right edges. */
 export interface RowEdges {
@@ -41,9 +51,7 @@ function placeOf(scroller: HTMLElement, tile: HTMLElement): InView {
   const right = view.right - Math.min(fade, past.right);
   const inside = Math.min(box.right, right) - Math.max(box.left, left);
 
-  if (box.width - inside <= TOLERANCE) return 'whole';
-
-  return inside > TOLERANCE ? 'part' : 'none';
+  return amountInView(box.width, inside);
 }
 
 /** How much of the tile is in the row's clear part: what shows, less the fades. */

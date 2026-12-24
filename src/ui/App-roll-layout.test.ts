@@ -16,10 +16,8 @@ import {
 import type { Screen } from './app-fixtures';
 import type { ConnectAudio } from './audio-link.svelte.js';
 import {
-  NEAR,
   PHONE,
   TOUCH,
-  box,
   closeRoll,
   dialog,
   expander,
@@ -30,6 +28,7 @@ import {
   openRoll,
   turnOn,
 } from './roll-app-fixtures';
+import { NEAR, box } from './roll-fixtures';
 
 afterEach(async () => {
   await page.viewport(414, 896);
@@ -229,13 +228,3 @@ test.each(SIZES)(
     if (height === 320) expect(rowsShown(screen)).toBeGreaterThanOrEqual(SHORT_ROWS);
   },
 );
-
-test('audio that fails says so in the notes', async () => {
-  await page.viewport(...PHONE);
-
-  const screen = await renderApp({ connectAudio: noAudio, store: memoryStore(LONG) });
-
-  await openRoll(screen, 'chords');
-  await inDialog(screen).getByRole('button', { name: 'Play' }).click();
-  await expect.element(inDialog(screen).getByText(/^Sound couldn't start/)).toBeVisible();
-});

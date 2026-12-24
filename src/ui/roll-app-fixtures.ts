@@ -6,6 +6,7 @@ import type { Part } from '$core/arrangement';
 
 import { mountLoop } from './app-fixtures';
 import type { Screen } from './app-fixtures';
+import { NEAR, box } from './roll-fixtures';
 
 const PHONE_WIDTH = 393;
 const PHONE_HEIGHT = 852;
@@ -14,11 +15,7 @@ const WIDE_HEIGHT = 900;
 
 export const PHONE = [PHONE_WIDTH, PHONE_HEIGHT] as const;
 export const WIDE = [WIDE_WIDTH, WIDE_HEIGHT] as const;
-/** A rounding difference between two boxes that are meant to meet. */
-export const NEAR = 1;
 export const TOUCH = 44;
-
-export const box = (element: Element) => element.getBoundingClientRect();
 
 export const find = (screen: Screen, selector: string) =>
   screen.container.querySelector<HTMLElement>(selector);

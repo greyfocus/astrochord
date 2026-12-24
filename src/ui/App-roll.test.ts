@@ -4,11 +4,9 @@ import { page, userEvent } from 'vitest/browser';
 import { IN_BAR_2, lane, mountLoop, openLane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import {
-  NEAR,
   PHONE,
   WIDE,
   barShown,
-  box,
   closeRoll,
   dialog,
   expander,
@@ -17,6 +15,7 @@ import {
   openRoll,
   switchTo,
 } from './roll-app-fixtures';
+import { NEAR, box } from './roll-fixtures';
 
 afterEach(async () => {
   window.scrollTo(0, 0);

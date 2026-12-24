@@ -4,12 +4,10 @@ import type { NoteEvent, Sequence } from '$core/arrangement';
 import { midi, noteName, pitchName } from '$core/theory';
 import { duration, step, stepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
-import { NEAR, box, mount, sizeTo } from './roll-fixtures';
+import { LOOP, NEAR, box, mount, sizeTo } from './roll-fixtures';
 import type { Setup } from './roll-fixtures';
 
 /** The degrees of C, G, Am and F, four times over. */
-const LOOP = { tonic: 1, dominant: 5, submediant: 6, subdominant: 4 } as const;
-
 export const DEGREES = Array.from({ length: 4 }, () => Object.values(LOOP)).flat();
 
 export const PHONE = { width: 393, height: 700 };

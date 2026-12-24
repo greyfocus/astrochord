@@ -35,7 +35,7 @@ export interface Setup {
 export const F_SHARP = 6;
 
 /** The degrees of C, G, Am and F, one bar each. */
-const LOOP = { tonic: 1, dominant: 5, submediant: 6, subdominant: 4 } as const;
+export const LOOP = { tonic: 1, dominant: 5, submediant: 6, subdominant: 4 } as const;
 
 /** A phone's width, and a height that holds the rows of most parts. */
 const PHONE = { width: 393, height: 600 };

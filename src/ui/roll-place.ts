@@ -2,6 +2,7 @@
  * Which bars of the large roll are in view, where it is to scroll to show notes, and which of its
  * edges have notes beyond them. All in pixels from the start of the drawing.
  */
+import { amountInView, TOLERANCE } from './row-view.js';
 import type { InView } from './row-view.js';
 
 export interface Stretch {
@@ -9,17 +10,12 @@ export interface Stretch {
   readonly to: number;
 }
 
-/** Browsers snap scroll places to whole pixels, while sizes are fractional. */
-const TOLERANCE = 1;
-
 /** How much of a bar is between the keyboard and the right edge. */
 export function barView(view: Stretch, barWidth: number, bar: number): InView {
   const left = bar * barWidth;
   const inside = Math.min(left + barWidth, view.to) - Math.max(left, view.from);
 
-  if (barWidth - inside <= TOLERANCE) return 'whole';
-
-  return inside > TOLERANCE ? 'part' : 'none';
+  return amountInView(barWidth, inside);
 }
 
 /** The first bar of which any is in view, unless what shows of it is within the tolerance. */
