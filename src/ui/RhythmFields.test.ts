@@ -5,6 +5,7 @@ import type { Meter } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { patternLabel } from './part-copy.js';
 import RhythmFields from './RhythmFields.svelte';
+import Theme from './Theme.svelte';
 
 function props(
   overrides: Partial<typeof DEFAULT_PARTS.arp> = {},
@@ -142,6 +143,8 @@ test.each([
 ] as const)(
   'at 360 px and $size text, $steps steps of $meter stay inside and apart, wrapping on a beat',
   async ({ steps, meter, size, rows }) => {
+    // The rows are laid out by the theme's global class and spacing.
+    await render(Theme);
     document.documentElement.style.fontSize = size;
 
     const target = document.body.appendChild(document.createElement('div'));

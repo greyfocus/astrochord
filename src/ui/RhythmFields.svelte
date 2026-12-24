@@ -67,12 +67,12 @@
   />
   {#if thinned}
     <div
-      class="pattern"
+      class="pattern even-rows"
+      class:halves={groups.length % 2 === 0}
       role="img"
       aria-label={patternLabel(played, steps)}
       style:--group-size={groupSize}
-      style:--group-count={groups.length}
-      style:--short-row={groups.length % 2 === 0 ? '50%' : '100%'}
+      style:--beat-count={groups.length}
     >
       {#each groups as group, index (index)}
         <span class="beat">
@@ -110,22 +110,11 @@
     font-weight: bold;
   }
 
-  /*
-   * All beats on one row, or half an even number of them, or one, as in the step grid: a mark needs
-   * 1em, and when the bar does not fit, the large factor makes a column at least --short-row wide.
-   */
+  /* The beats wrap as the step grid's do (.even-rows): a mark needs 1em. */
   .pattern {
-    --group-least: calc(var(--group-size) * 1em);
-    --all-least: calc(var(--group-count) * var(--group-least));
+    --beat-least: calc(var(--group-size) * 1em);
+    --beat-gap: 0px;
 
-    display: grid;
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(
-        min(100%, max(var(--group-least), min(var(--short-row), (var(--all-least) - 100%) * 9999))),
-        1fr
-      )
-    );
     text-align: center;
     color: var(--muted);
   }
