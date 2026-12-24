@@ -1,6 +1,6 @@
 /** Which notes of a loop to hand to the engine, and when each sounds and ends. */
 import type { NoteEvent, Sequence } from '$core/arrangement';
-import { comparePlaces, position, seconds, step } from '$core/time';
+import { comparePlaces, position, runsPast, seconds, step } from '$core/time';
 import type { Position, Seconds, Step } from '$core/time';
 
 import type { Channel } from './channels';
@@ -47,8 +47,8 @@ export function stepNotes(
   const loopStart = at - loopStep;
 
   return (byStep.get(loopStep) ?? []).map((e) => {
-    const end = loopStart + e.start + e.length;
-    const to = cut === null ? end : Math.min(end, cut);
+    const past = cut !== null && runsPast(e, position(cut - loopStart));
+    const to = past ? cut : loopStart + e.start + e.length;
 
     return toNote({ event: e, channel: e.part }, timeline, { from: loopStart + e.start, to });
   });

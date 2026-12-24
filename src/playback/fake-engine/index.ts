@@ -21,3 +21,5 @@ export {
   THIRD_SOUND,
   tripletLoop,
 } from './fixtures';
+export { doubles, playing, rows, struckAt } from './struck';
+export { Oracle } from './oracle';
