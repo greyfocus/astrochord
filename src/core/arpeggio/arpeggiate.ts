@@ -1,15 +1,16 @@
 import type { Random } from '$core/random';
 import { velocity } from '$core/sound';
-import { beatLength, duration, position, stepCount, stepsPerBar } from '$core/time';
-import type { Meter, StepCount } from '$core/time';
+import { STEPS_PER_QUARTER, beatLength, duration, position } from '$core/time';
+import type { Meter } from '$core/time';
 import type { MidiRange } from '$core/theory';
 import type { VoicedChord } from '$core/voicing';
 
 import { euclid, fittedHits, fittedRotate } from './euclid';
 import { toneIndex } from './modes';
+import { NOTES_PER_QUARTER, arpSteps, fittedRate } from './rates';
 import { inventRiff } from './riff';
 import { arpTones } from './tones';
-import type { ArpGate, ArpNote, ArpRate, ArpSettings } from './types';
+import type { ArpGate, ArpNote, ArpSettings } from './types';
 
 /**
  * The default seed of the arpeggiator: the arrangement combines it with each bar's index
@@ -20,20 +21,8 @@ export const ARP_SEED = 1;
 const ARP_VELOCITY = velocity(0.7);
 const ARP_ACCENT_VELOCITY = velocity(0.8);
 
-/** Steps between notes. */
-const RATE_STEPS: Record<ArpRate, StepCount> = {
-  '1/4': stepCount(4),
-  '1/8': stepCount(2),
-  '1/16': stepCount(1),
-};
-
 /** The part of the time between notes that a note sounds. */
 const GATE_FRACTION: Record<ArpGate, number> = { short: 0.25, normal: 0.5, long: 1 };
-
-/** How many steps a bar has at the rate: the slots the arpeggiator may play. */
-export function arpSteps(meter: Meter, rate: ArpRate): StepCount {
-  return stepCount(Math.floor(stepsPerBar(meter) / RATE_STEPS[rate]));
-}
 
 export interface ArpeggiateInput {
   readonly chord: VoicedChord;
@@ -50,8 +39,10 @@ export interface ArpeggiateInput {
 export function arpeggiate(input: ArpeggiateInput): readonly ArpNote[] {
   const { chord, meter, settings, range, random, riffRandom } = input;
   const tones = arpTones(chord, settings.octaves, range);
-  const gap = RATE_STEPS[settings.rate];
-  const length = duration(gap * GATE_FRACTION[settings.gate]);
+  const notesPerQuarter = NOTES_PER_QUARTER[fittedRate(settings.rate, meter)];
+  const length = duration((STEPS_PER_QUARTER * GATE_FRACTION[settings.gate]) / notesPerQuarter);
+  /** A beat's slots, by which a note's number, and no fraction of a step, tells an accent. */
+  const beatSlots = (beatLength(meter) * notesPerQuarter) / STEPS_PER_QUARTER;
   const slots = arpSteps(meter, settings.rate);
 
   const played = euclid(
@@ -65,7 +56,6 @@ export function arpeggiate(input: ArpeggiateInput): readonly ArpNote[] {
   const sources = { random, riff: inventRiff(riffRandom, played.length) };
 
   return played.map((slot, place) => {
-    const at = slot * gap;
     const index = toneIndex(settings.mode, tones.length, place, sources);
     const note = tones[index];
 
@@ -76,10 +66,10 @@ export function arpeggiate(input: ArpeggiateInput): readonly ArpNote[] {
     }
 
     return {
-      start: position(at),
+      start: position((slot * STEPS_PER_QUARTER) / notesPerQuarter),
       length,
       note,
-      velocity: at % beatLength(meter) === 0 ? ARP_ACCENT_VELOCITY : ARP_VELOCITY,
+      velocity: slot % beatSlots === 0 ? ARP_ACCENT_VELOCITY : ARP_VELOCITY,
     };
   });
 }

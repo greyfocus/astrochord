@@ -146,7 +146,7 @@ export function arpCells(meter: Meter, rate: ArpRate): StepCount;
 - `MOST_HITS` and `MOST_ROTATE` become 31.
 - Rate is a `SelectField` over `arpRates(meter)`, showing `fittedRate`; hint as in the spec. A small function in `ui` gives any part's `cells`: `arpCells` for the arpeggio, `stepsPerBar` for the others.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - Notes per bar for each rate and meter exactly as the spec's table; every start within a bar strictly increasing; for `n = 4, 8` or `6` notes per quarter, each start on a quarter is a whole number exactly; accents fall on the beats only.
   - In 6/8, `1/8T` gives the same notes as `1/8`, and `1/16T` as `1/16`, with Hits 7 and Rotate 5 fitted to the straight count.
   - `arpCells` for every rate and meter: 16, 16, 12, 16, 24, 32 in 4/4; 12, 12, 9, 12, 18, 24 in 3/4; 12 in 6/8 for all but 1/32, which gives 24.
@@ -155,8 +155,8 @@ export function arpCells(meter: Meter, rate: ArpRate): StepCount;
   - `ArpPartBody`: six rates in 4/4, four in 6/8; with `1/8T` saved in 6/8 the menu shows `1/8`, and `1/8T` again back in 4/4; 7 hits at `1/8T` in 4/4 names the West African bell.
   - `RhythmFields`: at 360 px the pattern of 24 and of 32 steps stays inside its box and no two marks overlap; it may wrap, on a beat.
   - `App`-level: at 1/8T the arp's grid has 12 cells, the chords' 16.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Add triplet and 1/32 arpeggio rates`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Add triplet and 1/32 arpeggio rates`.
 
 ### Task 5: Length and the phrase
 

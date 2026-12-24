@@ -6,7 +6,6 @@
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import type { Level, SoundId, SoundInfo } from '$core/sound';
-  import { stepsPerBar } from '$core/time';
 
   import type { Actions } from './actions.js';
   import ArpPartBody from './ArpPartBody.svelte';
@@ -16,6 +15,7 @@
   import LevelSlider from './LevelSlider.svelte';
   import MoreRow from './MoreRow.svelte';
   import NoteList from './NoteList.svelte';
+  import { partCells } from './part-cells.js';
   import { PART_PURPOSES, PARTS_LABEL, partRowLabel } from './part-copy.js';
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
@@ -40,7 +40,7 @@
   const { part, studio, conductor, actions, chooser, reveal, wide, onpart }: Props = $props();
 
   const meter = $derived(studio.settings.meter);
-  const cells = $derived(stepsPerBar(meter));
+  const cells = $derived(partCells(part, studio.parts.arp, meter));
   const notice = $derived(studio.soundNoticeOf[part]);
   const on = $derived(studio.partsOn[part]);
   const sound = $derived(studio.soundOf[part]);

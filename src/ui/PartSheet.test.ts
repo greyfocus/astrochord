@@ -189,11 +189,11 @@ test('off, every control of the arpeggiator is disabled, those under More too', 
 
   const screen = await render(PartSheet, given);
 
-  for (const name of ['Up', '1/16', 'Long']) {
+  for (const name of ['Up', '3', 'Long']) {
     await expect.element(chip(screen, name)).toBeDisabled();
   }
 
-  for (const name of ['More orders', 'Hits', 'Rotate']) {
+  for (const name of ['More orders', 'Rate', 'Hits', 'Rotate']) {
     await expect.element(screen.getByRole('combobox', { name })).toBeDisabled();
   }
 });
@@ -214,7 +214,7 @@ test('the buttons of an off part are dimmed once, not twice', async () => {
 
   const screen = await render(PartSheet, props('arp'));
 
-  expect(seenOpacity(chip(screen, '1/16').element())).toBe(0.5);
+  expect(seenOpacity(chip(screen, 'Long').element())).toBe(0.5);
 });
 
 test('an open Sound list closes when the sheet switches parts', async () => {

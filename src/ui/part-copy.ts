@@ -130,7 +130,8 @@ export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {
   long: 'Long',
 };
 
-export const ARP_RATE_HINT = 'Rate: how often a new note starts. 1/16 is the fastest.';
+export const ARP_RATE_HINT =
+  'Rate: how often a new note starts. T means triplet: three notes in the time of two.';
 export const ARP_OCTAVES_HINT =
   'Octaves: how many octaves the notes climb before starting again from the bottom.';
 export const ARP_GATE_HINT = 'Gate: how long each note is held before the next one.';
