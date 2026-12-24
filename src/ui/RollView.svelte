@@ -6,6 +6,7 @@
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { partSequence } from '$core/readout';
+  import type { StepCount } from '$core/time';
 
   import type { Conductor } from './conductor.svelte.js';
   import { LANE_NAMES, PARTS_LABEL, partRowLabel } from './part-copy.js';
@@ -21,6 +22,8 @@
   interface Props {
     part: Part;
     studio: Studio;
+    /** How many cells a bar of the part is shown in. */
+    cells: StepCount;
     conductor: Conductor;
     reveal: Reveal;
     status: string;
@@ -29,7 +32,7 @@
     ontoggle: () => void;
   }
 
-  const { part, studio, conductor, reveal, status, quiet, ontoggle }: Props = $props();
+  const { part, studio, cells, conductor, reveal, status, quiet, ontoggle }: Props = $props();
   const titleId = $props.id();
 
   let dialog = $state<HTMLDialogElement>();
@@ -96,6 +99,7 @@
       {sequence}
       chords={studio.chords}
       {meter}
+      {cells}
       position={conductor.position}
       label={rollAreaLabel(part)}
       current={conductor.currentBar}
@@ -104,7 +108,7 @@
   </div>
   <p class="hint">{NOTES_HINT}</p>
   <ul class="visually-hidden">
-    {#each barTexts(sequence, studio.chords, meter) as text (text)}
+    {#each barTexts(sequence, studio.chords, meter, cells) as text (text)}
       <li>{text}</li>
     {/each}
   </ul>

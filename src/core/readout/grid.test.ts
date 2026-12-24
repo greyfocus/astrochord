@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { arrangeProgression } from '$core/arrangement';
-import type { Sequence } from '$core/arrangement';
+import type { Part, Sequence } from '$core/arrangement';
 import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { ArpSettings } from '$core/arpeggio';
 import type { PatternId } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
-import { midi, noteName, scaleChords } from '$core/theory';
+import { midi, noteName, pitchName, scaleChords } from '$core/theory';
+import { duration, position, stepCount, stepsPerBar } from '$core/time';
+import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 
 import { gridCells } from '.';
@@ -45,13 +47,18 @@ function sequenceOf(pattern: PatternId, arp?: ArpSettings): Sequence {
   });
 }
 
+/** A bar in 4/4 on the grid of sixteenths. */
+function cellsOf(sequence: Sequence, part: Part, bar: number) {
+  return gridCells({ sequence, part, bar, meter: '4/4' }, stepsPerBar('4/4'));
+}
+
 describe('gridCells for the chord part', () => {
   it('shows a block chord as one accented whole start, then held steps', () => {
-    const cells = gridCells(sequenceOf('block'), 'chords', 0, '4/4');
+    const cells = cellsOf(sequenceOf('block'), 'chords', 0);
 
     expect(cells).toHaveLength(16);
     expect(cells[0]).toMatchObject({
-      step: 0,
+      index: 0,
       kind: 'start',
       names: ['C3', 'E3', 'G3'],
       whole: true,
@@ -61,7 +68,7 @@ describe('gridCells for the chord part', () => {
   });
 
   it('shows the bass alone, then the rest, then rests between hits', () => {
-    const cells = gridCells(sequenceOf('boom-chick'), 'chords', 0, '4/4');
+    const cells = cellsOf(sequenceOf('boom-chick'), 'chords', 0);
 
     expect(cells[0]).toMatchObject({ kind: 'start', names: ['C3'], whole: false });
     expect(cells[4]).toMatchObject({ kind: 'start', names: ['E3', 'G3'], whole: false });
@@ -69,7 +76,7 @@ describe('gridCells for the chord part', () => {
   });
 
   it('shows the upper notes starting while the bass is held', () => {
-    const cells = gridCells(sequenceOf('ballad'), 'chords', 0, '4/4');
+    const cells = cellsOf(sequenceOf('ballad'), 'chords', 0);
 
     expect(cells[6]).toMatchObject({ kind: 'start' });
     expect(cells[6]?.names.length).toBeGreaterThan(0);
@@ -77,7 +84,7 @@ describe('gridCells for the chord part', () => {
   });
 
   it('is all rests for a bar past the end', () => {
-    const cells = gridCells(sequenceOf('block'), 'chords', 3, '4/4');
+    const cells = cellsOf(sequenceOf('block'), 'chords', 3);
 
     expect(cells.every((c) => c.kind === 'rest' && !c.accent && !c.whole)).toBe(true);
   });
@@ -85,18 +92,17 @@ describe('gridCells for the chord part', () => {
 
 describe('gridCells for the arpeggiator', () => {
   it('starts on every step at 1/16, even for short notes', () => {
-    const cells = gridCells(
+    const cells = cellsOf(
       sequenceOf('block', { ...DEFAULT_ARP, rate: '1/16', gate: 'short' }),
       'arp',
       0,
-      '4/4',
     );
 
     expect(cells.every((c) => c.kind === 'start')).toBe(true);
   });
 
   it('leaves a rest where a 1/8 note has already ended', () => {
-    const cells = gridCells(sequenceOf('block', DEFAULT_ARP), 'arp', 0, '4/4');
+    const cells = cellsOf(sequenceOf('block', DEFAULT_ARP), 'arp', 0);
 
     expect(cells[0]).toMatchObject({ kind: 'start', names: ['C4'], whole: false, accent: true });
     expect(cells[1]?.kind).toBe('rest');
@@ -121,9 +127,9 @@ describe('gridCells for the bass', () => {
         key: { tonic: noteName('C'), scale: 'major' },
       },
     });
-    const starts = gridCells(sequence, 'bass', 0, '4/4').filter((cell) => cell.kind === 'start');
+    const starts = cellsOf(sequence, 'bass', 0).filter((cell) => cell.kind === 'start');
 
-    expect(starts.map((cell) => [cell.step, cell.accent])).toEqual([
+    expect(starts.map((cell) => [cell.index, cell.accent])).toEqual([
       [0, true],
       [4, false],
       [8, false],
@@ -131,5 +137,55 @@ describe('gridCells for the bass', () => {
     ]);
     // The test sound starts at C1, so the line lies an octave up.
     expect(starts[0]?.names).toEqual(['C2']);
+  });
+});
+
+/**
+ * One arpeggio note in each of the `cells` of every bar, at the times the arpeggiator computes:
+ * one division each. Each lasts `length` cells.
+ */
+function everyCell(meter: Meter, cells: number, bars: number, length = 1): Sequence {
+  const size = stepsPerBar(meter);
+  const events = Array.from({ length: cells * bars }, (_, slot) => ({
+    start: position((slot * size) / cells),
+    length: duration((length * size) / cells),
+    pitch: midi(60),
+    name: pitchName(noteName('C'), midi(60)),
+    velocity: 0.7,
+    part: 'arp',
+  }));
+
+  return { length: stepCount(size * bars), events: events as unknown as Sequence['events'] };
+}
+
+describe('gridCells between the steps', () => {
+  it.each([
+    ['1/8T in 4/4', '4/4', 12],
+    ['1/16T in 3/4', '3/4', 18],
+    ['1/32 in 6/8', '6/8', 24],
+  ] as const)('gives every cell its own start: %s', (_name, meter, cells) => {
+    const sequence = everyCell(meter, cells, 16);
+
+    for (const bar of [0, 15]) {
+      const shown = gridCells({ sequence, part: 'arp', bar, meter }, stepCount(cells));
+
+      expect(shown.map((cell) => cell.index)).toEqual([...Array(cells).keys()]);
+      expect(shown.every((cell) => cell.kind === 'start' && cell.names.length === 1)).toBe(true);
+    }
+  });
+
+  it('holds no cell when each note ends as the next starts', () => {
+    const sequence = everyCell('4/4', 12, 2);
+    const long = gridCells({ sequence, part: 'arp', bar: 1, meter: '4/4' }, stepCount(12));
+
+    expect(long.filter((cell) => cell.kind === 'held')).toEqual([]);
+  });
+
+  it('holds the cells a note runs on into', () => {
+    const whole = everyCell('4/4', 12, 1, 2);
+    const sequence = { ...whole, events: whole.events.slice(1, 2) };
+    const shown = gridCells({ sequence, part: 'arp', bar: 0, meter: '4/4' }, stepCount(12));
+
+    expect(shown.slice(0, 4).map((cell) => cell.kind)).toEqual(['rest', 'start', 'held', 'rest']);
   });
 });

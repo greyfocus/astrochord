@@ -6,7 +6,7 @@ import { partSequence } from '$core/readout';
 import { midi, noteName, pitchName } from '$core/theory';
 import type { PitchClass } from '$core/theory';
 import { duration, position, stepCount, stepsPerBar } from '$core/time';
-import type { Meter } from '$core/time';
+import type { Meter, StepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { Parts } from '$state/parts';
 import RollScroller from './RollScroller.svelte';
@@ -19,6 +19,8 @@ export interface Setup {
   readonly part?: Part;
   readonly parts?: Partial<Parts>;
   readonly meter?: Meter;
+  /** The cells of a bar; its sixteenths when not given. */
+  readonly cells?: StepCount;
   readonly degrees?: Parameters<typeof studioOf>[0];
   /** The pitch class of the key's tonic. */
   readonly tonic?: number;
@@ -42,18 +44,22 @@ const PHONE = { width: 393, height: 600 };
 
 export const ARP = { arp: { ...DEFAULT_PARTS.arp, on: true } };
 
+/** The loop the roll shows parts of. */
+function studioFor({ degrees, tonic }: Setup, parts: Partial<Parts>, meter: Meter) {
+  const settings = { meter, ...(tonic !== undefined && { tonic: tonic as PitchClass }) };
+
+  return studioOf(degrees ?? Object.values(LOOP), parts, settings);
+}
+
 export function propsOf({ part = 'arp', parts = ARP, meter = '4/4', ...setup }: Setup) {
-  const settings = {
-    meter,
-    ...(setup.tonic !== undefined && { tonic: setup.tonic as PitchClass }),
-  };
-  const studio = studioOf(setup.degrees ?? Object.values(LOOP), parts, settings);
+  const studio = studioFor(setup, parts, meter);
 
   return {
     part,
     sequence: setup.sequence ?? partSequence(studio.sequence, part),
     chords: studio.chords,
     meter,
+    cells: setup.cells ?? stepsPerBar(meter),
     position: setup.at === undefined ? null : position(setup.at),
     current: setup.current ?? null,
     opensAt: setup.opensAt ?? 0,

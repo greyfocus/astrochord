@@ -4,8 +4,8 @@
   import { gridCells } from '$core/readout';
   import type { GridCell } from '$core/readout';
   import { displayName } from '$core/theory';
-  import { beatLength, stepsPerBar } from '$core/time';
-  import type { Meter, Position } from '$core/time';
+  import { beatLength, cellOf, stepsPerBar } from '$core/time';
+  import type { Meter, Position, StepCount } from '$core/time';
 
   import { PART_CAPTIONS } from './views-copy.js';
 
@@ -16,19 +16,31 @@
     /** The bar shown, counted from 0. */
     bar: number;
     meter: Meter;
+    /** How many cells the bar is shown in. */
+    cells: StepCount;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
   }
 
-  const { sequence, chords, part, bar, meter, position }: Props = $props();
+  const { sequence, chords, part, bar, meter, cells, position }: Props = $props();
   const size = $derived(stepsPerBar(meter));
-  const cells = $derived(gridCells(sequence, part, bar, meter));
+  const shown = $derived(gridCells({ sequence, part, bar, meter }, cells));
+  const beatCount = $derived(size / beatLength(meter));
+  const perBeat = $derived(cells / beatCount);
+  /** A grid finer or coarser than sixteenths, whose beats wrap by the room their cells need. */
+  const offSixteenths = $derived(cells !== size);
+  /** An even beat's cells come in its two halves, which may take a row each. */
+  const perGroup = $derived(perBeat % 2 === 0 ? perBeat / 2 : perBeat);
   const beats = $derived(
-    Array.from({ length: size / beatLength(meter) }, (_, beat) =>
-      cells.slice(beat * beatLength(meter), (beat + 1) * beatLength(meter)),
-    ),
+    Array.from({ length: beatCount }, (_, beat) => {
+      const own = shown.slice(beat * perBeat, (beat + 1) * perBeat);
+
+      return Array.from({ length: perBeat / perGroup }, (_, group) =>
+        own.slice(group * perGroup, (group + 1) * perGroup),
+      );
+    }),
   );
-  const playing = $derived(position === null ? null : Math.floor(position) - bar * size);
+  const playing = $derived(position === null ? null : cellOf(position, size, cells) - bar * cells);
   const caption = $derived(
     `${PART_CAPTIONS[part]}, bar ${String(bar + 1)} of ${String(sequence.length / size)}`,
   );
@@ -45,17 +57,26 @@
 <figure data-part={part}>
   <figcaption>{caption}</figcaption>
   <div class="container">
-    <div class="beats" role="list">
+    <div
+      class="beats"
+      class:off-sixteenths={offSixteenths}
+      role="list"
+      style:--beat-cells={perBeat}
+    >
       {#each beats as beat, index (index)}
         <div class="beat" role="listitem">
-          {#each beat as cell (cell.step)}
-            <div
-              class="cell"
-              data-kind={cell.kind}
-              data-accent={cell.accent}
-              aria-current={playing === cell.step ? 'step' : undefined}
-            >
-              {label(cell)}
+          {#each beat as group, half (half)}
+            <div class="group" style:--group-cells={group.length}>
+              {#each group as cell (cell.index)}
+                <div
+                  class="cell"
+                  data-kind={cell.kind}
+                  data-accent={cell.accent}
+                  aria-current={playing === cell.index ? 'step' : undefined}
+                >
+                  {label(cell)}
+                </div>
+              {/each}
             </div>
           {/each}
         </div>
@@ -80,6 +101,8 @@
   }
 
   .beats {
+    --cell-gap: 2px;
+
     display: flex;
     gap: var(--space-s);
   }
@@ -87,7 +110,43 @@
   .beat {
     display: flex;
     flex: 1 1 0;
-    gap: 2px;
+    gap: var(--cell-gap);
+    min-width: 0;
+  }
+
+  /* On a grid of sixteenths the cells are laid out by their beat. */
+  .group {
+    display: contents;
+  }
+
+  /*
+   * The least width of a cell off the grid of sixteenths, which holds the widest name of a note,
+   * and the widths of a half and of a beat of such cells with the gaps between them.
+   */
+  .off-sixteenths {
+    --cell-least: 2rem;
+
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        min(
+          100%,
+          calc(var(--beat-cells) * (var(--cell-least) + var(--cell-gap)) - var(--cell-gap))
+        ),
+        1fr
+      )
+    );
+  }
+
+  .off-sixteenths .beat {
+    flex-wrap: wrap;
+  }
+
+  .off-sixteenths .group {
+    display: flex;
+    flex: 1 1 calc(var(--group-cells) * (var(--cell-least) + var(--cell-gap)) - var(--cell-gap));
+    gap: var(--cell-gap);
     min-width: 0;
   }
 
@@ -130,6 +189,10 @@
   @container (max-width: 30rem) {
     .beats {
       flex-direction: column;
+    }
+
+    .off-sixteenths {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

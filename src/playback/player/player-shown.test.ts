@@ -94,7 +94,11 @@ function expectBar(sequence: Sequence, part: Part, mine: readonly Received[], ba
   expect(listed.map((n) => n.pitch)).toEqual([...new Set(sorted(inBar.map((n) => n.pitch)))]);
 
   for (let index = 0; index < size; index += 1) {
-    const shown = (gridCells(sequence, part, bar, METER)[index]?.names ?? []).map(String).sort();
+    const shown = (
+      gridCells({ sequence, part, bar, meter: METER }, stepsPerBar(METER))[index]?.names ?? []
+    )
+      .map(String)
+      .sort();
     const played = inBar
       .filter((n) => Math.round(n.at) === bar * size + index)
       .map((n) => nameOf.get(n.pitch))

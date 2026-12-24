@@ -118,14 +118,14 @@ export function stepsHint(cells: StepCount, meter: Meter): string;
 - Lines in `RollNotes` are placed by cell and sorted into bar, half, count and step by whole-number arithmetic on the cell's index.
 - Hints: today's sentence for sixteenths; else its first sentence becomes `One square per triplet note.` (1/8T), `One square per fast triplet note, six to a beat.` (1/16T), `One square per 1/32 note.`; the second sentence stays.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `grid.test.ts`: twelve 1/8T notes in a 4/4 bar with 12 cells give twelve `start` cells, in bar 1 and in bar 16; with a Long gate no cell is `held`; 1/16T in 3/4 with 18 cells; 1/32 in 6/8 with 24.
   - `roll-copy.test.ts`: starts `2.1, triplet 2 of 3`; `2.1, triplet 2 of 6`; at 1/16T the fourth note of a beat is `2.1.3`; `2.1.3 and a half`; `2.1.1 and a half`. Lengths 1/8, 1/6, 1/4, 1/3, 1/2, 2/3 and 4/3 read `an eighth of a step`, `a sixth of a step`, `a quarter of a step`, `a third of a step`, `half a step`, `two thirds of a step`, `one and a third steps`, also when the number is off by 1e-12.
   - `StepGrid.test.ts`: at 360 and 1280 px, for 12, 24 and 32 cells in 4/4, 18 in 3/4 and 24 in 6/8, no name `F♯5` is wider than its cell and nothing overflows the sheet's width; beats stay whole on a row unless one alone does not fit, when it breaks at its half; at position 4/3 of 12 cells the second is outlined.
   - `RollNotes`: 12 cells draw 12 lines a bar, the count lines on every third; a phone still shows one whole bar.
   - `PianoRoll.test.ts`: a note of 1/8 step in a 64 px bar is drawn at least 1 px wide.
-- [ ] **Step 2: Run** the changed files' tests; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Show notes between steps`.
+- [x] **Step 2: Run** the changed files' tests; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Show notes between steps`.
 
 ### Task 4: The new rates
 

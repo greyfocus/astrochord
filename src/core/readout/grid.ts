@@ -1,15 +1,16 @@
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { PitchName } from '$core/theory';
-import { comparePlaces, position, runsPast, step, stepOf, stepsPerBar } from '$core/time';
-import type { Meter, Step } from '$core/time';
+import { cellOf, comparePlaces, position, runsPast, stepsPerBar } from '$core/time';
+import type { Meter, StepCount } from '$core/time';
 import { partSequence } from './parts';
 
 /** A note counts as accented from this velocity up. */
 const ACCENTED_FROM = 0.8;
 
-/** One step of a part's bar: what starts there, or whether notes carry on or nothing sounds. */
+/** One cell of a part's bar: what starts there, or whether notes carry on or nothing sounds. */
 export interface GridCell {
-  readonly step: Step;
+  /** Its place in the bar, from 0. */
+  readonly index: number;
   readonly kind: 'start' | 'held' | 'rest';
   /** The notes starting here, lowest first. */
   readonly names: readonly PitchName[];
@@ -22,44 +23,44 @@ function lowestFirst(a: NoteEvent, b: NoteEvent): number {
   return a.pitch - b.pitch;
 }
 
-/** The cell at the loop step `at`, shown as step `index` of the bar. */
+/** The cell `index` of the bar; `carried` says whether an earlier note still sounds in it. */
 function cellAt(
   index: number,
-  at: number,
-  events: readonly NoteEvent[],
+  starting: readonly NoteEvent[],
+  carried: boolean,
   pitchesInBar: number,
 ): GridCell {
-  const from = position(at);
-  const starting = events.filter((e) => stepOf(e.start) === at).sort(lowestFirst);
-  const covering = events.some((e) => comparePlaces(e.start, from) < 0 && runsPast(e, from));
-
   if (starting.length === 0) {
-    const kind = covering ? 'held' : 'rest';
-
-    return { step: step(index), kind, names: [], whole: false, accent: false };
+    return { index, kind: carried ? 'held' : 'rest', names: [], whole: false, accent: false };
   }
 
   return {
-    step: step(index),
+    index,
     kind: 'start',
-    names: starting.map((e) => e.name),
+    names: [...starting].sort(lowestFirst).map((e) => e.name),
     whole: starting.length === pitchesInBar,
     accent: starting.some((e) => e.velocity >= ACCENTED_FROM),
   };
 }
 
-/** One cell per step of a part's bar; the bar counts from 0. */
+/** A part's bar, counted from 0, in `cells` equal cells: how many cells the bar is shown in. */
 export function gridCells(
-  sequence: Sequence,
-  part: Part,
-  bar: number,
-  meter: Meter,
+  { sequence, part, bar, meter }: { sequence: Sequence; part: Part; bar: number; meter: Meter },
+  cells: StepCount,
 ): readonly GridCell[] {
   const size = stepsPerBar(meter);
-  const first = bar * size;
+  const first = bar * cells;
   const events = partSequence(sequence, part).events;
-  const inBar = events.filter((e) => stepOf(e.start) >= first && stepOf(e.start) < first + size);
-  const pitchesInBar = new Set(inBar.map((e) => e.pitch)).size;
+  const placed = events.map((event) => ({ event, cell: cellOf(event.start, size, cells) }));
+  const inBar = placed.filter(({ cell }) => cell >= first && cell < first + cells);
+  const pitchesInBar = new Set(inBar.map(({ event }) => event.pitch)).size;
 
-  return Array.from({ length: size }, (_, i) => cellAt(i, first + i, events, pitchesInBar));
+  return Array.from({ length: cells }, (_, index) => {
+    const starting = inBar.filter(({ cell }) => cell === first + index).map(({ event }) => event);
+    const from = position(((first + index) * size) / cells);
+
+    const carried = events.some((e) => comparePlaces(e.start, from) < 0 && runsPast(e, from));
+
+    return cellAt(index, starting, carried, pitchesInBar);
+  });
 }

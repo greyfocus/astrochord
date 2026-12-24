@@ -10,7 +10,7 @@
   import type { Chord } from '$core/harmony';
   import { keyNames, rollRows } from '$core/readout';
   import { stepsPerBar } from '$core/time';
-  import type { Meter, Position } from '$core/time';
+  import type { Meter, Position, StepCount } from '$core/time';
 
   import { rowHeight, stepWidth } from './roll-fit.js';
   import { RollMotion } from './roll-motion.svelte.js';
@@ -27,6 +27,8 @@
     sequence: Sequence;
     chords: readonly Chord[];
     meter: Meter;
+    /** How many cells a bar is shown in. */
+    cells: StepCount;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
     /** The accessible name of the notes' area. */
@@ -37,7 +39,8 @@
     opensAt: number;
   }
 
-  const { part, sequence, chords, meter, position, label, current, opensAt }: Props = $props();
+  const { part, sequence, chords, meter, cells, position, label, current, opensAt }: Props =
+    $props();
 
   let scroller = $state<HTMLElement>();
 
@@ -142,6 +145,7 @@
                 sequence={notes}
                 {rows}
                 {meter}
+                {cells}
                 {position}
                 stepWidth={step}
                 rowHeight={row}
