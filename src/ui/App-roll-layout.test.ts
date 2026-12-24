@@ -143,12 +143,15 @@ function expectClear(screen: Screen, width: number, height: number): void {
   expectTextClear(screen, width);
 }
 
-/** The position and the status, as far as they show, are whole and under no button. */
+/** The hint, the position and the status, as far as they show, are whole and under no button. */
 function expectTextClear(screen: Screen, width: number): void {
   const texts = dialog(screen)?.querySelectorAll(
-    '.position, [role="status"]:not(.visually-hidden)',
+    ':scope > .hint, .position, [role="status"]:not(.visually-hidden)',
   );
   const area = box(find(screen, 'dialog .roll-scroll') as HTMLElement);
+
+  // One that is hidden has no box.
+  expect(find(screen, 'dialog > .hint')?.getClientRects()).toHaveLength(1);
 
   for (const text of texts ?? []) {
     const range = document.createRange();
@@ -156,7 +159,9 @@ function expectTextClear(screen: Screen, width: number): void {
     range.selectNodeContents(text);
 
     for (const line of range.getClientRects()) {
+      expect(line.left).toBeGreaterThanOrEqual(0);
       expect(line.right).toBeLessThanOrEqual(width);
+      expect(line.bottom).toBeLessThanOrEqual(window.innerHeight);
       expect(overlapsInHeight(line, area)).toBe(false);
 
       for (const own of controls(screen))

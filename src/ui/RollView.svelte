@@ -16,6 +16,7 @@
   import { shownBar } from './shown-bar.js';
   import { positionLabel } from './stage-copy.js';
   import type { Studio } from './studio.svelte.js';
+  import { NOTES_HINT } from './views-copy.js';
 
   interface Props {
     part: Part;
@@ -101,6 +102,7 @@
       opensAt={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
     />
   </div>
+  <p class="hint">{NOTES_HINT}</p>
   <ul class="visually-hidden">
     {#each barTexts(sequence, studio.chords, meter) as text (text)}
       <li>{text}</li>
@@ -148,6 +150,7 @@
     grid-template:
       'parts close' auto
       'notes notes' minmax(0, 1fr)
+      'hint hint' auto
       'foot foot' auto / minmax(0, 1fr) auto;
     align-items: center;
   }
@@ -195,6 +198,12 @@
     min-height: 0;
   }
 
+  .hint {
+    grid-area: hint;
+    margin: 0;
+    padding: var(--space-xs) var(--space-s) 0;
+  }
+
   .foot {
     grid-area: foot;
     min-width: 0;
@@ -209,7 +218,13 @@
     dialog[open] {
       grid-template:
         'parts foot close' auto
-        'notes notes notes' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+        'notes notes notes' minmax(0, 1fr)
+        'hint hint hint' auto / auto minmax(0, 1fr) auto;
+    }
+
+    /* The last line here, with the window's edge under it. */
+    .hint {
+      padding-bottom: var(--space-xs);
     }
   }
 </style>
