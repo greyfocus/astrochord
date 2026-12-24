@@ -1,5 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
+import { displayName } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { BassPartSettings } from '$state/parts';
 import { sheetProps } from './part-sheet-fixtures';
@@ -71,4 +72,22 @@ test('changing the pattern keeps Rhythm and Outside notes, and the pressed butto
   await expect.element(chip(screen, 'Offbeat')).toHaveAttribute('aria-pressed', 'true');
   await press('Walking');
   await expect.element(outside()).toHaveAttribute('aria-checked', 'false');
+});
+
+test('Notes to copy in the bass’s sheet lists a walk as it is played', async () => {
+  const given = sheetProps('bass', bassPart({ pattern: 'walking' }));
+  const screen = await render(PartSheet, given);
+
+  await chip(screen, 'Notes to copy').click();
+
+  const played = given.studio.sequence.events
+    .filter((e) => e.part === 'bass')
+    .sort((a, b) => a.step - b.step);
+  const listed = [...screen.container.querySelectorAll('.notes li')].flatMap((line) =>
+    line.textContent.trim().replace(/^.*: /, '').split(' '),
+  );
+
+  // A walk already rising without repeats would read the same listed either way.
+  expect(played.some((e, i) => e.pitch <= (played[i - 1]?.pitch ?? 0))).toBe(true);
+  expect(listed).toEqual(played.map((e) => displayName(e.name)));
 });

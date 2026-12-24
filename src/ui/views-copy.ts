@@ -9,6 +9,8 @@ export const PART_CAPTIONS: Readonly<Record<Part, string>> = {
 
 export const STEPS_TITLE = 'Steps in one bar';
 
+/** Starts the bass's own line under a chord in Notes to copy. */
+export const BASS_LINE_LABEL = 'Bass';
 export const NOTES_TITLE = 'Notes to copy';
 
 export const KEYBOARD_TITLE = 'Keyboard';

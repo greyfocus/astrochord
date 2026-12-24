@@ -9,7 +9,7 @@ const D4 = midi(74);
 test('draws the keys from the lowest to the highest pitch, with the marks on its group', async () => {
   const screen = await render(ChordKeyboard, {
     pitches: [G3, D4],
-    marks: { [G3]: { pair: 'stay' }, [D4]: { outline: true } },
+    marks: { [G3]: { pair: 'stay' }, [D4]: { outline: 'chords' } },
     label: 'Notes: G3, D4',
   });
   const group = screen.getByRole('group', { name: 'Notes: G3, D4' });

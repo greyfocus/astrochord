@@ -6,7 +6,7 @@
   import type { Meter } from '$core/time';
 
   import { chordLabel } from './chord-label.js';
-  import { NOTES_HINT, NOTES_TITLE } from './views-copy.js';
+  import { BASS_LINE_LABEL, NOTES_HINT, NOTES_TITLE } from './views-copy.js';
 
   interface Props {
     sequence: Sequence;
@@ -14,14 +14,38 @@
     meter: Meter;
     /** The index of the chord sounding now, or null. */
     current: number | null;
-    /** The part whose notes are listed. */
-    part: Part;
+    /** The part whose notes follow each chord's name; null when only the Bass line does. */
+    part: Part | null;
+    /** Whether each chord also gets a line of its bass notes. */
+    bass?: boolean;
+    /** Whether the bass walks, which is listed as it is played, repeats included. */
+    walking: boolean;
     /** Whether the list heads itself; not under a row that already names it. */
     titled?: boolean;
   }
 
-  const { sequence, chords, meter, current, part, titled = true }: Props = $props();
-  const bars = $derived(barNotes(sequence, part, meter));
+  const {
+    sequence,
+    chords,
+    meter,
+    current,
+    part,
+    bass = false,
+    walking,
+    titled = true,
+  }: Props = $props();
+
+  /** A part's notes as text, bar by bar. */
+  function listed(of: Part): readonly string[] {
+    const order = of === 'bass' && walking ? 'as-played' : 'lowest-first';
+
+    return barNotes(sequence, of, meter, order).map((bar) =>
+      bar.map((n) => displayName(n.name)).join(' '),
+    );
+  }
+
+  const notes = $derived(part === null ? null : listed(part));
+  const bassNotes = $derived(bass ? listed('bass') : null);
   const id = $props.id();
 </script>
 
@@ -37,7 +61,10 @@
   <ol>
     {#each chords as chord, index (index)}
       <li aria-current={current === index ? 'true' : undefined}>
-        {chordLabel(chord)}: {(bars[index] ?? []).map((n) => displayName(n.name)).join(' ')}
+        <div>{chordLabel(chord)}{notes === null ? '' : `: ${notes[index] ?? ''}`}</div>
+        {#if bassNotes !== null}
+          <div>{BASS_LINE_LABEL}: {bassNotes[index] ?? ''}</div>
+        {/if}
       </li>
     {/each}
   </ol>

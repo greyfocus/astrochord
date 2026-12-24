@@ -25,7 +25,7 @@
       data-pitch={key.pitch}
       data-lit={marks[key.pitch]?.lit}
       data-pair={marks[key.pitch]?.pair}
-      data-outline={marks[key.pitch]?.outline === true ? '' : undefined}
+      data-outline={marks[key.pitch]?.outline}
       style:--before={key.whiteBefore}
     >
       {key.label}
@@ -87,6 +87,15 @@
   .key[data-pair='leave'] {
     outline: var(--marker-width) solid var(--mark);
     outline-offset: -3px;
+  }
+
+  /* An outline has the colour its part lights the key in; --mark starts as the chords'. */
+  .key[data-outline='arp'] {
+    --mark: var(--lit-arp);
+  }
+
+  .key[data-outline='bass'] {
+    --mark: var(--lit-bass);
   }
 
   .key[data-pair='arrive'] {

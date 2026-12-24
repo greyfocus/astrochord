@@ -167,6 +167,7 @@
         {meter}
         current={conductor.currentBar}
         {part}
+        walking={studio.parts.bass.pattern === 'walking'}
         titled={false}
       />
     </MoreRow>

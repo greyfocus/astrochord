@@ -214,6 +214,7 @@
           meter={studio.settings.meter}
           bar={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
           outlined={studio.listedPart}
+          partsOn={studio.partsOn}
           position={conductor.position}
           titled={false}
         />

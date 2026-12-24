@@ -20,7 +20,7 @@
   const marks = $derived.by(() => {
     const outlined: Partial<Record<Midi, KeyMark>> = {};
 
-    for (const pitch of pitches) outlined[pitch] = { outline: true };
+    for (const pitch of pitches) outlined[pitch] = { outline: 'chords' };
 
     return outlined;
   });
