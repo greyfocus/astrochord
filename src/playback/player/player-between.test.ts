@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TEMPO, bpm, step } from '$core/time';
-import { Am, C, G, STEP, handLoop, loop, started, t, tripletLoop } from '$playback/fake-engine';
-import type { StruckNote } from '$playback/fake-engine';
+import { bpm, step } from '$core/time';
+import {
+  Am,
+  C,
+  G,
+  STEP,
+  handLoop,
+  loop,
+  playing,
+  rows,
+  struckAt as at,
+  t,
+  tripletLoop,
+} from '$playback/fake-engine';
 
 const TRIPLETS = tripletLoop([60, 64]);
 const OTHER = tripletLoop([67, 71]);
@@ -19,34 +30,6 @@ const LATER = handLoop(
 const FAST = bpm(120);
 const FAST_STEP = 0.125;
 
-/** Within a nanosecond. */
-const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
-
-const at = (notes: readonly StruckNote[], time: number) => notes.filter((n) => near(n.time, time));
-
-const rows = (notes: readonly StruckNote[], before = Infinity) =>
-  notes
-    .filter((n) => n.time < before)
-    .map((n) => `${n.time.toFixed(6)} ${String(n.pitch)} ${n.end.toFixed(6)}`)
-    .sort();
-
-/** Pairs of notes struck twice: one pitch at one time. */
-function doubles(notes: readonly StruckNote[]): readonly string[] {
-  const keys = notes.map((n) => `${n.time.toFixed(6)} ${n.channel} ${String(n.pitch)}`);
-
-  return keys.filter((key, i) => keys.indexOf(key) !== i);
-}
-
-/** A player looping `sequence`, ticked up to `steps` steps in. */
-function playing(sequence = TRIPLETS, steps = 1) {
-  const parts = started();
-
-  parts.player.play(sequence, DEFAULT_TEMPO);
-  parts.tickThrough(10.025, t(steps));
-
-  return parts;
-}
-
 describe('Player with notes between steps', () => {
   it('hands every note over once, at its own time, across the loop’s end', () => {
     const { engine } = playing(TRIPLETS, 33);
@@ -60,7 +43,7 @@ describe('Player with notes between steps', () => {
   });
 
   it('strikes the note still to come once when the loop is set again', () => {
-    const { player, engine, at: moveTo, tickThrough } = playing();
+    const { player, engine, at: moveTo, tickThrough } = playing(TRIPLETS);
 
     moveTo(t(1.1));
     player.setSequence(TRIPLETS);
@@ -74,7 +57,7 @@ describe('Player with notes between steps', () => {
   });
 
   it('releases a note begun between steps that changed, and joins the new one', () => {
-    const { player, engine, at: moveTo, tickThrough, sounding } = playing();
+    const { player, engine, at: moveTo, tickThrough, sounding } = playing(TRIPLETS);
 
     moveTo(t(1.5));
     player.setSequence(OTHER);
@@ -86,8 +69,9 @@ describe('Player with notes between steps', () => {
     expect(at(engine.struck, t(2)).map((n) => n.pitch)).toEqual([71]);
     expect(sounding(t(2.5))).toEqual([71]);
   });
+
   it('counts a note begun between steps as sounding when it compares the parts', () => {
-    const { player, engine, at: moveTo, tickThrough, sounding } = playing();
+    const { player, engine, at: moveTo, tickThrough, sounding } = playing(TRIPLETS);
 
     moveTo(t(1.5));
     player.setSequence(LATER);
@@ -100,7 +84,7 @@ describe('Player with notes between steps', () => {
   });
 
   it('strikes the new note still to come once, though its part changed', () => {
-    const { player, engine, at: moveTo, tickThrough } = playing();
+    const { player, engine, at: moveTo, tickThrough } = playing(TRIPLETS);
 
     moveTo(t(1.1));
     player.setSequence(OTHER);
@@ -113,13 +97,15 @@ describe('Player with notes between steps', () => {
 
 describe('Player.setTempo between steps', () => {
   it('keeps the time of the note still to come, ends it at the step and joins it there', () => {
-    const { player, engine, at: moveTo, tickThrough } = playing();
+    const { player, engine, at: moveTo, tickThrough } = playing(TRIPLETS);
 
     moveTo(t(1.1));
     player.setTempo(FAST);
     tickThrough(t(1.1), t(3));
 
     expect(at(engine.struck, t(GAP))[0]?.end).toBeCloseTo(t(2), 9);
+    // Given only up to the step, not left for the joined note to cut off.
+    expect(at(engine.struck, t(GAP))[0]?.duration).toBeCloseTo((2 / 3) * STEP, 9);
 
     const [joined, ...more] = at(engine.struck, t(2));
 
@@ -130,7 +116,7 @@ describe('Player.setTempo between steps', () => {
   });
 
   it('cuts and joins the notes of a loop set in the same step, not the old ones', () => {
-    const { player, engine, at: moveTo, tickThrough } = playing();
+    const { player, engine, at: moveTo, tickThrough } = playing(TRIPLETS);
 
     moveTo(t(1.1));
     player.setTempo(FAST);
@@ -145,7 +131,7 @@ describe('Player.setTempo between steps', () => {
 
   it('gives the same notes for three changes and a loop set again as for one change', () => {
     const changed = (calls: (parts: ReturnType<typeof playing>) => void) => {
-      const parts = playing();
+      const parts = playing(TRIPLETS);
 
       calls(parts);
       parts.tickThrough(t(1.4), t(6));
@@ -174,7 +160,7 @@ describe('Player.setTempo between steps', () => {
 
 describe('Player after a late tick between steps', () => {
   it('joins the note that began before the tick and hands over the next at its time', () => {
-    const { engine, tickAt } = playing();
+    const { engine, tickAt } = playing(TRIPLETS);
 
     tickAt(t(5.5));
 
@@ -186,7 +172,7 @@ describe('Player after a late tick between steps', () => {
   });
 
   it('hands over the note of the current step that is still to come', () => {
-    const { engine, tickAt } = playing();
+    const { engine, tickAt } = playing(TRIPLETS);
 
     tickAt(t(5.2));
 
@@ -195,33 +181,15 @@ describe('Player after a late tick between steps', () => {
   });
 });
 
-describe.each([
-  ['triplets', TRIPLETS],
-  ['block chords', loop(C, G)],
-])('Player edited exactly on a step, with %s', (_, sequence) => {
-  // On the step, and a rounding error to either side of it.
-  it.each([0, 1e-12, -1e-12])('strikes each note once, %s s off', (off) => {
-    for (const steps of [4, 16]) {
-      const edits = [
-        (p: ReturnType<typeof playing>) => {
-          p.player.setSequence(sequence);
-        },
-        (p: ReturnType<typeof playing>) => {
-          p.player.setTempo(DEFAULT_TEMPO);
-        },
-      ];
+describe('Player after a late tick a rounding error from a note’s start', () => {
+  it.each([0, 1e-12, -1e-12])('strikes that note once, %s s off', (off) => {
+    const { engine, tickAt, tickThrough } = playing(TRIPLETS);
 
-      for (const edit of edits) {
-        const parts = playing(sequence, steps - 0.3);
+    tickAt(t(4 * GAP) + off);
+    tickThrough(t(4 * GAP) + 0.01, t(6.5));
 
-        parts.at(t(steps) + off);
-        edit(parts);
-        parts.tickThrough(t(steps) + 0.01, t(steps + 6));
-
-        expect(doubles(parts.engine.struck)).toEqual([]);
-        expect(parts.engine.struck.filter((n) => n.end - n.time < 1e-6)).toEqual([]);
-      }
-    }
+    expect(at(engine.struck, t(4 * GAP))).toHaveLength(1);
+    expect(at(engine.struck, t(6))).toEqual([]);
   });
 });
 

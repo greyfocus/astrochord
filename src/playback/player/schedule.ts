@@ -121,10 +121,8 @@ export function groupByStep(sequence: Sequence): ReadonlyMap<Step, readonly Note
 }
 
 /** The events sounding at a place of the loop, started on it or before. */
-export function coveringAt(sequence: Sequence, at: Position | Step): readonly NoteEvent[] {
-  const place = position(at);
-
-  return sequence.events.filter((e) => covers(e, place));
+export function coveringAt(sequence: Sequence, at: Position): readonly NoteEvent[] {
+  return sequence.events.filter((e) => covers(e, at));
 }
 
 /** A note as the ear hears it from a place on: what sounds, and how much of it is left. */

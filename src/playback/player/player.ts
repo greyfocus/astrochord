@@ -7,10 +7,9 @@ import { levelGain } from './channels';
 import type { Channel } from './channels';
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
 import { joiningNotes, stepNotes, toNote } from './handover';
+import { changedUnder, playheadAt } from './playhead';
 import {
   cancelPoint,
-  changedParts,
-  coveringAt,
   firstStepAtOrAfter,
   groupByStep,
   positionAt,
@@ -99,11 +98,13 @@ export class Player {
    * steps from the loop's start, taken modulo the new length (position 38 of
    * three bars, with the first removed, becomes 6, in the first bar of the
    * two left). Either way the step under the playhead keeps its time.
-   * Each part is compared on its own, at the exact position: one whose notes
-   * under the playhead sound different, or end elsewhere, is released and its
-   * new notes join at the next step, while the other parts ring on (ADR 0024,
-   * 0027). The notes still to come in this step are handed over at once (ADR
-   * 0028). A preview still sounding is released.
+   * Each part is compared on its own, at the exact position, by its notes
+   * that have begun: one whose notes under the playhead sound different, or
+   * end elsewhere, is released and its new notes join at the next step, while
+   * the other parts ring on (ADR 0024, 0027). The notes still to come in this
+   * step are handed over at once (ADR 0028). After a long gap between ticks,
+   * what a late tick would hand over comes first. A preview still sounding is
+   * released.
    */
   setSequence(sequence: Sequence, follow?: PositionMap): void {
     const run = this.run;
@@ -118,18 +119,22 @@ export class Player {
 
     const now = this.clock.now();
     const cancel = cancelPoint(now);
-    const absolute = stepAt(run.timeline, now);
-    const changed = this.changedParts(run, sequence, now, follow);
+
+    this.catchUp(run, now);
+
+    const loops = { before: run.sequence, after: sequence };
+    const head = playheadAt(run.timeline, now, loops, follow);
+    const changed = changedUnder(run.timeline, now, head, loops);
     const retimed = run.rejoinAt !== null && cancel <= run.rejoinAt;
-    const target = this.newPosition(run, sequence, absolute, follow);
 
     this.engine.cancelFrom(cancel);
     this.engine.releaseAll(now, 'preview');
 
-    if (absolute !== null && target !== null) {
+    if (head !== null) {
       const next = firstStepAtOrAfter(run.timeline, now);
+      const renumbered = step(head.to + next - head.absolute);
 
-      run.timeline = rebaseTimeline(run.timeline, next, step(target + next - absolute));
+      run.timeline = rebaseTimeline(run.timeline, next, renumbered);
     }
 
     run.sequence = sequence;
@@ -237,38 +242,6 @@ export class Player {
     return absolute === null ? null : step(absolute % run.sequence.length);
   }
 
-  /** Where the step sounding now goes in the new sequence; null before the first step. */
-  private newPosition(
-    run: Run,
-    sequence: Sequence,
-    absolute: Step | null,
-    follow?: PositionMap,
-  ): Step | null {
-    const from = this.loopPosition(run, absolute);
-
-    return from === null ? null : step((follow?.(from) ?? from) % sequence.length);
-  }
-
-  /** The parts whose notes under the playhead, at its exact position, differ in the new sequence. */
-  private changedParts(
-    run: Run,
-    sequence: Sequence,
-    now: Seconds,
-    follow?: PositionMap,
-  ): ReadonlySet<Part> {
-    const absolute = stepAt(run.timeline, now);
-    const from = this.loopPosition(run, absolute);
-    const to = this.newPosition(run, sequence, absolute, follow);
-
-    if (absolute === null || from === null || to === null) return new Set();
-
-    const within = Math.max(0, (positionAt(run.timeline, now) ?? absolute) - absolute);
-    const places = { from: position(from + within), to: position(to + within) };
-    const before = coveringAt(run.sequence, places.from);
-
-    return changedParts(before, coveringAt(sequence, places.to), places);
-  }
-
   /**
    * After the cancel at `now`: the changed parts are released and join at the
    * next step, and the notes still to come in this step are handed over. The
@@ -345,10 +318,24 @@ export class Player {
   }
 
   /**
-   * Hands over every step that starts before now plus the lookahead. Steps
-   * already past (a long gap between ticks) are skipped: the notes still to
-   * come in the current one are handed over, and what still sounds of the bar
-   * is joined. Stops when a sound is not loaded.
+   * Skips the steps a long gap between ticks left behind: the notes still to come in the current
+   * one are handed over, and what still sounds of the bar is joined. Without a gap, or with a
+   * sound not loaded, it does nothing.
+   */
+  private catchUp(run: Run, now: Seconds): void {
+    const first = firstStepAtOrAfter(run.timeline, now);
+    const skipped = run.nextStep;
+
+    if (skipped >= first || this.refusal(run.sequence) !== null) return;
+
+    run.nextStep = first;
+    this.handRest(run, now, null);
+    this.joinBar(run, { since: skipped, before: cancelPoint(now), parts: null });
+  }
+
+  /**
+   * Hands over every step that starts before now plus the lookahead, after skipping those
+   * already past. Stops when a sound is not loaded.
    */
   private schedule(): void {
     const run = this.run;
@@ -362,15 +349,8 @@ export class Player {
     }
 
     const now = this.clock.now();
-    const first = firstStepAtOrAfter(run.timeline, now);
 
-    if (run.nextStep < first) {
-      const skipped = run.nextStep;
-
-      run.nextStep = first;
-      this.handRest(run, now, null);
-      this.joinBar(run, { since: skipped, before: cancelPoint(now), parts: null });
-    }
+    this.catchUp(run, now);
 
     const end = firstStepAtOrAfter(run.timeline, seconds(now + LOOKAHEAD));
 
