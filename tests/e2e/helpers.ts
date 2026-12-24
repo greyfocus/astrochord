@@ -13,12 +13,16 @@ export function collectErrors(page: Page): string[] {
 }
 
 /**
- * How many pixels the page, or the body of an open sheet, is wider than it shows; 0 or less means
- * no overflow. The sheet is fixed and scrolls its own body, which the page's width does not see.
+ * How many pixels the page, the body of an open sheet or an open dialog is wider than it shows; 0
+ * or less means no overflow. The sheet and the dialog are fixed, which the page's width does not
+ * see.
  */
 export function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const boxes = [document.documentElement, ...document.querySelectorAll('.sheet > .body')];
+    const boxes = [
+      document.documentElement,
+      ...document.querySelectorAll('.sheet > .body, dialog[open]'),
+    ];
 
     return Math.max(...boxes.map((box) => box.scrollWidth - box.clientWidth));
   });
@@ -157,9 +161,9 @@ export async function expectSoundOnOnce(page: Page): Promise<void> {
   expect(await contextCount(page)).toBe(1);
 }
 
-/** Expects every control on the page to be at least 44 px high (buttons also wide). */
-export async function expectTouchTargets(page: Page): Promise<void> {
-  const boxes = await page
+/** Expects every control on the page, or in `within`, to be at least 44 px high (buttons also wide). */
+export async function expectTouchTargets(within: Page | Locator): Promise<void> {
+  const boxes = await within
     .locator('button, select, input[type="range"], input[type="text"], summary')
     // What a sheet hides behind it cannot be touched.
     .filter({ visible: true })

@@ -212,14 +212,14 @@
 **Interfaces:**
 - Consumes: `NARROW`, `STORAGE_KEY`, `expectTouchTargets`, `horizontalOverflow`, `watchPage`, `tap` (`tests/e2e/helpers.ts`).
 
-- [ ] **Step 1: Write the tests,** each on a saved four-chord loop with the three parts on, unless stated:
+- [x] **Step 1: Write the tests,** each on a saved four-chord loop with the three parts on, unless stated:
   - `reads each part's notes`: open each ⤢; the title, the first note's name and its key show; switch through the parts; ✕; the page is as it was.
   - `plays and turns its pages`: 16 chords, 3/4 at 200 BPM; open, Play; the bar playing is wholly in view after the third page turn; Stop.
   - `opens over a sheet and leaves it open`, closing with ✕ on touch projects and Escape on desktop.
   - `fits a narrow phone and a phone on its side`: at `NARROW` and at 568 × 320, with 16 sevenths, with all parts on and with only the chords on: `horizontalOverflow` is at most 0 and `expectTouchTargets` passes inside the dialog.
   - `⤢ leaves a scrolled row where it is`: as the lanes' dots are tested in `switches-and-levels.test.ts`: tapped and reached with Tab, with 16 chords scrolled to the middle, and again after closing. With raw taps: Playwright's `click()` itself moves the row in WebKit.
   - `a drag in the notes scrolls them, not the page`: in the Chromium touch projects, through `Input.dispatchTouchEvent`. WebKit's driver cannot drag, so there the test checks the computed `overflow` of `html` and `overscroll-behavior` of the scroller.
-- [ ] **Step 2: Run** `npx playwright test larger-piano-roll --trace off`; all pass in the six projects. Check that the page-turn test fails with the `barChanged` call removed, then put it back.
-- [ ] **Step 3: Measure the speed** with a throwaway script, not committed: Chromium at 390 × 844 with the CPU slowed 4 times, 16 sevenths, a 1/16 arpeggio over three octaves, chords and bass on, 200 BPM. Record the 95th percentile of the time between frames over 10 s with the roll closed, then open, and the longest task while opening and switching parts. Open is within 10% of closed, and no task is longer than 100 ms (`LOOKAHEAD`). If either fails, find the cause and fix it with a test before going on. Put the numbers in the pull request.
-- [ ] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass.
-- [ ] **Step 5: Commit** `Test the large notes in every browser`. The pull request closes issue 36 and asks for a look on a real iPhone.
+- [x] **Step 2: Run** `npx playwright test larger-piano-roll --trace off`; all pass in the six projects. Check that the page-turn test fails with the `barChanged` call removed, then put it back.
+- [x] **Step 3: Measure the speed** with a throwaway script, not committed: Chromium at 390 × 844 with the CPU slowed 4 times, 16 sevenths, a 1/16 arpeggio over three octaves, chords and bass on, 200 BPM. Record the 95th percentile of the time between frames over 10 s with the roll closed, then open, and the longest task while opening and switching parts. Open is within 10% of closed, and no task is longer than 100 ms (`LOOKAHEAD`). If either fails, find the cause and fix it with a test before going on. Put the numbers in the pull request.
+- [x] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass.
+- [x] **Step 5: Commit** `Test the large notes in every browser`. The pull request closes issue 36 and asks for a look on a real iPhone.
