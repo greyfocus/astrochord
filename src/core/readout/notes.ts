@@ -10,24 +10,33 @@ export interface BarNote {
   readonly pitch: Midi;
 }
 
-function distinctLowestFirst(events: readonly NoteEvent[]): readonly BarNote[] {
-  const byPitch = new Map<Midi, BarNote>();
+/** The distinct notes from the lowest up, or every note in the order it starts. */
+export type NoteOrder = 'lowest-first' | 'as-played';
 
-  for (const event of events) byPitch.set(event.pitch, { name: event.name, pitch: event.pitch });
+const barNote = (event: NoteEvent): BarNote => ({ name: event.name, pitch: event.pitch });
+
+function distinctLowestFirst(events: readonly NoteEvent[]): readonly BarNote[] {
+  const byPitch = new Map(events.map((event) => [event.pitch, barNote(event)]));
 
   return [...byPitch.values()].sort((a, b) => a.pitch - b.pitch);
 }
 
-/** Per bar, the distinct notes a part starts in it, lowest first. */
+function asPlayed(events: readonly NoteEvent[]): readonly BarNote[] {
+  return [...events].sort((a, b) => a.step - b.step).map(barNote);
+}
+
+/** Per bar, the notes a part starts in it: each once, lowest first, unless asked as played. */
 export function barNotes(
   sequence: Sequence,
   part: Part,
   meter: Meter,
+  order: NoteOrder = 'lowest-first',
 ): readonly (readonly BarNote[])[] {
   const size = stepsPerBar(meter);
   const events = partSequence(sequence, part).events;
+  const listed = order === 'as-played' ? asPlayed : distinctLowestFirst;
 
   return Array.from({ length: sequence.length / size }, (_, bar) =>
-    distinctLowestFirst(events.filter((e) => Math.floor(e.step / size) === bar)),
+    listed(events.filter((e) => Math.floor(e.step / size) === bar)),
   );
 }

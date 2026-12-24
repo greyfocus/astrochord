@@ -1,4 +1,4 @@
-import { PARTS, arrangeProgression, chooseSound } from '$core/arrangement';
+import { arrangeProgression, chooseSound } from '$core/arrangement';
 import type { Part, SoundCatalogue } from '$core/arrangement';
 import { bassLine } from '$core/bass';
 import {
@@ -27,6 +27,9 @@ import { keyOf } from '$state/settings';
 
 import { soundNotice } from './part-copy.js';
 
+/** The order in which parts are taken as the one to outline and list. */
+const LISTING_ORDER: readonly Part[] = ['chords', 'bass', 'arp'];
+
 /** The session as runes: every change is applied, and saved when it changes the saved state;
  * each says whether the saved state changed. */
 export class Studio {
@@ -51,8 +54,10 @@ export class Studio {
     arp: this.arpPart.on,
     bass: this.bassPart.on,
   });
-  /** The part whose notes are outlined and listed: the first that is on, in lane order. */
-  readonly listedPart: Part | null = $derived(PARTS.find((part) => this.partsOn[part]) ?? null);
+  /** The part whose notes are outlined and listed: the first that is on of these. */
+  readonly listedPart: Part | null = $derived(
+    LISTING_ORDER.find((part) => this.partsOn[part]) ?? null,
+  );
   readonly keyboardOpen = $derived(this.session.saved.keyboardOpen);
   private readonly chosenChords = $derived(this.choose('chords', this.chordPart.sound));
   private readonly chosenArp = $derived(this.choose('arp', this.arpPart.sound));

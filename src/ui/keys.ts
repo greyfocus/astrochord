@@ -1,3 +1,4 @@
+import type { Part } from '$core/arrangement';
 import { SEMITONES_PER_OCTAVE, displayName, midi, noteName, pitchName } from '$core/theory';
 import type { Midi, MidiRange } from '$core/theory';
 import type { VoicedNote } from '$core/voicing';
@@ -17,10 +18,10 @@ export interface KeyShape {
 /** What a key does between two chords: stays, is left, or is arrived on. */
 export type PairRole = 'stay' | 'leave' | 'arrive';
 
-/** How one key is marked: the parts lighting it (space-separated), its outline, and its role in a pair. */
+/** How one key is marked: the parts lighting it (space-separated), the part it is outlined for, and its role in a pair. */
 export interface KeyMark {
   readonly lit?: string | undefined;
-  readonly outline?: boolean;
+  readonly outline?: Part;
   readonly pair?: PairRole;
 }
 

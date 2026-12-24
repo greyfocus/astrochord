@@ -117,6 +117,7 @@
         meter={settings.meter}
         bar={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
         outlined={studio.listedPart}
+        partsOn={studio.partsOn}
         position={conductor.position}
       />
       {#if studio.listedPart !== null}
@@ -125,7 +126,9 @@
           chords={studio.chords}
           meter={settings.meter}
           current={conductor.currentBar}
-          part={studio.listedPart}
+          part={studio.listedPart === 'bass' ? null : studio.listedPart}
+          bass={studio.partsOn.bass}
+          walking={studio.parts.bass.pattern === 'walking'}
         />
       {/if}
     {/if}

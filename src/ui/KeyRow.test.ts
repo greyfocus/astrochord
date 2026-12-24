@@ -73,3 +73,25 @@ describe.each([
     expect(lit.backgroundImage.match(/[\d.]+%/g)).toEqual(stops);
   });
 });
+
+describe.each([
+  ['white', WHITE],
+  ['black', BLACK],
+])('a %s key outlined', (_, pitch) => {
+  test.each(PARTS)('for the %s is ringed in the colour it lights in', async (part) => {
+    const screen = await render(KeyRow, {
+      range: RANGE,
+      marks: { [pitch]: { outline: part } },
+      label: 'Keys',
+    });
+    const key = screen.container.querySelector(`[data-pitch="${String(pitch)}"]`) as Element;
+
+    // The app's root gives the ring its width; without one no ring is drawn.
+    screen.container.style.setProperty('--marker-width', '2px');
+
+    const { outlineStyle, outlineColor } = getComputedStyle(key);
+    const { lit } = await keysLit(part, pitch);
+
+    expect([outlineStyle, outlineColor]).toEqual(['solid', lit.backgroundColor]);
+  });
+});

@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import { loopWithArp } from '$playback/fake-engine';
-import type { NoteEvent, Sequence } from '$core/arrangement';
+import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { soundId, velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
 import { duration, position, step, stepCount } from '$core/time';
@@ -11,6 +11,8 @@ import Keyboard from './Keyboard.svelte';
 const keys = (container: Element) => [...container.querySelectorAll('[data-pitch]')];
 const keyAt = (container: Element, pitch: number) =>
   container.querySelector(`[data-pitch="${String(pitch)}"]`);
+
+const ALL_ON = { chords: true, arp: true, bass: true };
 
 const sequence = loopWithArp({ degrees: [1], arp: { ...DEFAULT_ARP, mode: 'up' } });
 
@@ -23,7 +25,7 @@ const C4 = 72;
 const LENGTH = 16;
 const THREE_OCTAVES = 36;
 
-function note(letter: string, pitch: number, part: 'chords' | 'arp'): NoteEvent {
+function note(letter: string, pitch: number, part: Part): NoteEvent {
   return {
     step: step(0),
     length: duration(LENGTH),
@@ -56,6 +58,7 @@ test('spans whole octaves and labels the C keys', async () => {
     bar: 0,
     outlined: 'chords',
     meter: '4/4',
+    partsOn: ALL_ON,
   });
   const all = keys(screen.container);
 
@@ -72,6 +75,7 @@ test('lights the notes sounding, in the colour of their part', async () => {
     bar: 0,
     outlined: 'chords',
     meter: '4/4',
+    partsOn: ALL_ON,
   });
   const lit = keys(screen.container).filter((k) => k.getAttribute('data-lit') !== null);
   const parts = lit.map((k) => k.getAttribute('data-lit'));
@@ -91,6 +95,7 @@ test('when stopped, outlines the chord notes of the shown bar and lights nothing
     bar: 0,
     outlined: 'chords',
     meter: '4/4',
+    partsOn: ALL_ON,
   });
   const outlined = keys(screen.container)
     .filter((k) => k.getAttribute('data-outline') !== null)
@@ -107,6 +112,7 @@ test('spans C2 to B4 with 36 keys', async () => {
     bar: 0,
     outlined: 'chords',
     meter: '4/4',
+    partsOn: ALL_ON,
   });
   const pitches = keys(screen.container).map((k) => Number(k.getAttribute('data-pitch')));
 
@@ -122,6 +128,7 @@ test('lights exactly the sounding keys with their parts', async () => {
     bar: 0,
     outlined: 'chords',
     meter: '4/4',
+    partsOn: ALL_ON,
   });
   const lit = keys(screen.container)
     .filter((k) => k.getAttribute('data-lit') !== null)
@@ -143,6 +150,7 @@ test('says one note sounding in the singular', async () => {
     bar: 0,
     outlined: 'chords',
     meter: '4/4',
+    partsOn: ALL_ON,
   });
 
   await expect
@@ -161,6 +169,7 @@ test('lights a key held by both parts in both colours', async () => {
     bar: 0,
     outlined: 'chords',
     meter: '4/4',
+    partsOn: ALL_ON,
   });
 
   expect(keyAt(screen.container, C3)?.getAttribute('data-lit')).toBe('chords arp');
@@ -176,10 +185,62 @@ test.each([
     bar: 0,
     outlined: part,
     meter: '4/4',
+    partsOn: ALL_ON,
   });
   const outlined = keys(screen.container)
     .filter((k) => k.getAttribute('data-outline') !== null)
     .map((k) => Number(k.getAttribute('data-pitch')));
 
   expect(outlined).toEqual(pitches);
+});
+
+test.each([[['chords', 'bass']], [['arp', 'bass']], [['chords', 'arp', 'bass']]] as const)(
+  'lights a key that %s play in each colour',
+  async (parts) => {
+    const shared: Sequence = {
+      events: [...parts].reverse().map((part) => note('C', C3, part)),
+      length: stepCount(LENGTH),
+    };
+    const screen = await render(Keyboard, {
+      sequence: shared,
+      position: position(0.5),
+      bar: 0,
+      outlined: 'chords',
+      meter: '4/4',
+      partsOn: ALL_ON,
+    });
+
+    expect(keyAt(screen.container, C3)?.getAttribute('data-lit')).toBe(parts.join(' '));
+  },
+);
+
+test('when stopped, the bass is not outlined beside the chords', async () => {
+  const under: Sequence = {
+    events: [note('C', C2, 'bass'), note('C', C3, 'chords')],
+    length: stepCount(LENGTH),
+  };
+  const screen = await render(Keyboard, {
+    sequence: under,
+    position: null,
+    bar: 0,
+    outlined: 'chords',
+    meter: '4/4',
+    partsOn: ALL_ON,
+  });
+
+  expect(keyAt(screen.container, C2)?.getAttribute('data-outline')).toBeNull();
+  expect(keyAt(screen.container, C3)?.getAttribute('data-outline')).toBe('chords');
+});
+
+test('when stopped, the outline names the part it is for', async () => {
+  const screen = await render(Keyboard, {
+    sequence: { events: [note('C', C2, 'bass')], length: stepCount(LENGTH) },
+    position: null,
+    bar: 0,
+    outlined: 'bass',
+    meter: '4/4',
+    partsOn: ALL_ON,
+  });
+
+  expect(keyAt(screen.container, C2)?.getAttribute('data-outline')).toBe('bass');
 });
