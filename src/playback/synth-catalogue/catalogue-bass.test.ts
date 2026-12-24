@@ -89,24 +89,31 @@ describe('below the chords', () => {
   });
 });
 
-/** A loop of every chord of a key, in every key and scale, in every pattern. */
+/** Every pattern in every rhythm; Walking once, as it has a rhythm of its own. */
+const EVERY_WAY = BASS_PATTERNS.flatMap((pattern) =>
+  (pattern === 'walking' ? [DEFAULT_BASS.rhythm] : BASS_RHYTHMS).map((rhythm) => ({
+    ...DEFAULT_BASS,
+    pattern,
+    rhythm,
+  })),
+);
+
+/** A loop of every chord of a key, in every key and scale, played every way. */
 function everyLine(sound: SoundInfo): readonly BassNote[] {
   const keys = SCALE_NAMES.flatMap(keysOf);
 
   return keys.flatMap((key) => {
     const chords = everyChord(key);
 
-    return BASS_PATTERNS.flatMap((pattern) =>
-      BASS_RHYTHMS.flatMap((rhythm) =>
-        bassLine({
-          key,
-          chords,
-          meter: '4/4',
-          settings: { ...DEFAULT_BASS, pattern, rhythm },
-          range: sound.range,
-          seed: BASS_SEED,
-        }).flat(),
-      ),
+    return EVERY_WAY.flatMap((settings) =>
+      bassLine({
+        key,
+        chords,
+        meter: '4/4',
+        settings,
+        range: sound.range,
+        seed: BASS_SEED,
+      }).flat(),
     );
   });
 }
