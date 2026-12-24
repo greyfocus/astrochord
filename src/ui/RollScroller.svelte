@@ -135,15 +135,19 @@
             <RollKeys {rows} {names} rowHeight={row} />
           </div>
           {#if placed}
-            <RollNotes
-              {part}
-              sequence={notes}
-              {rows}
-              {meter}
-              {position}
-              stepWidth={step}
-              rowHeight={row}
-            />
+            <!-- Another part's notes come afresh, from the bar in view. -->
+            {#key part}
+              <RollNotes
+                {part}
+                sequence={notes}
+                {rows}
+                {meter}
+                {position}
+                stepWidth={step}
+                rowHeight={row}
+                firstBar={() => motion.first}
+              />
+            {/key}
           {/if}
         </div>
       {/if}

@@ -22,9 +22,17 @@
     rowHeight: number;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
+    /** The first bar in view, asked for as the first batch is drawn. */
+    firstBar: () => number;
   }
 
-  const { part, sequence, rows, meter, stepWidth, rowHeight, position }: Props = $props();
+  const { part, sequence, rows, meter, stepWidth, rowHeight, position, firstBar }: Props = $props();
+
+  /**
+   * The most notes added to the drawing at once. A long loop's come in batches, with room between
+   * them for the player to schedule the notes to come.
+   */
+  const BATCH = 24;
 
   /** The space after each note, in pixels, which parts it from one that follows on its row. */
   const NOTE_GAP = 1;
@@ -35,6 +43,43 @@
     Array.from({ length: rows.high - rows.low + 1 }, (_, i) => midi(rows.high - i)),
   );
   const room = $derived(roomAfter(sequence));
+
+  const total = $derived(sequence.events.length);
+  /*
+   * The first step in view when drawing begins: not before, as the roll has yet to move to where
+   * it opens when this is made.
+   */
+  let firstStep = $state<number | null>(null);
+  /** The note drawing begins with; it goes on from there and round to the start. */
+  const from = $derived(
+    Math.max(
+      0,
+      sequence.events.findIndex((event) => event.step >= (firstStep ?? 0)),
+    ),
+  );
+  let drawn = $state(0);
+
+  const isDrawn = (index: number): boolean => (index - from + total) % total < drawn;
+
+  // A batch more each frame.
+  $effect(() => {
+    if (drawn >= total) return;
+
+    const next = Math.min(total, drawn + BATCH);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // In a task after the frame's: batches in the frames' own tasks starve the player's ticks.
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => {
+        firstStep ??= firstBar() * stepsPerBar(meter);
+        drawn = next;
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  });
 
   /** The line before a step. Only a 6/8 bar has one for its halves. */
   function lineAt(at: number): Line {
@@ -80,28 +125,30 @@
   </svg>
   <!-- By index, as in the lanes: an edit then moves the notes there are. -->
   {#each sequence.events as event, index (index)}
-    {@const name = displayName(event.name)}
-    {@const nameWidth = (room[index] ?? 0) * stepWidth}
-    <div
-      class="slot"
-      style:left="{event.step * stepWidth}px"
-      style:top="{(rows.high - event.pitch) * rowHeight}px"
-      style:width="{nameWidth}px"
-      style:height="{rowHeight}px"
-    >
-      <RollName text={name} />
+    {#if isDrawn(index)}
+      {@const name = displayName(event.name)}
+      {@const nameWidth = (room[index] ?? 0) * stepWidth}
       <div
-        class="note"
-        data-note
-        data-pitch={event.pitch}
-        data-step={event.step}
-        style:width="{event.length * stepWidth - NOTE_GAP}px"
+        class="slot"
+        style:left="{event.step * stepWidth}px"
+        style:top="{(rows.high - event.pitch) * rowHeight}px"
+        style:width="{nameWidth}px"
+        style:height="{rowHeight}px"
       >
-        <div class="ink" style:width="{nameWidth}px" style:height="{rowHeight}px">
-          <RollName text={name} />
+        <RollName text={name} />
+        <div
+          class="note"
+          data-note
+          data-pitch={event.pitch}
+          data-step={event.step}
+          style:width="{event.length * stepWidth - NOTE_GAP}px"
+        >
+          <div class="ink" style:width="{nameWidth}px" style:height="{rowHeight}px">
+            <RollName text={name} />
+          </div>
         </div>
       </div>
-    </div>
+    {/if}
   {/each}
   {#if position !== null}
     <div class="playhead" style:transform="translateX({position * stepWidth}px)"></div>
@@ -156,8 +203,13 @@
     stroke-width: 2;
   }
 
+  /*
+   * Its size is set, so the browser can skip what is in it while it is out of view: most of a long
+   * loop is, and laying that out too would hold the page up on opening and switching.
+   */
   .slot {
     position: absolute;
+    content-visibility: auto;
   }
 
   .note {

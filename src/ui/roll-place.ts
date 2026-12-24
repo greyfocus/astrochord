@@ -22,6 +22,11 @@ export function barView(view: Stretch, barWidth: number, bar: number): InView {
   return inside > TOLERANCE ? 'part' : 'none';
 }
 
+/** The first bar of which any is in view, unless what shows of it is within the tolerance. */
+export function firstBarOf(view: Stretch, barWidth: number): number {
+  return Math.floor((view.from + TOLERANCE) / barWidth);
+}
+
 /** The playing bar if any of it shows, else the first whole one, else the first that shows. */
 export function shownBarOf(view: Stretch, barWidth: number, playing: number | null): number {
   if (playing !== null && barView(view, barWidth, playing) !== 'none') return playing;
@@ -30,7 +35,7 @@ export function shownBarOf(view: Stretch, barWidth: number, playing: number | nu
 
   if (barView(view, barWidth, whole) === 'whole') return whole;
 
-  return Math.floor((view.from + TOLERANCE) / barWidth);
+  return firstBarOf(view, barWidth);
 }
 
 /**
