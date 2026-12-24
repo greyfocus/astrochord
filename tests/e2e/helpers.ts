@@ -12,11 +12,16 @@ export function collectErrors(page: Page): string[] {
   return errors;
 }
 
-/** How many pixels the page is wider than the viewport; 0 or less means no overflow. */
+/**
+ * How many pixels the page, or the body of an open sheet, is wider than it shows; 0 or less means
+ * no overflow. The sheet is fixed and scrolls its own body, which the page's width does not see.
+ */
 export function horizontalOverflow(page: Page): Promise<number> {
-  return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
+  return page.evaluate(() => {
+    const boxes = [document.documentElement, ...document.querySelectorAll('.sheet > .body')];
+
+    return Math.max(...boxes.map((box) => box.scrollWidth - box.clientWidth));
+  });
 }
 
 /** Counts the `AudioContext`s the page creates and keeps the latest as `window.__context`. */
