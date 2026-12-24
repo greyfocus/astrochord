@@ -39,14 +39,14 @@ describe('Player with one sound for both parts', () => {
     tickThrough(10.025, 12.4);
 
     const expected = sequence.events.map((e) => ({
-      time: t(e.step),
+      time: t(e.start),
       pitch: e.pitch,
       duration: e.length * STEP,
     }));
 
     expect(playedAsRows(engine.played)).toEqual(playedAsRows(expected));
     [1.5, 2.5].forEach((x) => {
-      const covering = sequence.events.filter((e) => e.step <= x && x < e.step + e.length);
+      const covering = sequence.events.filter((e) => e.start <= x && x < e.start + e.length);
 
       expect(sounding(t(x))).toEqual(sorted(covering.map((e) => e.pitch)));
     });
@@ -67,7 +67,7 @@ describe('Player with one sound for both parts', () => {
   it('changing the arpeggio leaves the chord ringing', () => {
     const { player, engine, at, tickThrough, sounding } = started();
     const after = loopWithArp({ ...ONE_SOUND, arp: { ...EIGHTHS, rate: '1/4' } });
-    const covering = (e: NoteEvent) => e.step <= 3 && 3 < e.step + e.length;
+    const covering = (e: NoteEvent) => e.start <= 3 && 3 < e.start + e.length;
 
     player.play(loopWithArp(ONE_SOUND), DEFAULT_TEMPO);
     tickThrough(10.025, t(2.1));

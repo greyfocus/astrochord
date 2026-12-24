@@ -6,6 +6,7 @@ export {
   EIGHTHS,
   FIRST_STEP_AT,
   G,
+  handLoop,
   loop,
   loopIn,
   loopWithArp,

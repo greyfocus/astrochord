@@ -4,7 +4,7 @@ import { loopWithArp } from '$playback/fake-engine';
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { soundId, velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
-import { duration, position, step, stepCount } from '$core/time';
+import { duration, position, stepCount } from '$core/time';
 import { DEFAULT_ARP } from '$core/arpeggio';
 import Keyboard from './Keyboard.svelte';
 
@@ -27,7 +27,7 @@ const THREE_OCTAVES = 36;
 
 function note(letter: string, pitch: number, part: Part): NoteEvent {
   return {
-    step: step(0),
+    start: position(0),
     length: duration(LENGTH),
     pitch: midi(pitch),
     name: pitchName(noteName(letter), midi(pitch)),

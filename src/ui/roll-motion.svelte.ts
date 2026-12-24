@@ -4,6 +4,7 @@
  */
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import type { MidiRange } from '$core/theory';
+import { stepOf } from '$core/time';
 import type { StepCount } from '$core/time';
 
 import { barView, beyond, firstBarOf, scrollFor, shownBarOf } from './roll-place.js';
@@ -27,7 +28,8 @@ export interface RollLayout {
 
 const barWidth = (roll: RollLayout): number => roll.barSteps * roll.stepWidth;
 
-const barOf = (roll: RollLayout, note: NoteEvent): number => Math.floor(note.step / roll.barSteps);
+const barOf = (roll: RollLayout, note: NoteEvent): number =>
+  Math.floor(stepOf(note.start) / roll.barSteps);
 
 /*
  * What shows of the notes, right of the keyboard and under the ruler, by the sizes as last

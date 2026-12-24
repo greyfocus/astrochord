@@ -1,6 +1,6 @@
 import type { Random } from '$core/random';
 import { velocity } from '$core/sound';
-import { beatLength, duration, step, stepCount, stepsPerBar } from '$core/time';
+import { beatLength, duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
 import type { MidiRange } from '$core/theory';
 import type { VoicedChord } from '$core/voicing';
@@ -76,7 +76,7 @@ export function arpeggiate(input: ArpeggiateInput): readonly ArpNote[] {
     }
 
     return {
-      step: step(at),
+      start: position(at),
       length,
       note,
       velocity: at % beatLength(meter) === 0 ? ARP_ACCENT_VELOCITY : ARP_VELOCITY,

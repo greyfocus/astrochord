@@ -7,7 +7,13 @@
   import { roomAfter } from '$core/readout';
   import { displayName, midi } from '$core/theory';
   import type { MidiRange } from '$core/theory';
-  import { beatLength, countLength, stepsPerBar } from '$core/time';
+  import {
+    beatLength,
+    comparePlaces,
+    countLength,
+    position as placeAt,
+    stepsPerBar,
+  } from '$core/time';
   import type { Meter, Position } from '$core/time';
 
   import { isBlackKey } from './keys.js';
@@ -54,7 +60,9 @@
   const from = $derived(
     Math.max(
       0,
-      sequence.events.findIndex((event) => event.step >= (firstStep ?? 0)),
+      sequence.events.findIndex(
+        (event) => comparePlaces(event.start, placeAt(firstStep ?? 0)) >= 0,
+      ),
     ),
   );
   let drawn = $state(0);
@@ -130,7 +138,7 @@
       {@const nameWidth = (room[index] ?? 0) * stepWidth}
       <div
         class="slot"
-        style:left="{event.step * stepWidth}px"
+        style:left="{event.start * stepWidth}px"
         style:top="{(rows.high - event.pitch) * rowHeight}px"
         style:width="{nameWidth}px"
         style:height="{rowHeight}px"
@@ -140,7 +148,7 @@
           class="note"
           data-note
           data-pitch={event.pitch}
-          data-step={event.step}
+          data-step={event.start}
           style:width="{event.length * stepWidth - NOTE_GAP}px"
         >
           <div class="ink" style:width="{nameWidth}px" style:height="{rowHeight}px">

@@ -79,7 +79,7 @@ function notesAt(
     sound: event.sound,
     pitch: event.pitch,
     velocity: event.velocity,
-    time: seconds(offset + event.step * stepLength),
+    time: seconds(offset + event.start * stepLength),
     duration: seconds(event.length * stepLength),
     articulation: event.articulation,
   }));

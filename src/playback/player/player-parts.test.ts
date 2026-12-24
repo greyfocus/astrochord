@@ -5,7 +5,7 @@ import type { ArpSettings } from '$core/arpeggio';
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
-import { DEFAULT_TEMPO, bpm, duration, seconds, step, stepCount } from '$core/time';
+import { DEFAULT_TEMPO, bpm, duration, position, seconds, stepCount } from '$core/time';
 import {
   C,
   EIGHTHS,
@@ -23,7 +23,7 @@ import {
 const SHORT_ARP: ArpSettings = { ...DEFAULT_ARP, mode: 'up', rate: '1/16', gate: 'short' };
 
 const arpPitchAt = (sq: Sequence, at: number) =>
-  sq.events.find((e) => e.part === 'arp' && e.step === at)?.pitch ?? -1;
+  sq.events.find((e) => e.part === 'arp' && e.start === at)?.pitch ?? -1;
 
 describe('Player with two parts', () => {
   it('hands over every arpeggio note, short, at its step', () => {
@@ -88,7 +88,7 @@ describe('Player.setSequence changes one part', () => {
     tickThrough(t(3.1) + 0.025, t(8));
 
     const chord = engine.played.filter((n) => n.sound === TEST_SOUND.id);
-    const firstNew = down.events.find((e) => e.part === 'arp' && e.step === 4);
+    const firstNew = down.events.find((e) => e.part === 'arp' && e.start === 4);
     const arpAtFour = engine.played.filter(
       (n) => n.sound === TEST_SOUND_2.id && Math.abs(n.time - t(4)) < 1e-9,
     );
@@ -210,7 +210,7 @@ describe('Player.setTempo with a long note', () => {
   it('joins the rest of a note covering the next step at the new tempo', () => {
     const { player, engine, at, tickThrough } = started([TEST_SOUND]);
     const event: NoteEvent = {
-      step: step(2),
+      start: position(2),
       length: duration(1.5),
       pitch: midi(60),
       name: pitchName(noteName('C'), midi(60)),

@@ -82,7 +82,7 @@ test('Notes to copy in the bass’s sheet lists a walk as it is played', async (
 
   const played = given.studio.sequence.events
     .filter((e) => e.part === 'bass')
-    .sort((a, b) => a.step - b.step);
+    .sort((a, b) => a.start - b.start);
   const listed = [...screen.container.querySelectorAll('.notes li')].flatMap((line) =>
     line.textContent.trim().replace(/^.*: /, '').split(' '),
   );

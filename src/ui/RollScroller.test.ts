@@ -26,7 +26,7 @@ test.each<Meter>(['4/4', '3/4', '6/8'])(
       const event = events[index] as NoteEvent;
       const key = roll.one(`.key[data-pitch="${String(event.pitch)}"]`);
 
-      expect(Math.abs(box(note).left - keys.right - event.step * sw)).toBeLessThanOrEqual(NEAR);
+      expect(Math.abs(box(note).left - keys.right - event.start * sw)).toBeLessThanOrEqual(NEAR);
       expect(Math.abs(box(note).width - (event.length * sw - 1))).toBeLessThanOrEqual(NEAR);
       expect(Math.abs(middle(note) - middle(key))).toBeLessThanOrEqual(NEAR);
     }

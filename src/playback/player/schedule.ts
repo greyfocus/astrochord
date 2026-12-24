@@ -1,5 +1,5 @@
 import type { Sequence, NoteEvent, Part } from '$core/arrangement';
-import { position, seconds, step } from '$core/time';
+import { covers, position, seconds, step, stepOf } from '$core/time';
 import type { Duration, Position, Seconds, Step } from '$core/time';
 
 import type { Channel } from './channels';
@@ -25,7 +25,7 @@ export interface Timeline {
  * Asked of a step before the anchor, it is the beat extended backwards, and
  * not below the clock's zero.
  */
-export function stepTime(timeline: Timeline, absoluteStep: Step): Seconds {
+export function stepTime(timeline: Timeline, absoluteStep: Step | Position): Seconds {
   const offset = (absoluteStep - timeline.anchorStep) * timeline.stepLength;
 
   return seconds(Math.max(0, timeline.anchorTime + offset));
@@ -81,7 +81,9 @@ export function groupByStep(sequence: Sequence): ReadonlyMap<Step, readonly Note
   const groups = new Map<Step, NoteEvent[]>();
 
   for (const event of sequence.events) {
-    groups.set(event.step, [...(groups.get(event.step) ?? []), event]);
+    const at = stepOf(event.start);
+
+    groups.set(at, [...(groups.get(at) ?? []), event]);
   }
 
   return groups;
@@ -89,7 +91,7 @@ export function groupByStep(sequence: Sequence): ReadonlyMap<Step, readonly Note
 
 /** The events sounding at a step of the loop, started on it or earlier. */
 export function coveringAt(sequence: Sequence, loopStep: Step): readonly NoteEvent[] {
-  return sequence.events.filter((e) => e.step <= loopStep && loopStep < e.step + e.length);
+  return sequence.events.filter((e) => covers(e, position(loopStep)));
 }
 
 /**
@@ -99,7 +101,7 @@ export function coveringAt(sequence: Sequence, loopStep: Step): readonly NoteEve
 function signatureOf(events: readonly NoteEvent[], loopStep: Step): string {
   return events
     .map((e) => {
-      const left = e.step + e.length - loopStep;
+      const left = e.start + e.length - loopStep;
 
       return `${e.sound}:${String(e.pitch)}:${String(e.velocity)}:${String(left)}`;
     })

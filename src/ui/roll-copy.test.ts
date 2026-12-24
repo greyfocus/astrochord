@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { midi, noteName, pitchName } from '$core/theory';
 import type { PitchClass } from '$core/theory';
-import { duration, step, stepCount } from '$core/time';
+import { duration, position, stepCount } from '$core/time';
 import { barTexts, barTitle, expandLabel, lengthLabel, rollTitle } from './roll-copy.js';
 import { studioOf } from './views-fixtures';
 
@@ -14,7 +14,7 @@ function sequenceOf(
   notes: readonly (readonly [number, number, number, string])[],
 ): Sequence {
   const events = notes.map(([at, long, pitch, name]) => ({
-    step: step(at),
+    start: position(at),
     length: duration(long),
     pitch: midi(pitch),
     name: pitchName(noteName(name), midi(pitch)),

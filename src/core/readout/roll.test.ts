@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { soundId, velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
-import { duration, step, stepCount } from '$core/time';
+import { duration, position, stepCount } from '$core/time';
 
 import { keyNames, rollRows, roomAfter } from '.';
 
 function note(at: number, pitch: number, name = 'C'): NoteEvent {
   return {
-    step: step(at),
+    start: position(at),
     length: duration(1),
     pitch: midi(pitch),
     name: pitchName(noteName(name), midi(pitch)),
@@ -82,6 +82,12 @@ describe('roomAfter', () => {
 
   it('stops at the next start, not a later one', () => {
     expect(roomAfter(loop(note(0, 60), note(4, 60), note(8, 60)))).toEqual([4, 4, 8]);
+  });
+
+  it('counts between starts that lie between steps', () => {
+    const at = (start: number) => ({ ...note(0, 60), start: position(start) });
+
+    expect(roomAfter(loop(at(0), at(4 / 3)))[0]).toBeCloseTo(4 / 3, 9);
   });
 
   it('is empty with no notes', () => {

@@ -15,7 +15,7 @@ const SEED = 1;
 
 function barPitches(sequence: Sequence, bar: number, length = BAR): number[] {
   return sequence.events
-    .filter((e) => e.part === 'arp' && e.step >= bar * length && e.step < (bar + 1) * length)
+    .filter((e) => e.part === 'arp' && e.start >= bar * length && e.start < (bar + 1) * length)
     .map((e) => e.pitch);
 }
 

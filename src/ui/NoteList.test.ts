@@ -120,7 +120,7 @@ test.each([
   const { studio, text } = await listOfC(props, { pattern: 'walking' });
   const played = studio.sequence.events
     .filter((e) => e.part === 'bass')
-    .sort((a, b) => a.step - b.step)
+    .sort((a, b) => a.start - b.start)
     .map((e) => displayName(e.name));
   const listed = (text[0]?.at(-1) ?? '').replace(/^.*: /, '').split(' ');
 

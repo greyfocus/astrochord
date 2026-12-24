@@ -46,8 +46,8 @@ describe('arpSteps', () => {
 
 describe('arpeggiate', () => {
   it('fits hits and rotation to a bar of three steps', () => {
-    expect(play({ rate: '1/4', hits: 1 }, '3/4').map((n) => n.step)).toEqual([0]);
-    expect(play({ rate: '1/4', hits: 1, rotate: 1 }, '3/4').map((n) => n.step)).toEqual([4]);
+    expect(play({ rate: '1/4', hits: 1 }, '3/4').map((n) => n.start)).toEqual([0]);
+    expect(play({ rate: '1/4', hits: 1, rotate: 1 }, '3/4').map((n) => n.start)).toEqual([4]);
   });
 
   it('wraps a rotation past the steps of the bar', () => {
@@ -59,7 +59,7 @@ describe('arpeggiate', () => {
   it('plays eight notes up at 1/8 with accents on the beats', () => {
     const notes = play({});
 
-    expect(notes.map((n) => n.step)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+    expect(notes.map((n) => n.start)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
     expect(notes.map((n) => n.note.pitch)).toEqual([72, 76, 79, 72, 76, 79, 72, 76]);
     expect(notes.every((n) => n.length === 1)).toBe(true);
     expect(notes.map((n) => n.velocity)).toEqual([0.8, 0.7, 0.8, 0.7, 0.8, 0.7, 0.8, 0.7]);
@@ -82,7 +82,7 @@ describe('arpeggiate', () => {
   it('counts the beats of 6/8', () => {
     const quarters = play({ rate: '1/4' }, '6/8');
 
-    expect(quarters.map((n) => n.step)).toEqual([0, 4, 8]);
+    expect(quarters.map((n) => n.start)).toEqual([0, 4, 8]);
     expect(quarters.map((n) => n.velocity)).toEqual([0.8, 0.7, 0.7]);
 
     const eighths = play({ rate: '1/8' }, '6/8');
@@ -100,7 +100,7 @@ describe('arpeggiate', () => {
   it('counts the beats of 3/4', () => {
     const notes = play({}, '3/4');
 
-    expect(notes.map((n) => n.step)).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(notes.map((n) => n.start)).toEqual([0, 2, 4, 6, 8, 10]);
     expect(notes.map((n) => n.velocity === 0.8)).toEqual([true, false, true, false, true, false]);
   });
 
@@ -150,13 +150,13 @@ describe('arpeggiate', () => {
     it('plays only the hit steps and picks tones by the note place', () => {
       const notes = play({ hits: 3 });
 
-      expect(notes.map((n) => n.step)).toEqual([0, 6, 12]);
+      expect(notes.map((n) => n.start)).toEqual([0, 6, 12]);
       expect(notes.map((n) => n.note.pitch)).toEqual([tones[0], tones[1], tones[2]]);
       expect(notes.map((n) => n.velocity)).toEqual([0.8, 0.7, 0.8]);
     });
 
     it('moves the hits later with rotate', () => {
-      expect(play({ hits: 3, rotate: 1 }).map((n) => n.step)).toEqual([2, 8, 14]);
+      expect(play({ hits: 3, rotate: 1 }).map((n) => n.start)).toEqual([2, 8, 14]);
     });
 
     it('plays every step for hits all, whatever rotate says', () => {

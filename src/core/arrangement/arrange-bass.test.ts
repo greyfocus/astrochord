@@ -4,7 +4,7 @@ import { DEFAULT_ARP } from '$core/arpeggio';
 import { bassLine, BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { BassSettings } from '$core/bass';
 import { noteName, pitchName } from '$core/theory';
-import { duration, step, stepsPerBar } from '$core/time';
+import { duration, position, stepsPerBar } from '$core/time';
 
 import { arranged, bassSound, degree } from './arrange-fixtures';
 import type { NoteEvent, Sequence } from '.';
@@ -29,7 +29,7 @@ function expected(settings: BassSettings): readonly NoteEvent[] {
 
   return bars.flatMap((notes, bar) =>
     notes.map((bass): NoteEvent => ({
-      step: step(bar * stepsPerBar('4/4') + bass.step),
+      start: position(bar * stepsPerBar('4/4') + bass.step),
       length: duration(bass.length),
       pitch: bass.note.pitch,
       name: pitchName(bass.note.name, bass.note.pitch),
@@ -56,7 +56,7 @@ describe('the bass part of an arrangement', () => {
 
   it('sorts after the arpeggiator within a step', () => {
     const first = arranged(DEGREES, { ...ARP, bass: DEFAULT_BASS }).events.filter(
-      (e) => e.step === 0,
+      (e) => e.start === 0,
     );
 
     expect(first.map((e) => e.part)).toEqual(['chords', 'chords', 'chords', 'arp', 'bass']);
