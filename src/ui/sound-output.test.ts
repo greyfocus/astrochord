@@ -1,27 +1,14 @@
 // What the engine puts out, rendered offline and measured (the bass line spec, section 7). It is here
 // because the component project runs in a browser, and ui may import the engine.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { arrangePreview, arrangeProgression } from '$core/arrangement';
-import type { NoteEvent } from '$core/arrangement';
-import { DEFAULT_ARP } from '$core/arpeggio';
-import type { ArpSettings } from '$core/arpeggio';
-import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
-import type { BassSettings } from '$core/bass';
-import type { PatternId } from '$core/rhythm';
-import { velocity, type SoundId, type SoundInfo } from '$core/sound';
-import { midi, noteName, scaleChords, type Midi } from '$core/theory';
-import { DEFAULT_METER, bpm, seconds, secondsPerStep, stepsPerBar } from '$core/time';
-import type { Bpm } from '$core/time';
-import { voiceProgression } from '$core/voicing';
-import type { Channel, SoundEngine, SoundNote } from '$playback/player';
-import {
-  ELECTRIC_PIANO,
-  PLUCK,
-  ROUND_BASS,
-  SOFT_PAD,
-  SYNTH_SOUNDS,
-} from '$playback/synth-catalogue';
+import { velocity, type SoundId } from '$core/sound';
+import { midi, type Midi } from '$core/theory';
+import { seconds } from '$core/time';
+import type { SoundEngine, SoundNote } from '$playback/player';
+import { ELECTRIC_PIANO, ROUND_BASS, SYNTH_SOUNDS } from '$playback/synth-catalogue';
 import { createLimiter, createSynthEngine } from '$playback/synth-sounds';
+
+import { LOOPS, notesOfLoop } from './sound-loops-fixtures.js';
 
 const SAMPLE_RATE = 44100;
 const E0 = midi(28);
@@ -30,8 +17,8 @@ const C3 = midi(60);
 const SMALL_SPEAKER_HZ = 200;
 const DB_PER_DECADE = 20;
 
-// The engine disposes of a voice by the wall clock, which would drop notes before they are
-// rendered. So its timers never fire here.
+// The engine takes a voice back by the wall clock, which would drop notes before they are rendered.
+// So its timers fire only where a test says so.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
@@ -62,6 +49,11 @@ function rms(samples: Float32Array): number {
   return Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
 }
 
+function engineOn(context: OfflineAudioContext, output: AudioNode = context.destination) {
+  // The engine only needs what every context has; its type names the one the app gives it.
+  return createSynthEngine({ context: context as unknown as AudioContext, output });
+}
+
 /** Renders what the engine makes of the notes, sent to `output` or else to the destination. */
 async function rendered(
   length: number,
@@ -69,11 +61,7 @@ async function rendered(
   output?: (context: OfflineAudioContext) => AudioNode,
 ): Promise<Float32Array> {
   const context = offline(length);
-  const engine: SoundEngine = createSynthEngine({
-    // The engine only needs what every context has; its type names the one the app gives it.
-    context: context as unknown as AudioContext,
-    output: output?.(context) ?? context.destination,
-  });
+  const engine = engineOn(context, output?.(context));
 
   for (const sound of new Set(notes.map((note) => note.sound))) await engine.load(sound);
 
@@ -155,105 +143,6 @@ test('a disposed limiter lets nothing through', async () => {
   expect(peak(await samplesOf(context))).toBe(0);
 });
 
-interface Loop {
-  readonly name: string;
-  readonly tempo: Bpm;
-  readonly chords: SoundId;
-  readonly pattern: PatternId;
-  readonly arp: SoundId;
-  readonly settings: ArpSettings;
-  readonly bass: BassSettings;
-}
-
-const FAST = {
-  tempo: bpm(200),
-  pattern: 'pulse',
-  settings: { ...DEFAULT_ARP, rate: '1/16', octaves: 3, gate: 'long' },
-  bass: { ...DEFAULT_BASS, pattern: 'octaves', rhythm: 'eighths' },
-} as const;
-
-const SLOW = {
-  tempo: bpm(60),
-  pattern: 'block',
-  settings: { ...DEFAULT_ARP, rate: '1/4', gate: 'long' },
-  bass: { ...DEFAULT_BASS, rhythm: 'held' },
-} as const;
-
-// The bass spec, section 7. The bass plays the Round bass in every one of them.
-const LOOPS: readonly Loop[] = [
-  { name: 'the default sounds', chords: ELECTRIC_PIANO, arp: PLUCK, ...FAST },
-  { name: 'Soft pad for chords and arpeggio', chords: SOFT_PAD, arp: SOFT_PAD, ...SLOW },
-  { name: 'Round bass everywhere, fast', chords: ROUND_BASS, arp: ROUND_BASS, ...FAST },
-  { name: 'Round bass everywhere, slow', chords: ROUND_BASS, arp: ROUND_BASS, ...SLOW },
-];
-
-function soundOf(id: SoundId): SoundInfo {
-  const found = SYNTH_SOUNDS.find((sound) => sound.id === id);
-
-  if (found === undefined) throw new Error(`No sound ${id}`);
-
-  return found;
-}
-
-function notesAt(
-  events: readonly NoteEvent[],
-  tempo: Bpm,
-  offset: number,
-  channel?: Channel,
-): SoundNote[] {
-  const stepLength = secondsPerStep(tempo);
-
-  return events.map((event) => ({
-    channel: channel ?? event.part,
-    sound: event.sound,
-    pitch: event.pitch,
-    velocity: event.velocity,
-    time: seconds(offset + event.step * stepLength),
-    duration: seconds(event.length * stepLength),
-    articulation: event.articulation,
-  }));
-}
-
-/** Two Spread sevenths, a bar each, with each chord also tapped half way through its bar. */
-function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } {
-  const meter = DEFAULT_METER;
-  const sound = soundOf(loop.chords);
-  const sevenths = scaleChords(noteName('C'), 'major', 'seventh');
-  const chords = sevenths.filter((chord) => chord.degree === 1 || chord.degree === 5);
-  const voicings = voiceProgression(chords, {
-    style: 'spread',
-    voiceLeading: true,
-    range: sound.range,
-  });
-  const sequence = arrangeProgression({
-    chords,
-    voicings,
-    meter,
-    chordPart: { sound, pattern: loop.pattern },
-    arp: { sound: soundOf(loop.arp), settings: loop.settings, seed: 1 },
-    bass: {
-      sound: soundOf(ROUND_BASS),
-      settings: loop.bass,
-      seed: BASS_SEED,
-      key: { tonic: noteName('C'), scale: 'major' },
-    },
-  });
-  const bar = stepsPerBar(meter) * secondsPerStep(loop.tempo);
-  const taps = voicings.flatMap((notes, index) =>
-    notesAt(
-      arrangePreview({ notes, sound, meter }).events,
-      loop.tempo,
-      (index + 0.5) * bar,
-      'preview',
-    ),
-  );
-
-  return {
-    notes: [...notesAt(sequence.events, loop.tempo, 0), ...taps],
-    length: sequence.length * secondsPerStep(loop.tempo),
-  };
-}
-
 /** The fast loops play many notes: on a slow machine one takes longer than a test may by default. */
 const RENDER_TIMEOUT_MS = 30_000;
 
@@ -272,4 +161,93 @@ describe('no loop goes past full scale', () => {
     },
     RENDER_TIMEOUT_MS,
   );
+});
+
+/** What befell a voice's first note at `at` seconds, and when the voice plays its second. */
+interface Reuse {
+  readonly name: string;
+  readonly first: { readonly time: number; readonly duration: number };
+  readonly at: number;
+  readonly free: (engine: SoundEngine) => void;
+  readonly second: number;
+}
+
+/** Longer than any note here and its release: every voice is back and the spares are built. */
+const freeByTimers = () => vi.advanceTimersByTime(5000);
+
+const REUSES: readonly Reuse[] = [
+  {
+    name: 'that played out',
+    first: { time: 0, duration: 0.2 },
+    at: 2,
+    free: freeByTimers,
+    second: 2.1,
+  },
+  {
+    name: 'taken back in the middle of its note',
+    first: { time: 0, duration: 1 },
+    at: 0.3,
+    free: freeByTimers,
+    second: 0.4,
+  },
+  {
+    name: 'whose note was cancelled',
+    first: { time: 0.5, duration: 1 },
+    at: 0,
+    free: (engine) => {
+      engine.cancelFrom(seconds(0));
+    },
+    second: 0.3,
+  },
+];
+
+/** Renders the second note, after the first one or in a new engine; `built` counts what it built. */
+async function secondNote(sound: SoundId, reuse: Reuse, afterFirst: boolean) {
+  const context = offline(reuse.second + 1);
+  const signals = vi.spyOn(context, 'createConstantSource');
+  const engine = engineOn(context);
+  let built = 0;
+
+  await engine.load(sound);
+
+  const playSecond = () => {
+    if (afterFirst) reuse.free(engine);
+
+    const before = signals.mock.calls.length;
+
+    engine.play({ ...single(sound, C3, 0.4), time: seconds(reuse.second) });
+    built = signals.mock.calls.length - before;
+  };
+
+  if (afterFirst) {
+    const { time, duration } = reuse.first;
+
+    engine.play({ ...single(sound, midi(69), duration), time: seconds(time) });
+  }
+
+  if (reuse.at === 0) playSecond();
+  else
+    void context
+      .suspend(reuse.at)
+      .then(playSecond)
+      .then(() => context.resume());
+
+  const samples = between(await samplesOf(context), reuse.second);
+
+  engine.dispose();
+
+  return { samples, built };
+}
+
+describe.each(SYNTH_SOUNDS)('$name', ({ id }) => {
+  test.each(REUSES)('sounds the same from a voice $name', async (reuse) => {
+    const used = await secondNote(id, reuse, true);
+    const fresh = await secondNote(id, reuse, false);
+    const difference = used.samples.map((sample, i) => sample - (fresh.samples[i] ?? 0));
+
+    expect(fresh.built).toBeGreaterThan(0);
+    expect(used.built).toBe(0);
+    expect(peak(fresh.samples)).toBeGreaterThan(0.05);
+    expect(peak(difference)).toBeLessThan(0.001);
+  });
 });

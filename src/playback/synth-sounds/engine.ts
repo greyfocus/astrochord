@@ -14,6 +14,7 @@ import {
 } from '$playback/player';
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import { createLimiter, type Limiter } from './limiter';
+import { VoiceStock } from './voice-stock';
 import { VOICES, frequencyOf, velocityToGain } from './voices';
 import type { Voice, VoiceFactory } from './voices';
 
@@ -40,6 +41,7 @@ class SynthEngine implements SoundEngine {
   readonly defaultSound = SYNTH_CATALOGUE.fallback;
   private readonly loaded = new Map<SoundId, VoiceFactory>();
   private readonly channels = new Map<Channel, Gain>();
+  private readonly stock = new VoiceStock<SoundId, Voice>();
   private readonly active = new Map<number, Active>();
   private readonly ledger = new NoteLedger<number>();
   private nextHandle = 0;
@@ -71,14 +73,18 @@ class SynthEngine implements SoundEngine {
     }
 
     this.loaded.set(sound, factory);
+    this.stock.add(sound, factory.create);
     options.onProgress?.(1);
 
     return Promise.resolve();
   }
 
   unload(sound: SoundId): void {
+    // First, so that the voices still playing are disposed of rather than kept.
+    this.stock.remove(sound);
+
     for (const [handle, note] of this.active) {
-      if (note.sound === sound) this.disposeVoice(handle);
+      if (note.sound === sound) this.endVoice(handle);
     }
 
     this.loaded.delete(sound);
@@ -120,11 +126,12 @@ class SynthEngine implements SoundEngine {
     }
 
     const handle = this.nextHandle++;
-    const voice = factory.create(this.gainFor(note.channel));
+    const voice = this.stock.take(note.sound);
     const end = seconds(note.time + note.duration);
 
-    voice.triggerAttack(frequencyOf(note.pitch), note.time, velocityToGain(note.velocity));
-    voice.triggerRelease(end);
+    voice.connect(this.gainFor(note.channel));
+    voice.attack(frequencyOf(note.pitch), note.time, velocityToGain(note.velocity));
+    voice.release(end);
     this.active.set(handle, {
       voice,
       releaseSeconds: factory.releaseSeconds,
@@ -133,7 +140,7 @@ class SynthEngine implements SoundEngine {
       end,
       timer: undefined,
     });
-    this.scheduleDisposal(handle);
+    this.scheduleEnd(handle);
 
     const { channel, sound, pitch, time } = note;
     const entry = { channel, sound, pitch, time, end, handle };
@@ -146,7 +153,7 @@ class SynthEngine implements SoundEngine {
 
   cancelFrom(time: Seconds): void {
     this.ledger.cancelFrom(time).forEach((handle) => {
-      this.disposeVoice(handle);
+      this.endVoice(handle);
     });
   }
 
@@ -157,8 +164,9 @@ class SynthEngine implements SoundEngine {
   }
 
   dispose(): void {
+    this.stock.dispose();
     [...this.active.keys()].forEach((handle) => {
-      this.disposeVoice(handle);
+      this.endVoice(handle);
     });
     this.channels.forEach((gain) => {
       gain.dispose();
@@ -194,18 +202,18 @@ class SynthEngine implements SoundEngine {
     if (at <= note.start) {
       // Tone drops a release at the start of the attack, so the voice would ring on:
       // it is silent anyway.
-      this.disposeVoice(handle);
+      this.endVoice(handle);
 
       return;
     }
 
-    note.voice.triggerRelease(at);
+    note.voice.release(at);
     note.end = at;
-    this.scheduleDisposal(handle);
+    this.scheduleEnd(handle);
   }
 
-  /** Disposes the voice once its release has died away, by the audio clock. */
-  private scheduleDisposal(handle: number): void {
+  /** Gives the voice back once its release has died away, by the audio clock. */
+  private scheduleEnd(handle: number): void {
     const note = this.active.get(handle);
 
     if (note === undefined) return;
@@ -216,21 +224,22 @@ class SynthEngine implements SoundEngine {
 
     note.timer = setTimeout(
       () => {
-        this.disposeVoice(handle);
+        this.endVoice(handle);
         this.ledger.prune(seconds(this.setup.context.currentTime));
       },
       Math.max(0, wait) * MS_PER_SECOND,
     );
   }
 
-  private disposeVoice(handle: number): void {
+  /** Silences the note at once; its voice goes back to the stock. */
+  private endVoice(handle: number): void {
     const note = this.active.get(handle);
 
     if (note === undefined) return;
 
     clearTimeout(note.timer);
-    note.voice.dispose();
     this.active.delete(handle);
+    this.stock.giveBack(note.sound, note.voice);
   }
 }
 
