@@ -1,7 +1,7 @@
 # 0028. Notes between the steps
 
 - **Date:** 2026-12-24
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0022 (how notes that start between two steps are
   handed over) and ADR 0024 (what joins again after an edit)
 

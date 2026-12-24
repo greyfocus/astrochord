@@ -1,7 +1,7 @@
 # Longer arpeggios and more rates
 
 - **Date:** 2026-12-24
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). This is
   package R5 (issue 23). It builds on
   [More arpeggio patterns](2026-12-20-more-arpeggio-patterns.md) and
@@ -45,7 +45,7 @@ pattern longer than a bar; editing a riff note by note.
 
 How Invent gets longer:
 
-1. **Phrase (recommended).** A one-bar idea that returns with a new
+1. **Phrase (chosen by the owner).** A one-bar idea that returns with a new
    ending. Varied but recognisable, and it needs no control but Length.
 2. **One long line.** New notes for the whole length. The most variety,
    but over four bars it tends to wander.
