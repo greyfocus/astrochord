@@ -85,7 +85,8 @@ export async function mount(setup: Setup = {}) {
     return { keys, sw: bar.width / stepsPerBar(props.meter) };
   };
 
-  await expect.poll(() => all('[data-note]').length).toBeGreaterThan(0);
+  // A long loop's notes come in batches.
+  await expect.poll(() => all('[data-note]').length).toBe(props.sequence.events.length);
 
   return { screen, props, all, one, scroller, sizes };
 }

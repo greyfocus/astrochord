@@ -188,3 +188,19 @@ test('the page behind does not scroll', async () => {
   await closeRoll(screen);
   expect(window.scrollY).toBe(before);
 });
+
+// They are out of sight, and every frame they move makes the browser compose the whole roll again.
+test('while the roll covers them, the lanes hold no playhead', async () => {
+  const { s, screen } = await mount();
+  const onLanes = () => find(screen, '[data-focus-key^="lane-"] .playhead');
+
+  await openRoll(screen, 'arp');
+  await userEvent.keyboard(' ');
+  await expect.poll(() => s.player.isPlaying()).toBe(true);
+  s.at(IN_BAR_2);
+  await expect.poll(() => find(screen, 'dialog .playhead')).not.toBeNull();
+  expect(onLanes()).toBeNull();
+
+  await closeRoll(screen);
+  await expect.poll(onLanes).not.toBeNull();
+});

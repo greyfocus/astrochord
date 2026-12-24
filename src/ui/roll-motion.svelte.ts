@@ -6,7 +6,7 @@ import type { NoteEvent, Sequence } from '$core/arrangement';
 import type { MidiRange } from '$core/theory';
 import type { StepCount } from '$core/time';
 
-import { barView, beyond, scrollFor, shownBarOf } from './roll-place.js';
+import { barView, beyond, firstBarOf, scrollFor, shownBarOf } from './roll-place.js';
 import type { Stretch } from './roll-place.js';
 import { RowFollow } from './row-follow.js';
 
@@ -134,6 +134,13 @@ export class RollMotion {
     opensAt: number,
   ) {
     this.shown = opensAt;
+  }
+
+  /** The first bar in view, whole or in part, where the roll last stood. */
+  get first(): number {
+    const roll = this.layout();
+
+    return roll ? firstBarOf(this.showed, barWidth(roll)) : 0;
   }
 
   /**

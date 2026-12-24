@@ -100,6 +100,12 @@
     return (beside ? unseen.slice(0, 1) : unseen).join(' ');
   });
 
+  /**
+   * None under the large notes, which cover the lanes: a playhead that moves there, unseen, has
+   * the browser compose the whole of the large drawing again every frame.
+   */
+  const lanePosition = $derived(reveal.roll === null ? conductor.position : null);
+
   /** What the tiles read, which sets their widths; it stays when only other settings change. */
   const tileText = $derived(studio.chords.map(chordLabel).join());
 
@@ -181,7 +187,7 @@
           {part}
           sequence={studio.sequence}
           meter={studio.settings.meter}
-          position={conductor.position}
+          position={lanePosition}
           on={studio.partsOn[part]}
           notice={studio.soundNoticeOf[part]}
           expanded={reveal.isOpen({ kind: 'part', part })}
