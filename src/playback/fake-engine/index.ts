@@ -23,3 +23,4 @@ export {
 } from './fixtures';
 export { doubles, playing, rows, struckAt } from './struck';
 export { Oracle } from './oracle';
+export { TempoMap } from './tempo-map';

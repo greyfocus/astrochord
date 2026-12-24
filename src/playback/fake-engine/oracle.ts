@@ -5,11 +5,9 @@
  */
 import { PARTS } from '$core/arrangement';
 import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
-import { DEFAULT_TEMPO, STEPS_PER_QUARTER, step } from '$core/time';
+import { step } from '$core/time';
 
-import { FIRST_STEP_AT } from './fixtures';
-
-const SECONDS_PER_MINUTE = 60;
+import { TempoMap } from './tempo-map';
 
 /** Within a nanosecond. */
 const SAME_TIME = 1e-9;
@@ -19,9 +17,6 @@ const SAME_PLACE = 1e-6;
 
 /** Enough to tell two ends apart, coarse enough that rounding errors print alike. */
 const DECIMALS = 4;
-
-/** A sixteenth at this tempo, in seconds. */
-const stepSeconds = (tempo: number) => SECONDS_PER_MINUTE / tempo / STEPS_PER_QUARTER;
 
 /** A part's notes that began before `before` are silent until `until`. */
 interface Mute {
@@ -52,7 +47,7 @@ const left = (events: readonly NoteEvent[], at: number) =>
     .join();
 
 export class Oracle {
-  private tempos = [{ step: 0, time: FIRST_STEP_AT, length: stepSeconds(DEFAULT_TEMPO) }];
+  private readonly tempos = new TempoMap();
   private readonly epochs: Epoch[];
 
   constructor(loop: Sequence) {
@@ -60,23 +55,17 @@ export class Oracle {
   }
 
   timeOf(steps: number): number {
-    const found = this.tempos.filter((s) => s.step <= steps).at(-1) ?? this.tempos[0];
-
-    return found === undefined ? 0 : found.time + (steps - found.step) * found.length;
+    return this.tempos.timeOf(steps);
   }
 
   stepAtOrAfter(time: number): number {
-    let next = 0;
-
-    while (this.timeOf(next) < time - SAME_TIME) next += 1;
-
-    return next;
+    return this.tempos.stepAtOrAfter(time);
   }
 
   /** The start of the next note of the loop after `time`, for edits that land on one. */
   noteAfter(time: number): number {
     const { loop, offset } = this.epochAt(time);
-    const at = this.stepsAt(time) + offset;
+    const at = this.tempos.stepsAt(time) + offset;
     const loopStart = Math.floor(at / loop.length) * loop.length;
     const starts = loop.events.flatMap((e) => [loopStart + e.start, loopStart + loop.length]);
 
@@ -84,16 +73,13 @@ export class Oracle {
   }
 
   changeTempo(time: number, tempo: number): void {
-    const next = this.stepAtOrAfter(time);
-    const segment = { step: next, time: this.timeOf(next), length: stepSeconds(tempo) };
-
-    this.tempos = [...this.tempos.filter((s) => s.step < next), segment];
+    this.tempos.change(time, tempo);
   }
 
   edit(time: number, loop: Sequence, follow?: PositionMap): void {
     const old = this.epochAt(time);
-    const absolute = Math.floor(this.stepsAt(time) + SAME_PLACE);
-    const within = Math.max(0, this.stepsAt(time) - absolute);
+    const absolute = Math.floor(this.tempos.stepsAt(time) + SAME_PLACE);
+    const within = Math.max(0, this.tempos.stepsAt(time) - absolute);
     const from = (absolute + old.offset) % old.loop.length;
     const to = (follow?.(step(from)) ?? from) % loop.length;
     const places = {
@@ -123,7 +109,7 @@ export class Oracle {
 
   /** The pitches of a part sounding at `time`, lowest first, a pitch twice if two notes have it. */
   pitchesAt(time: number, part: Part): string {
-    const steps = this.stepsAt(time);
+    const steps = this.tempos.stepsAt(time);
 
     if (steps < 0) return '';
 
@@ -142,12 +128,6 @@ export class Oracle {
       .map((e) => e.pitch)
       .sort((a, b) => a - b)
       .join();
-  }
-
-  private stepsAt(time: number): number {
-    const found = this.tempos.filter((s) => s.time <= time + SAME_TIME).at(-1);
-
-    return found === undefined ? -1 : found.step + (time - found.time) / found.length;
   }
 
   /** The notes of a part covering a place that began before `time`. */

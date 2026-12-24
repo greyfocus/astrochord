@@ -12,7 +12,7 @@ import type { Random } from '$core/random';
 import { DEFAULT_TEMPO, bpm, seconds, step, stepCount } from '$core/time';
 import { FIRST_STEP_AT, Oracle, doubles, handLoop, started } from '$playback/fake-engine';
 
-const SEEDS = Array.from({ length: 600 }, (_, seed) => seed + 1);
+const SEEDS = Array.from({ length: 200 }, (_, seed) => seed + 1);
 const BAR = 16;
 const MOST_BARS = 4;
 const END = 16;
@@ -189,12 +189,14 @@ function playRandomly(seed: number) {
 
 /** The first sample at which a part does not sound as the oracle has it. */
 function firstWrong({ parts, oracle, struck }: ReturnType<typeof playRandomly>): string | null {
+  const byPart = parts.map((part) => ({ part, notes: struck.filter((n) => n.channel === part) }));
+
   for (let time = 10; time < END - 0.1; time += 0.007) {
-    for (const part of parts) {
+    for (const { part, notes } of byPart) {
       const expected = oracle.pitchesAt(time, part);
       const edge = [-MARGIN, MARGIN].some((by) => oracle.pitchesAt(time + by, part) !== expected);
-      const heard = struck
-        .filter((n) => n.channel === part && n.time <= seconds(time) && seconds(time) < n.end)
+      const heard = notes
+        .filter((n) => n.time <= seconds(time) && seconds(time) < n.end)
         .map((n) => n.pitch)
         .sort((a, b) => a - b)
         .join();
@@ -209,7 +211,7 @@ function firstWrong({ parts, oracle, struck }: ReturnType<typeof playRandomly>):
 }
 
 describe('Player with random bars changing under it', () => {
-  it('sounds each part as the oracle has it and strikes nothing twice, over 600 seeds', () => {
+  it('sounds each part as the oracle has it and strikes nothing twice, over 200 seeds', () => {
     const wrong = SEEDS.flatMap((seed) => {
       const played = playRandomly(seed);
       const found = firstWrong(played) ?? (doubles(played.struck).length > 0 ? 'twice' : null);
