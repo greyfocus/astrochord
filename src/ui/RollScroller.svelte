@@ -1,8 +1,11 @@
 <!--
   A part's notes, large enough to copy: one scroller both ways, the ruler staying at its top and
-  the keyboard at its left. The drawing is hidden from screen readers, which get a list instead.
+  the keyboard at its left. It opens at a given bar and turns the page with the loop, and an edge
+  with notes beyond it fades. The drawing is hidden from screen readers, which get a list instead.
 -->
 <script lang="ts">
+  import { tick, untrack } from 'svelte';
+
   import type { Part, Sequence } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
   import { keyNames, rollRows } from '$core/readout';
@@ -10,9 +13,13 @@
   import type { Meter, Position } from '$core/time';
 
   import { rowHeight, stepWidth } from './roll-fit.js';
+  import { RollMotion } from './roll-motion.svelte.js';
+  import type { RollLayout } from './roll-motion.svelte.js';
+  import RollFades from './RollFades.svelte';
   import RollKeys from './RollKeys.svelte';
   import RollNotes from './RollNotes.svelte';
   import RollRuler from './RollRuler.svelte';
+  import { holdRow } from './row-hold.js';
 
   interface Props {
     part: Part;
@@ -24,9 +31,15 @@
     position: Position | null;
     /** The accessible name of the notes' area. */
     label: string;
+    /** The bar playing; null when stopped. */
+    current: number | null;
+    /** The bar to open at. */
+    opensAt: number;
   }
 
-  const { part, sequence, chords, meter, position, label }: Props = $props();
+  const { part, sequence, chords, meter, position, label, current, opensAt }: Props = $props();
+
+  let scroller = $state<HTMLElement>();
 
   // Sizes on screen; 0 until measured.
   let viewWidth = $state(0);
@@ -36,9 +49,12 @@
   /** The height of a line of names, which grows with the browser's text size. */
   let line = $state(0);
 
-  const rows = $derived(rollRows(sequence));
-  const names = $derived(keyNames(sequence));
-  const bars = $derived(sequence.length / stepsPerBar(meter));
+  // Derived, so that the layout is new only when what it holds is, not whenever a prop is set.
+  const notes = $derived(sequence);
+  const barSteps = $derived(stepsPerBar(meter));
+  const rows = $derived(rollRows(notes));
+  const names = $derived(keyNames(notes));
+  const bars = $derived(notes.length / barSteps);
   const placed = $derived(
     [viewWidth, viewHeight, keysWidth, rulerHeight, line].every((size) => size > 0),
   );
@@ -46,6 +62,50 @@
   const row = $derived(
     placed && rows ? rowHeight(viewHeight - rulerHeight, rows.high - rows.low + 1, line) : 0,
   );
+  const layout = $derived<RollLayout | null>(
+    placed && rows && scroller
+      ? {
+          scroller,
+          sequence: notes,
+          rows,
+          barSteps,
+          viewWidth,
+          viewHeight,
+          keysWidth,
+          rulerHeight,
+          stepWidth: step,
+          rowHeight: row,
+        }
+      : null,
+  );
+  const motion = new RollMotion(
+    () => layout,
+    () => current,
+    untrack(() => opensAt),
+  );
+
+  /** After what is drawn has its new sizes, which the drawing's parts get after this one. */
+  function onceDrawn(move: () => void): void {
+    void tick().then(move);
+  }
+
+  // Each new layout; RollMotion has the rule for what it moves.
+  $effect(() => {
+    if (layout) {
+      onceDrawn(() => {
+        motion.changed();
+      });
+    }
+  });
+  $effect(() => {
+    const bar = current;
+
+    // Only a new bar turns the page.
+    onceDrawn(() => {
+      motion.barChanged(bar);
+    });
+  });
+  $effect(() => (scroller ? holdRow(scroller, motion) : undefined));
 </script>
 
 <div class="roll-box">
@@ -56,6 +116,10 @@
     role="region"
     aria-label={label}
     tabindex="0"
+    bind:this={scroller}
+    onscroll={() => {
+      motion.read();
+    }}
     bind:clientWidth={viewWidth}
     bind:clientHeight={viewHeight}
   >
@@ -73,7 +137,7 @@
           {#if placed}
             <RollNotes
               {part}
-              {sequence}
+              sequence={notes}
               {rows}
               {meter}
               {position}
@@ -85,6 +149,13 @@
       {/if}
     </div>
   </div>
+  <RollFades
+    edges={motion.edges}
+    top={rulerHeight}
+    left={keysWidth}
+    width={viewWidth - keysWidth}
+    height={viewHeight}
+  />
   <div class="ring"></div>
 </div>
 
@@ -106,8 +177,14 @@
 
     width: 100%;
     height: 100%;
-    overflow: auto;
+    /*
+     * The bar up and down is there for rows that fit too: it keeps the width, and so the sideways
+     * place, when another part is chosen.
+     */
+    overflow: auto scroll;
     overscroll-behavior: contain;
+    /* The height of a fade, which what is scrolled to keeps clear of (roll-motion reads it). */
+    scroll-padding-block: var(--row-fade);
     font-size: var(--name-size);
     outline: none;
   }

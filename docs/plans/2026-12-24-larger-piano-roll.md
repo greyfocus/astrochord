@@ -141,8 +141,8 @@
   - `beyond(view: Stretch, notes: readonly Stretch[]): { readonly above: boolean; readonly below: boolean }`
 - `RollScroller.svelte` gains the props `current: number | null` (the bar playing) and `opensAt: number` (the bar to open at, read once).
 
-- [ ] **Step 1: Write the failing unit tests** in `roll-place.test.ts`: each function's cases as named above, with the 1 px tolerance on both sides of each boundary.
-- [ ] **Step 2: Write the failing component tests** in `RollScroller-moves.test.ts`, 16 chords, 393 × 700 unless stated:
+- [x] **Step 1: Write the failing unit tests** in `roll-place.test.ts`: each function's cases as named above, with the 1 px tolerance on both sides of each boundary.
+- [x] **Step 2: Write the failing component tests** in `RollScroller-moves.test.ts`, 16 chords, 393 × 700 unless stated:
   - `opens at the bar it is given`: `opensAt` 4 puts bar 5 first; 15 goes to the end.
   - `opens with the bar's notes in view`: three octaves at 393 × 300; every note of the bar is in view when they fit, else the lowest is at the bottom.
   - `turns the page when a bar out of view starts`: `current` 0 → 1 puts bar 2 first and its notes in view; at 1440 px wide, bars 1 to 4 do not move it, bar 5 does; from 15 to 0 it returns to the start.
@@ -153,10 +153,10 @@
   - `a new size keeps the playing bar, after bars that turned no page`: at 1440 × 900 play to bar 9, which turns to bars 9 to 12, and on to bar 12; at 393 × 700 bar 12 is whole, and bar 13 turns the page.
   - `new notes while open`: rerender with a sequence an octave lower: the shown bar's notes are in view.
   - `an edge with notes beyond it fades`: three octaves at 393 × 300: `[data-fade="above"]` at the bottom, both in the middle, `below` at the top; none when all rows fit, and none for notes that are only in bars out of view. At 1280 × 300, where another bar in view has notes beyond the edge, no note of the shown bar that was just brought into view lies under a fade. The fades take no taps and lie under the ruler and beside the keyboard.
-- [ ] **Step 3: Run** both files; they fail.
-- [ ] **Step 4: Implement.** `RowFollow` gets `view` from `barView`, `turnTo` that scrolls the bar to the front and its notes into view, `bars` from the sequence, and `cardOpen: () => false`. `barChanged` runs inside `untrack`, as in `StageScroller.svelte`. The shown bar is remembered on `scroll`, when `current` changes (after `barChanged`), and at once after the roll's own scrolls, but not on a scroll the browser made itself while the width changed (`clientWidth` then differs from the bound width, as in `StageScroller.svelte`). All scrolling is at once, never smooth. The fades are `aria-hidden`, `pointer-events: none`, from `--backdrop` to `transparent`, `--row-fade` high.
-- [ ] **Step 5: Run** `npm run fix && npm run check`; all pass.
-- [ ] **Step 6: Commit** `Follow the loop in the large notes`.
+- [x] **Step 3: Run** both files; they fail.
+- [x] **Step 4: Implement.** `RowFollow` gets `view` from `barView`, `turnTo` that scrolls the bar to the front and its notes into view, `bars` from the sequence, and `cardOpen: () => false`. `barChanged` runs inside `untrack`, as in `StageScroller.svelte`. The shown bar is remembered on `scroll`, when `current` changes (after `barChanged`), and at once after the roll's own scrolls, but not on a scroll the browser made itself while the width changed (`clientWidth` then differs from the bound width, as in `StageScroller.svelte`). All scrolling is at once, never smooth. The fades are `aria-hidden`, `pointer-events: none`, from `--backdrop` to `transparent`, `--row-fade` high.
+- [x] **Step 5: Run** `npm run fix && npm run check`; all pass.
+- [x] **Step 6: Commit** `Follow the loop in the large notes`.
 
 ### Task 4: Open it from a lane
 

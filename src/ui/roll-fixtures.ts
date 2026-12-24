@@ -23,6 +23,9 @@ export interface Setup {
   /** The pitch class of the key's tonic. */
   readonly tonic?: number;
   readonly at?: number;
+  /** The bar playing; none when stopped. */
+  readonly current?: number;
+  readonly opensAt?: number;
   readonly sequence?: Sequence;
   readonly width?: number;
   readonly height?: number;
@@ -52,17 +55,23 @@ export function propsOf({ part = 'arp', parts = ARP, meter = '4/4', ...setup }: 
     chords: studio.chords,
     meter,
     position: setup.at === undefined ? null : position(setup.at),
+    current: setup.current ?? null,
+    opensAt: setup.opensAt ?? 0,
     label: 'Arp notes, drawn',
   };
 }
 
 export async function mount(setup: Setup = {}) {
   const props = propsOf(setup);
-  const screen = await render(RollScroller, props);
-  const { container } = screen;
+  // Of its size before the roll is drawn, as the dialog is.
+  const target = document.body.appendChild(document.createElement('div'));
 
-  container.style.width = `${String(setup.width ?? PHONE.width)}px`;
-  container.style.height = `${String(setup.height ?? PHONE.height)}px`;
+  sizeTo(target, setup.width ?? PHONE.width, setup.height ?? PHONE.height);
+  // Theme.svelte, which sets it, is not rendered here.
+  target.style.setProperty('--row-fade', '1.5rem');
+
+  const screen = await render(RollScroller, { target, props });
+  const { container } = screen;
 
   const all = (selector: string) => [...container.querySelectorAll<HTMLElement>(selector)];
   const one = (selector: string) => all(selector)[0] as HTMLElement;
@@ -79,6 +88,12 @@ export async function mount(setup: Setup = {}) {
   await expect.poll(() => all('[data-note]').length).toBeGreaterThan(0);
 
   return { screen, props, all, one, scroller, sizes };
+}
+
+/** Sizes the box the roll fills, as a rotation or a window's resize does. */
+export function sizeTo(box: HTMLElement, width: number, height: number): void {
+  box.style.width = `${String(width)}px`;
+  box.style.height = `${String(height)}px`;
 }
 
 export const box = (element: Element) => element.getBoundingClientRect();
