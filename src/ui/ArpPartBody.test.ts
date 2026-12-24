@@ -264,3 +264,19 @@ test('7 hits at 1/8T in 4/4 is the West African bell', async () => {
 
   await expect.element(screen.getByText('The West African bell pattern.')).toBeVisible();
 });
+
+test('Hits 31 shows All at 1/4, and is 31 of 32 again at 1/32', async () => {
+  const most = { on: true, hits: 31, rotate: 31 } as const;
+  const open = (rate: '1/4' | '1/32') => ({ ...props({ ...most, rate }), moreOpen: true });
+  const screen = await render(ArpPartBody, open('1/32'));
+  const menu = (name: string) => screen.getByRole('combobox', { name, exact: true });
+
+  await expect.element(menu('Hits')).toHaveDisplayValue('31 of 32');
+  await expect.element(menu('Rotate')).toHaveDisplayValue('31');
+  await screen.rerender(open('1/4'));
+  await expect.element(menu('Hits')).toHaveDisplayValue('All');
+  await expect.element(menu('Rotate')).not.toBeInTheDocument();
+  await screen.rerender(open('1/32'));
+  await expect.element(menu('Hits')).toHaveDisplayValue('31 of 32');
+  await expect.element(menu('Rotate')).toHaveDisplayValue('31');
+});

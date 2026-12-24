@@ -98,6 +98,16 @@ describe('the notes of a bar', () => {
     expect(play({ rate: '1/32', gate: 'short' }, '4/4')[0]?.length).toBe(0.125);
   });
 
+  it('plays every note at 1/4 when Hits and Rotate are those of 1/32', () => {
+    const most = { hits: 31, rotate: 31 } as const;
+
+    expect(play({ ...most, rate: '1/4' }, '4/4')).toEqual(play({ rate: '1/4' }, '4/4'));
+    // At 1/32 one slot is silent: rotated by 31, the first.
+    expect(play({ ...most, rate: '1/32' }, '4/4').map((note) => note.start / 0.5)).toEqual(
+      Array.from({ length: 32 }, (_, slot) => slot).filter((slot) => slot !== 0),
+    );
+  });
+
   it.each([
     ['1/8T', '1/8'],
     ['1/16T', '1/16'],

@@ -85,6 +85,30 @@
     color: var(--muted);
   }
 
+  /*
+   * Beats in rows of all, of half an even number (.halves), or of one: when they do not all fit,
+   * the large factor makes a column at least --short-row wide. Takes --beat-count, --beat-least
+   * and --beat-gap.
+   */
+  :global(.even-rows) {
+    --all-least: calc(var(--beat-count) * (var(--beat-least) + var(--beat-gap)) - var(--beat-gap));
+    --short-row: 100%;
+
+    display: grid;
+    gap: var(--beat-gap);
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        min(100%, max(var(--beat-least), min(var(--short-row), (var(--all-least) - 100%) * 9999))),
+        1fr
+      )
+    );
+  }
+
+  :global(.even-rows.halves) {
+    --short-row: calc((100% - var(--beat-gap)) / 2);
+  }
+
   /* A slider's name and, at the other end, what it is set to. */
   :global(.reading) {
     display: flex;
