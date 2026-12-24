@@ -17,7 +17,7 @@ notes late.
 than 100 ms while playing, removing a chord, adding one or changing the
 key.
 
-**Non-goals:** a different sound; another audio library; drawing less.
+**Non-goals:** a different sound; another audio library.
 
 ## 2. Cause
 
@@ -32,8 +32,11 @@ Profiles of the edits (Chromium, processor slowed 4 times):
   once a bar with no edit at all.
 - **`damped` in `core/arrangement`** compares every note of the loop with
   every later one, about 20 ms at 16 chords.
-- The rest is Svelte drawing the new notes and the browser's layout,
-  which grows with the notes that change. It stays.
+- **The lanes** know each note's mark by its step, pitch and part. Removing
+  a chord moves every later note, so most marks are thrown away and built
+  anew, about 15 to 20 ms.
+- The rest is the browser's style and layout work, and closing the chord
+  card. It stays.
 
 ## 3. Approaches
 
@@ -73,6 +76,8 @@ Profiles of the edits (Chromium, processor slowed 4 times):
     and stop the building.
 - **The damper** finds each note's next one in a single pass from the end.
   Its result is the same.
+- **The lanes** know a note's mark by its place in the list, so an edit moves
+  the marks there are.
 
 ## 5. Checks
 
