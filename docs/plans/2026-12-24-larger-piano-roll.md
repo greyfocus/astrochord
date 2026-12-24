@@ -102,10 +102,10 @@
 - Produces: `RollScroller.svelte` with props `{ part: Part; sequence: Sequence; chords: readonly Chord[]; meter: Meter; position: Position | null; label: string }`, `sequence` being the part's own. Its scroller has `role="region"`, `aria-label={label}`, `tabindex="0"` and the class `roll-scroll`; what is in it is `aria-hidden`.
 - Test hooks: each note `data-note`, `data-pitch`, `data-step`; each key `data-pitch`; each ruler bar `data-bar` (from 0) and count `data-count`; the playhead `.playhead`.
 
-- [ ] **Step 1: Write the failing unit tests.**
+- [x] **Step 1: Write the failing unit tests.**
   - `roll-copy.test.ts`: every label above; `lengthLabel` for ¼, ½, 1, 2, 4, 6, 8, 10, 12 and 16; `barTexts` for a held triad, for an arpeggio with a note at `2.1.3`, in 6/8 with a note at `1.6.2`, with sharps and flats as glyphs, and with an empty bar.
   - `roll-fit.test.ts`, widths less 48 for the keys: 393 with 4 bars of 4/4 gives 345 / 16; 320 gives 17; 834 shows 2 bars, 1194 shows 3, 1280 and 1440 show 4; 1440 with one bar gives 48; 393 in 6/8 gives 345 / 12. Rows: 600 px over 14 rows gives 36, over 25 gives 24, over 45 gives 20; over 45 with a line of 29 gives 29.
-- [ ] **Step 2: Write the failing component tests** in `RollScroller.test.ts`, in a box of set size:
+- [x] **Step 2: Write the failing component tests** in `RollScroller.test.ts`, in a box of set size:
   - In 4/4, 3/4 and 6/8, a note's left edge is its step times the step width right of the keyboard, its width is its length times the step width less a 1 px gap, and its middle is level with its key's (each within 1 px). With the arpeggiator's gate at Short and rate 1/16, notes are a quarter of a step wide.
   - Keys in use carry their names, in bold; C carries its name when unused; other keys carry none. Rows of black keys have another background.
   - The ruler reads `1 · C`, and `1.1` to `1.4` in 4/4, to `1.3` in 3/4 and to `1.6` in 6/8. With the roll scrolled half a bar, the bar's title still shows, right of the keyboard. In 6/8 the line at the fourth count is stronger than at the third.
@@ -114,16 +114,16 @@
   - The ruler stays at the top after scrolling down, the keyboard at the left after scrolling sideways.
   - The playhead is absent when stopped, and at step 8 stands at the third count of bar 1.
   - `notes that stay keep their elements when the position moves`: the same `[data-note]` elements before and after.
-- [ ] **Step 3: Run** `npx vitest run src/ui/roll-copy.test.ts src/ui/roll-fit.test.ts src/ui/RollScroller.test.ts`; they fail.
-- [ ] **Step 4: Implement.**
+- [x] **Step 3: Run** `npx vitest run src/ui/roll-copy.test.ts src/ui/roll-fit.test.ts src/ui/RollScroller.test.ts`; they fail.
+- [x] **Step 4: Implement.**
   - One scroller for both directions. In it a grid of two columns and two rows: a corner, the ruler (`position: sticky; top: 0`), the keyboard (one sticky element, `left: 0`, not one per row), the notes.
   - Lines are three SVG paths (bars, counts, steps), not an element per line, plus one for the middle of 6/8 bars, with `vector-effect: non-scaling-stroke`.
   - Notes are absolutely placed elements keyed by index, as in `PianoRoll.svelte`. Only the playhead reads `position`, and moves by `transform`.
   - A name shows only if it fits without measuring text: its box is as wide as the note's room and as high as the row, `overflow: hidden`, `display: flex; flex-wrap: wrap`, and starts with an empty strut of full height, so that a name with no room wraps under the strut, out of sight.
   - Count labels hide by the same strut. `line-height: 1.2` for names; one hidden name measures `line`.
   - The sizes come from `bind:clientWidth` and `bind:clientHeight` on the scroller, the ruler and the keyboard, the last two subtracted; nothing is placed until all are known.
-- [ ] **Step 5: Run** `npm run fix && npm run check`; all pass.
-- [ ] **Step 6: Commit** `Draw a part's notes large`.
+- [x] **Step 5: Run** `npm run fix && npm run check`; all pass.
+- [x] **Step 6: Commit** `Draw a part's notes large`.
 
 ### Task 3: Where it opens and how it moves
 

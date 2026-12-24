@@ -25,19 +25,23 @@ export interface KeyMark {
   readonly pair?: PairRole;
 }
 
+export function isBlackKey(pitch: Midi): boolean {
+  return KEY_COLOURS.charAt(pitch % SEMITONES_PER_OCTAVE) === 'b';
+}
+
 /** The keys from the lowest to the highest pitch of the range, both included. */
 export function keyShapes(range: MidiRange): readonly KeyShape[] {
   let whites = 0;
 
   return Array.from({ length: range.high - range.low + 1 }, (_, i) => {
     const pitch = midi(range.low + i);
-    const inOctave = pitch % SEMITONES_PER_OCTAVE;
-    const black = KEY_COLOURS.charAt(inOctave) === 'b';
+    const black = isBlackKey(pitch);
     const whiteBefore = whites;
 
     if (!black) whites += 1;
 
-    const label = inOctave === 0 ? displayName(pitchName(noteName('C'), pitch)) : '';
+    const label =
+      pitch % SEMITONES_PER_OCTAVE === 0 ? displayName(pitchName(noteName('C'), pitch)) : '';
 
     return { pitch, black, whiteBefore, label };
   });
