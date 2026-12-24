@@ -17,3 +17,5 @@ export {
   stepsPerBar,
 } from './time';
 export type { Bpm, Duration, Meter, Position, Seconds, Step, StepCount } from './time';
+export { countAt, countLength } from './counts';
+export type { Count } from './counts';

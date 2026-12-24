@@ -74,13 +74,13 @@
   - `keyNames(sequence: Sequence): ReadonlyMap<Midi, PitchName>`: per pitch, the spelling most used, the earlier on a tie
   - `roomAfter(sequence: Sequence): readonly StepCount[]`: per event, in the events' order, the steps from its start to the next start at its pitch, else to the loop's end
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `counts.test.ts`: `countLength` for the three meters. A table for `countAt`: 4/4 step 0 → 1.1.1, 6 → 1.2.3, 16 → 2.1.1, 31 → 2.4.4; 3/4 step 11 → 1.3.4, 12 → 2.1.1; 6/8 step 2 → 1.2.1, 11 → 1.6.2, 12 → 2.1.1. `beatLength('6/8')` is still 6.
   - `roll.test.ts`: notes 60 to 76 give rows 59 to 77; one pitch, 60, gives 12 rows with 60 among them and at least one row on each side; notes at 0 or 127 stay within MIDI; no notes give null. `E#3` twice and `F3` once give `E#3`; once each gives the one that starts first. Room: two notes at 60 on steps 0 and 4 and one at 64 on step 2, in a loop of 16, give 4, 14 and 12, in the events' order.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core/time src/core/readout`; the new ones fail on missing exports.
-- [ ] **Step 3: Implement.** A span under 12 rows is padded alternately above and below, above first.
-- [ ] **Step 4: Run** the same command, then `npm run fix && npm run check`; all pass.
-- [ ] **Step 5: Commit** `Number notes as a DAW does`.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core/time src/core/readout`; the new ones fail on missing exports.
+- [x] **Step 3: Implement.** A span under 12 rows is padded alternately above and below, above first.
+- [x] **Step 4: Run** the same command, then `npm run fix && npm run check`; all pass.
+- [x] **Step 5: Commit** `Number notes as a DAW does`.
 
 ### Task 2: The roll, drawn
 
