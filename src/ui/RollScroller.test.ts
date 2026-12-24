@@ -2,7 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { afterEach, expect, test } from 'vitest';
 import type { NoteEvent } from '$core/arrangement';
 import { midi } from '$core/theory';
-import { position } from '$core/time';
+import { position, stepCount } from '$core/time';
 import type { Meter } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import RollScroller from './RollScroller.svelte';
@@ -256,4 +256,13 @@ test('a part with no notes draws none', async () => {
   const screen = await render(RollScroller, propsOf({ degrees: [] }));
 
   expect(screen.container.querySelectorAll('[data-note], .key')).toHaveLength(0);
+});
+
+test('a phone still shows one whole bar on a grid of triplets', async () => {
+  const roll = await mount({ cells: stepCount(12) });
+  const bar = box(roll.one('[data-bar]'));
+
+  expect(roll.all('[data-line="count"]')[0]?.getAttribute('d')?.match(/M/g)).toHaveLength(12);
+  expect(bar.left).toBeGreaterThanOrEqual(roll.sizes().keys.right - NEAR);
+  expect(bar.right).toBeLessThanOrEqual(box(roll.scroller).right + NEAR);
 });

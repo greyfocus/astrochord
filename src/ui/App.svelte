@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { SoundCatalogue } from '$core/arrangement';
   import type { Random } from '$core/random';
+  import { stepsPerBar } from '$core/time';
   import { loadState, saveState } from '$state/saved';
   import type { KeyValueStore } from '$state/saved';
 
@@ -164,6 +165,7 @@
   <RollView
     part={reveal.roll}
     {studio}
+    cells={stepsPerBar(studio.settings.meter)}
     {conductor}
     {reveal}
     {status}

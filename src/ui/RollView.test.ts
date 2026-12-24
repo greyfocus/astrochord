@@ -2,6 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import type { Part } from '$core/arrangement';
 import { partSequence } from '$core/readout';
+import { stepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
@@ -24,6 +25,7 @@ function props(part: Part = 'arp') {
   return {
     part,
     studio,
+    cells: stepCount(16),
     conductor,
     reveal,
     status: 'Sound on.',
@@ -117,6 +119,7 @@ test('has the text list of the part’s bars, and a named area that is not hidde
     partSequence(studio.sequence, 'arp'),
     studio.chords,
     studio.settings.meter,
+    stepCount(16),
   );
   const items = [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
 
