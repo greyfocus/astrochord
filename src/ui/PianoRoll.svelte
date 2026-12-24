@@ -53,7 +53,8 @@
     {#each barLines as at (at)}
       <line class="bar-line" x1={at} x2={at} y1="0" y2={rows} />
     {/each}
-    {#each sequence.events as event (`${String(event.step)}:${String(event.pitch)}:${event.part}`)}
+    <!-- By index: an edit then moves the marks there are, where building most of them anew is slow. -->
+    {#each sequence.events as event, index (index)}
       <rect
         data-part={event.part}
         data-pitch={event.pitch}

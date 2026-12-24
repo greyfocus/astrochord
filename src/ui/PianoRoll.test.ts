@@ -26,6 +26,21 @@ test('draws one rectangle per event, the arpeggio ones narrower', async () => {
   expect(width('arp')).toBeLessThan(width('chords'));
 });
 
+test('moves the marks it has when the bars shift', async () => {
+  const [before, after] = [studioOf([1, 4, 5]), studioOf([4, 5])];
+  const screen = await render(PianoRoll, props(before));
+  const marks = () => [...screen.container.querySelectorAll('rect[data-part]')];
+  const kept = marks().slice(0, after.sequence.events.length);
+
+  await screen.rerender(props(after));
+
+  expect(kept.length).toBeGreaterThan(0);
+  expect(marks().every((mark, i) => mark === kept[i])).toBe(true);
+  expect(marks().map((mark) => [mark.getAttribute('x'), mark.getAttribute('data-pitch')])).toEqual(
+    after.sequence.events.map((event) => [String(event.step), String(event.pitch)]),
+  );
+});
+
 test('is decoration, and stretches its notes over the whole loop', async () => {
   const studio = studioOf([1, 4, 5]);
   const screen = await render(PianoRoll, props(studio));

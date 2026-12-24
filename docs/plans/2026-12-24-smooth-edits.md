@@ -63,6 +63,6 @@ class VoiceStock<K, V extends StockedVoice> {
 
 ### Task 3: Measure
 
-- [ ] **Step 1: Measure** as the spec's section 5 says, three runs or more of each build, interleaved. No task of any run is longer than 100 ms, for playing with no edit, removing, adding or changing the key; report the median too. If one is, find the cause and fix it with a test.
-- [ ] **Step 2: Render the reuse tests in WebKit** once with a throwaway Vitest configuration, since the component project runs only in Chromium and iPhones run WebKit.
-- [ ] **Step 3: Put the numbers in the pull request**, and tick the boxes.
+- [x] **Step 1: Measure** as the spec's section 5 says, three runs or more of each build, interleaved. No task of any run is longer than 100 ms, for playing with no edit, removing, adding or changing the key; report the median too. If one is, find the cause and fix it with a test.
+- [x] **Step 2: Render the reuse tests in WebKit** once with a throwaway Vitest configuration, since the component project runs only in Chromium and iPhones run WebKit.
+- [x] **Step 3: Put the numbers in the pull request**, and tick the boxes.
