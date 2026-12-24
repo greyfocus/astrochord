@@ -161,6 +161,17 @@ describe('disposing of voices', () => {
     expect(() => stock.take('a')).toThrow();
   });
 
+  it('stops building ahead once its only key is removed', () => {
+    const { stock, of } = stocked('a');
+
+    vi.advanceTimersByTime(BUILD_INTERVAL_MS);
+    stock.remove('a');
+    fill();
+
+    expect(of('a')).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('drops everything when disposed of, and builds no more', () => {
     const { stock, add, of } = stocked('a');
 

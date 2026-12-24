@@ -250,4 +250,29 @@ describe.each(SYNTH_SOUNDS)('$name', ({ id }) => {
     expect(peak(fresh.samples)).toBeGreaterThan(0.05);
     expect(peak(difference)).toBeLessThan(0.001);
   });
+
+  test('plays a used voice through its new channel only', async () => {
+    const [played, second] = [2.1, 2.2];
+    const context = offline(second + 1);
+    const engine = engineOn(context);
+
+    await engine.load(id);
+    engine.setGain('arp', 0);
+    // Not at 0: the output takes a moment to open once the context starts.
+    engine.play({ ...single(id, C3, 0.4), channel: 'chords', time: seconds(0.1) });
+    void context
+      .suspend(played)
+      .then(() => {
+        freeByTimers();
+        engine.play({ ...single(id, C3, 0.4), channel: 'arp', time: seconds(second) });
+      })
+      .then(() => context.resume());
+
+    const samples = await samplesOf(context);
+
+    engine.dispose();
+
+    expect(peak(between(samples, 0, played))).toBeGreaterThan(0.05);
+    expect(peak(between(samples, second))).toBeLessThan(0.001);
+  });
 });
