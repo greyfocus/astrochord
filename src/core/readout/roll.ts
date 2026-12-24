@@ -1,8 +1,8 @@
 import type { Sequence } from '$core/arrangement';
 import { MIDI_RANGE, SEMITONES_PER_OCTAVE, midi } from '$core/theory';
 import type { Midi, MidiRange, PitchName } from '$core/theory';
-import { stepCount } from '$core/time';
-import type { StepCount } from '$core/time';
+import { comparePlaces, duration } from '$core/time';
+import type { Duration } from '$core/time';
 import { pitchSpan } from './spans';
 
 /** A roll shows at least an octave of rows. */
@@ -48,10 +48,12 @@ export function keyNames(sequence: Sequence): ReadonlyMap<Midi, PitchName> {
 }
 
 /** Per event, the steps from its start to the next start at its pitch, or to the loop's end. */
-export function roomAfter(sequence: Sequence): readonly StepCount[] {
+export function roomAfter(sequence: Sequence): readonly Duration[] {
   return sequence.events.map((event) => {
-    const next = sequence.events.find((e) => e.pitch === event.pitch && e.step > event.step);
+    const next = sequence.events.find(
+      (e) => e.pitch === event.pitch && comparePlaces(e.start, event.start) > 0,
+    );
 
-    return stepCount((next?.step ?? sequence.length) - event.step);
+    return duration((next?.start ?? sequence.length) - event.start);
   });
 }

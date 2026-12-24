@@ -195,7 +195,7 @@ test('wide: Notes to copy lists a walk as the bass plays it', async () => {
   const degrees = [1, 4] as const;
   const { screen } = await mount(WIDE, { degrees, parts: { bass: walking } });
   const { sequence } = studioOf(degrees, { bass: walking });
-  const played = sequence.events.filter((e) => e.part === 'bass').sort((a, b) => a.step - b.step);
+  const played = sequence.events.filter((e) => e.part === 'bass').sort((a, b) => a.start - b.start);
   const listed = [...element(screen, 'section.notes ol').querySelectorAll('li > div')]
     .map((line) => line.textContent.trim())
     .filter((line) => line.startsWith('Bass: '))

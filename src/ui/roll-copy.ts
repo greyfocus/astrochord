@@ -2,7 +2,7 @@
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { Chord } from '$core/harmony';
 import { displayName } from '$core/theory';
-import { countAt, stepsPerBar } from '$core/time';
+import { countAt, stepOf, stepsPerBar } from '$core/time';
 import type { Duration, Meter, Step } from '$core/time';
 
 const ROLL_TITLES: Readonly<Record<Part, string>> = {
@@ -56,7 +56,7 @@ function phrases(events: readonly NoteEvent[], meter: Meter): readonly string[] 
   const together = new Map<string, NoteEvent[]>();
 
   for (const event of events) {
-    const key = `${String(event.step)} ${String(event.length)}`;
+    const key = `${String(event.start)} ${String(event.length)}`;
 
     together.set(key, [...(together.get(key) ?? []), event]);
   }
@@ -65,7 +65,7 @@ function phrases(events: readonly NoteEvent[], meter: Meter): readonly string[] 
     const [first] = notes as [NoteEvent];
     const names = notes.map((note) => displayName(note.name)).join(' ');
 
-    return `${names} at ${startLabel(first.step, meter)}, ${lengthLabel(first.length)}`;
+    return `${names} at ${startLabel(stepOf(first.start), meter)}, ${lengthLabel(first.length)}`;
   });
 }
 
@@ -78,7 +78,9 @@ export function barTexts(
   const size = stepsPerBar(meter);
 
   return Array.from({ length: sequence.length / size }, (_, bar) => {
-    const within = sequence.events.filter((event) => Math.floor(event.step / size) === bar);
+    const within = sequence.events.filter(
+      (event) => Math.floor(stepOf(event.start) / size) === bar,
+    );
     const chord = chords[bar];
     const named = chord === undefined ? '' : `, ${displayName(chord.symbol)}`;
     const notes = within.length === 0 ? 'no notes' : phrases(within, meter).join('; ');

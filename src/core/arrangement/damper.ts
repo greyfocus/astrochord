@@ -1,9 +1,9 @@
-import { duration } from '$core/time';
+import { comparePlaces, duration, runsPast } from '$core/time';
 
 import type { NoteEvent } from './arrange';
 
 /**
- * ADR 0022's damper rule applied to a list of events sorted by step: an event
+ * ADR 0022's damper rule applied to a list of events sorted by start: an event
  * followed, before it ends, by one of the same part, sound and pitch ends where
  * that one starts; when both start together, the earlier in order is dropped.
  * A part is a channel of its own, and the rule applies within one (ADR 0027).
@@ -19,9 +19,9 @@ export function damped(events: readonly NoteEvent[]): readonly NoteEvent[] {
 
     following.set(key, event);
 
-    if (next === undefined || next.step >= event.step + event.length) kept.push(event);
-    else if (next.step > event.step) {
-      kept.push({ ...event, length: duration(next.step - event.step) });
+    if (next === undefined || !runsPast(event, next.start)) kept.push(event);
+    else if (comparePlaces(next.start, event.start) > 0) {
+      kept.push({ ...event, length: duration(next.start - event.start) });
     }
   }
 

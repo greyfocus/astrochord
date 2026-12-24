@@ -1,6 +1,6 @@
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { PitchName } from '$core/theory';
-import { step, stepsPerBar } from '$core/time';
+import { comparePlaces, position, runsPast, step, stepOf, stepsPerBar } from '$core/time';
 import type { Meter, Step } from '$core/time';
 import { partSequence } from './parts';
 
@@ -29,8 +29,9 @@ function cellAt(
   events: readonly NoteEvent[],
   pitchesInBar: number,
 ): GridCell {
-  const starting = events.filter((e) => e.step === at).sort(lowestFirst);
-  const covering = events.some((e) => e.step < at && at < e.step + e.length);
+  const from = position(at);
+  const starting = events.filter((e) => stepOf(e.start) === at).sort(lowestFirst);
+  const covering = events.some((e) => comparePlaces(e.start, from) < 0 && runsPast(e, from));
 
   if (starting.length === 0) {
     const kind = covering ? 'held' : 'rest';
@@ -57,7 +58,7 @@ export function gridCells(
   const size = stepsPerBar(meter);
   const first = bar * size;
   const events = partSequence(sequence, part).events;
-  const inBar = events.filter((e) => e.step >= first && e.step < first + size);
+  const inBar = events.filter((e) => stepOf(e.start) >= first && stepOf(e.start) < first + size);
   const pitchesInBar = new Set(inBar.map((e) => e.pitch)).size;
 
   return Array.from({ length: size }, (_, i) => cellAt(i, first + i, events, pitchesInBar));

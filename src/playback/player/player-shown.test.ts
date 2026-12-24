@@ -119,7 +119,7 @@ function check(sequence: Sequence): void {
   const { engine, received } = playLoop(sequence);
 
   expect(received.map((n) => key(n.sound, n.pitch, n.at, n.length)).sort()).toEqual(
-    sequence.events.map((e) => key(e.sound, e.pitch, e.step, e.length)).sort(),
+    sequence.events.map((e) => key(e.sound, e.pitch, e.start, e.length)).sort(),
   );
   expectViews(sequence, received);
 

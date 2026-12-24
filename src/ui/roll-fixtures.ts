@@ -5,7 +5,7 @@ import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { partSequence } from '$core/readout';
 import { midi, noteName, pitchName } from '$core/theory';
 import type { PitchClass } from '$core/theory';
-import { duration, position, step, stepCount, stepsPerBar } from '$core/time';
+import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { Parts } from '$state/parts';
@@ -103,7 +103,7 @@ export const middle = (element: Element) => box(element).top + box(element).heig
 /** A hand-made loop of one bar with a note of one pitch on every step. */
 export function everyStep(pitch: number, name: string): Sequence {
   const events = Array.from({ length: 16 }, (_, at) => ({
-    step: step(at),
+    start: position(at),
     length: duration(1),
     pitch: midi(pitch),
     name: pitchName(noteName(name), midi(pitch)),

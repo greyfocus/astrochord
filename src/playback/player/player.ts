@@ -1,6 +1,6 @@
 import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
 import type { Level } from '$core/sound';
-import { duration, position, seconds, secondsPerStep, step } from '$core/time';
+import { comparePlaces, duration, position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
 import { levelGain } from './channels';
@@ -171,7 +171,7 @@ export class Player {
     const timeline = this.timelineFromNow(tempo);
 
     for (const event of sequence.events) {
-      const time = stepTime(timeline, event.step);
+      const time = stepTime(timeline, event.start);
 
       this.engine.play(toNote({ event, channel: 'preview' }, timeline, time, event.length));
     }
@@ -262,10 +262,13 @@ export class Player {
     const loopStep = step(run.nextStep % run.sequence.length);
     const time = stepTime(run.timeline, run.nextStep);
     const joined = coveringAt(run.sequence, loopStep)
-      .filter((e) => e.step < loopStep && run.nextStep - (loopStep - e.step) >= since)
+      .filter((e) => comparePlaces(e.start, position(loopStep)) < 0)
+      .filter(
+        (e) => comparePlaces(position(run.nextStep - loopStep + e.start), position(since)) >= 0,
+      )
       .filter((e) => parts === null || parts.has(e.part))
       .map((e) => {
-        const left = duration(e.step + e.length - loopStep);
+        const left = duration(e.start + e.length - loopStep);
 
         return toNote({ event: e, channel: e.part }, run.timeline, time, left);
       });

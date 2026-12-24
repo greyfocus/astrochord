@@ -2,11 +2,11 @@ import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
-import { midi, noteName, scaleChords } from '$core/theory';
+import { midi, noteName, pitchName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
-import { soundId } from '$core/sound';
+import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
-import { DEFAULT_METER, MS_PER_SECOND, seconds } from '$core/time';
+import { DEFAULT_METER, MS_PER_SECOND, duration, position, seconds, stepCount } from '$core/time';
 import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
@@ -178,4 +178,27 @@ export function started(sounds: readonly SoundInfo[] = [TEST_SOUND, TEST_SOUND_2
   parts.at(PLAYER_TEST_START);
 
   return parts;
+}
+
+/**
+ * A loop of arpeggio events built by hand, `[start, length, pitch]` each, for places no rate
+ * gives yet.
+ */
+export function handLoop(
+  steps: number,
+  ...notes: readonly (readonly [number, number, number])[]
+): Sequence {
+  return {
+    events: notes.map(([start, length, pitch]) => ({
+      start: position(start),
+      length: duration(length),
+      pitch: midi(pitch),
+      name: pitchName(noteName(sharpName(pitch)), midi(pitch)),
+      velocity: velocity(0.7),
+      articulation: 'sustain',
+      sound: TEST_SOUND.id,
+      part: 'arp',
+    })),
+    length: stepCount(steps),
+  };
 }

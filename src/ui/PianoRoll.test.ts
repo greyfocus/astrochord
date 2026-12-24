@@ -37,7 +37,7 @@ test('moves the marks it has when the bars shift', async () => {
   expect(kept.length).toBeGreaterThan(0);
   expect(marks().every((mark, i) => mark === kept[i])).toBe(true);
   expect(marks().map((mark) => [mark.getAttribute('x'), mark.getAttribute('data-pitch')])).toEqual(
-    after.sequence.events.map((event) => [String(event.step), String(event.pitch)]),
+    after.sequence.events.map((event) => [String(event.start), String(event.pitch)]),
   );
 });
 

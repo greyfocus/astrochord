@@ -70,8 +70,8 @@ describe('barNotes', () => {
   it('keeps the order and the repeats of the notes as played', () => {
     const played = barNotes(sequenceOf('boom-chick'), 'chords', '4/4', 'as-played')[0] ?? [];
     const starts = sequenceOf('boom-chick')
-      .events.filter((e) => e.step < 16)
-      .sort((a, b) => a.step - b.step);
+      .events.filter((e) => e.start < 16)
+      .sort((a, b) => a.start - b.start);
 
     expect(played.map((n) => n.pitch)).toEqual(starts.map((e) => e.pitch));
     expect(played.length).toBeGreaterThan(EXPECTED[0]?.length ?? 0);

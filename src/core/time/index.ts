@@ -5,6 +5,7 @@ export {
   METERS,
   MS_PER_SECOND,
   SLOWEST_TEMPO,
+  STEPS_PER_QUARTER,
   TEMPO_STEP,
   beatLength,
   bpm,
@@ -17,5 +18,6 @@ export {
   stepsPerBar,
 } from './time';
 export type { Bpm, Duration, Meter, Position, Seconds, Step, StepCount } from './time';
+export { cellOf, comparePlaces, covers, runsPast, stepOf } from './places';
 export { countAt, countLength } from './counts';
 export type { Count } from './counts';

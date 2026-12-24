@@ -59,7 +59,7 @@
         data-part={event.part}
         data-pitch={event.pitch}
         data-length={event.length}
-        x={event.step}
+        x={event.start}
         y={markTop(event.pitch)}
         width={event.length - gap}
         height={tall}

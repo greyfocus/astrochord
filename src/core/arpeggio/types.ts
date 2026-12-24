@@ -1,4 +1,4 @@
-import type { Duration, Step } from '$core/time';
+import type { Duration, Position } from '$core/time';
 import type { Velocity } from '$core/sound';
 import type { VoicedNote } from '$core/voicing';
 
@@ -105,9 +105,9 @@ export const DEFAULT_ARP: ArpSettings = {
   rotate: 0,
 };
 
-/** One arpeggio note; the step is counted within the bar. */
+/** One arpeggio note; the start is counted within the bar. */
 export interface ArpNote {
-  readonly step: Step;
+  readonly start: Position;
   readonly length: Duration;
   readonly note: VoicedNote;
   readonly velocity: Velocity;

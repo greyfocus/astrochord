@@ -61,12 +61,12 @@ export function comparePlaces(a: Duration, b: Duration): number;
 - `NoteEvent.step: Step` and `ArpNote.step` become `start: Position`. `roomAfter` returns `readonly Duration[]`.
 - The renamed field makes the compiler point at every use; visit each and use a helper wherever it floored, compared or subtracted (`RollNotes` finding its first note included).
 
-- [ ] **Step 0: Pin what plays today.** Before any change, add a test in `src/core/arrangement` that hashes or snapshots compactly the arranged arpeggio's starts, pitches, lengths, velocities and names for every order, rate, meter and gate, three seeds, 1 and 3 octaves, Hits all and 5 with Rotate 2, over a triad and a seventh. It must pass unchanged for the rest of this plan.
-- [ ] **Step 1: Write the failing tests.** `places.test.ts`: for `slot` 0 to 383, a note at `slot * 4 / 6` of length `4 / 6` covers its start, does not cover the next start, and does not run past it; the same with `4 / 3` and `4 / 8`; `cellOf((slot % 24) * 4 / 6, 16, 24) === slot % 24`; `stepOf(4 / 3) === 1`, `stepOf(3 * (4 / 3)) === 4`; `comparePlaces(1/3 + 1/3 + 1/3, 1) === 0`. `damper.test.ts`: consecutive notes of one pitch at 1/16T with full length keep their lengths; one lengthened by half a step is cut at the next start. `spans.test.ts`: `soundingAt` finds one note at each triplet start. `roll.test.ts`: `roomAfter` for a pitch at 0 and 4/3 gives 4/3.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core`; the new tests fail.
-- [ ] **Step 3: Implement** the helpers, then the rename. Existing assertions change only in the field's name.
-- [ ] **Step 4:** In `AGENTS.md`, Architecture rule 4, add: a note starts at a `Position`, which may lie between steps, and fractional times are compared only through `$core/time`'s helpers (ADR 0028).
-- [ ] **Step 5: Run** `npm run fix && npm run check`; all pass. **Commit** `Let notes start between steps`.
+- [x] **Step 0: Pin what plays today.** Before any change, add a test in `src/core/arrangement` that hashes or snapshots compactly the arranged arpeggio's starts, pitches, lengths, velocities and names for every order, rate, meter and gate, three seeds, 1 and 3 octaves, Hits all and 5 with Rotate 2, over a triad and a seventh. It must pass unchanged for the rest of this plan.
+- [x] **Step 1: Write the failing tests.** `places.test.ts`: for `slot` 0 to 383, a note at `slot * 4 / 6` of length `4 / 6` covers its start, does not cover the next start, and does not run past it; the same with `4 / 3` and `4 / 8`; `cellOf((slot % 24) * 4 / 6, 16, 24) === slot % 24`; `stepOf(4 / 3) === 1`, `stepOf(3 * (4 / 3)) === 4`; `comparePlaces(1/3 + 1/3 + 1/3, 1) === 0`. `damper.test.ts`: consecutive notes of one pitch at 1/16T with full length keep their lengths; one lengthened by half a step is cut at the next start. `spans.test.ts`: `soundingAt` finds one note at each triplet start. `roll.test.ts`: `roomAfter` for a pitch at 0 and 4/3 gives 4/3.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core`; the new tests fail.
+- [x] **Step 3: Implement** the helpers, then the rename. Existing assertions change only in the field's name.
+- [x] **Step 4:** In `AGENTS.md`, Architecture rule 4, add: a note starts at a `Position`, which may lie between steps, and fractional times are compared only through `$core/time`'s helpers (ADR 0028).
+- [x] **Step 5: Run** `npm run fix && npm run check`; all pass. **Commit** `Let notes start between steps`.
 
 ### Task 2: The player between steps
 

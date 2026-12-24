@@ -9,8 +9,8 @@ import type { HitVoices, Pattern, PatternId } from '$core/rhythm';
 import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
 import { pitchName } from '$core/theory';
 import type { Midi, PitchName } from '$core/theory';
-import { duration, step, stepCount, stepsPerBar } from '$core/time';
-import type { Duration, Meter, Step, StepCount } from '$core/time';
+import { comparePlaces, duration, position, stepCount, stepsPerBar } from '$core/time';
+import type { Duration, Meter, Position, Step, StepCount } from '$core/time';
 import type { VoicedChord, VoicedNote } from '$core/voicing';
 
 import { damped } from './damper';
@@ -19,7 +19,8 @@ import type { Part } from './parts';
 
 /** One note to play and to show: the single record that screen and audio share. */
 export interface NoteEvent {
-  readonly step: Step;
+  /** Where it begins in the loop, on a whole step or between two (ADR 0028). */
+  readonly start: Position;
   readonly length: Duration;
   readonly pitch: Midi;
   /** The note as spelled, with its octave: E♯3, not F3, in F♯ major. */
@@ -30,7 +31,7 @@ export interface NoteEvent {
   readonly part: Part;
 }
 
-/** Note events sorted by step, then part (chords first), then pitch, and the loop length in steps. */
+/** Note events sorted by start, then part (chords first), then pitch, and the loop length in steps. */
 export interface Sequence {
   readonly events: readonly NoteEvent[];
   readonly length: StepCount;
@@ -72,8 +73,12 @@ export function previewLength(meter: Meter): StepCount {
 
 const ARTICULATION: Articulation = 'sustain';
 
-function byStepPartPitch(a: NoteEvent, b: NoteEvent): number {
-  return a.step - b.step || PARTS.indexOf(a.part) - PARTS.indexOf(b.part) || a.pitch - b.pitch;
+function byStartPartPitch(a: NoteEvent, b: NoteEvent): number {
+  return (
+    comparePlaces(a.start, b.start) ||
+    PARTS.indexOf(a.part) - PARTS.indexOf(b.part) ||
+    a.pitch - b.pitch
+  );
 }
 
 /** The notes of a voicing (lowest first) that a hit plays; an index wraps past the top. */
@@ -97,7 +102,7 @@ function chordBar(
 ): readonly NoteEvent[] {
   return rhythm.hits.flatMap((hit) =>
     notesOf(voicing, hit.voices).map((note) => ({
-      step: step(bar * stepsPerBar(rhythm.meter) + hit.step),
+      start: position(bar * stepsPerBar(rhythm.meter) + hit.step),
       length: duration(hit.length),
       pitch: note.pitch,
       name: pitchName(note.name, note.pitch),
@@ -116,7 +121,7 @@ function arpBar(
   sound: SoundInfo,
 ): readonly NoteEvent[] {
   return notes.map((arp) => ({
-    step: step(bar * stepsPerBar(meter) + arp.step),
+    start: position(bar * stepsPerBar(meter) + arp.start),
     length: arp.length,
     pitch: arp.note.pitch,
     name: pitchName(arp.note.name, arp.note.pitch),
@@ -134,7 +139,7 @@ function bassBar(
   sound: SoundInfo,
 ): readonly NoteEvent[] {
   return notes.map((bass) => ({
-    step: step(bar * stepsPerBar(meter) + bass.step),
+    start: position(bar * stepsPerBar(meter) + bass.step),
     length: duration(bass.length),
     pitch: bass.note.pitch,
     name: pitchName(bass.note.name, bass.note.pitch),
@@ -217,19 +222,19 @@ export function arrangeProgression(input: ArrangementInput): Sequence {
   const events = [...barEvents, ...bassEvents(input)];
 
   return {
-    events: damped(events.sort(byStepPartPitch)),
+    events: damped(events.sort(byStartPartPitch)),
     length: stepCount(chords.length * stepsPerBar(meter)),
   };
 }
 
 function struck(
   notes: readonly VoicedNote[],
-  at: Step,
+  at: Position,
   length: StepCount,
   sound: SoundInfo,
 ): readonly NoteEvent[] {
   return notes.map((note) => ({
-    step: at,
+    start: at,
     length: duration(length),
     pitch: note.pitch,
     name: pitchName(note.name, note.pitch),
@@ -240,7 +245,7 @@ function struck(
   }));
 }
 
-/** The notes once, struck together from step 0, for half a bar. */
+/** The notes once, struck together from the start, for half a bar. */
 export function arrangePreview(input: {
   notes: readonly VoicedNote[];
   sound: SoundInfo;
@@ -249,7 +254,7 @@ export function arrangePreview(input: {
   const { notes, sound, meter } = input;
   const length = previewLength(meter);
 
-  return { events: struck(notes, step(0), length, sound), length };
+  return { events: struck(notes, position(0), length, sound), length };
 }
 
 /** Two chords one after the other, each struck for half a bar: the first at step 0. */
@@ -264,8 +269,8 @@ export function arrangePair(input: {
 
   return {
     events: [
-      ...struck(first, step(0), length, sound),
-      ...struck(second, step(length), length, sound),
+      ...struck(first, position(0), length, sound),
+      ...struck(second, position(length), length, sound),
     ],
     length: stepsPerBar(meter),
   };

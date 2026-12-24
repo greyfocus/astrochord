@@ -1,6 +1,6 @@
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { Midi, PitchName } from '$core/theory';
-import { stepsPerBar } from '$core/time';
+import { comparePlaces, stepOf, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 import { partSequence } from './parts';
 
@@ -22,7 +22,7 @@ function distinctLowestFirst(events: readonly NoteEvent[]): readonly BarNote[] {
 }
 
 function asPlayed(events: readonly NoteEvent[]): readonly BarNote[] {
-  return [...events].sort((a, b) => a.step - b.step).map(barNote);
+  return [...events].sort((a, b) => comparePlaces(a.start, b.start)).map(barNote);
 }
 
 /** Per bar, the notes a part starts in it: each once, lowest first, unless asked as played. */
@@ -37,6 +37,6 @@ export function barNotes(
   const listed = order === 'as-played' ? asPlayed : distinctLowestFirst;
 
   return Array.from({ length: sequence.length / size }, (_, bar) =>
-    listed(events.filter((e) => Math.floor(e.step / size) === bar)),
+    listed(events.filter((e) => Math.floor(stepOf(e.start) / size) === bar)),
   );
 }

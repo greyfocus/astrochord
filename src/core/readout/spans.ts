@@ -1,6 +1,7 @@
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { MIDDLE_C, SEMITONES_PER_OCTAVE, midi } from '$core/theory';
 import type { MidiRange } from '$core/theory';
+import { covers } from '$core/time';
 import type { Position } from '$core/time';
 
 /** The keyboard shows at least this many octaves. */
@@ -17,7 +18,7 @@ const EMPTY_KEYBOARD: MidiRange = {
 
 /** The events sounding at a place in the loop: started at or before it, not yet ended. */
 export function soundingAt(sequence: Sequence, at: Position): readonly NoteEvent[] {
-  return sequence.events.filter((e) => e.step <= at && at < e.step + e.length);
+  return sequence.events.filter((e) => covers(e, at));
 }
 
 /** The lowest and highest pitch of the loop; null when nothing plays. */

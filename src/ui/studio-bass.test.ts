@@ -19,7 +19,7 @@ const lineOf = (studio: Studio) =>
   studio.sequence.events.filter((e) => e.part === 'bass').map((e) => e.pitch);
 
 const rhythmOf = (studio: Studio) =>
-  studio.sequence.events.filter((e) => e.part === 'bass').map((e) => e.step);
+  studio.sequence.events.filter((e) => e.part === 'bass').map((e) => e.start);
 
 test('plays the bass in its default sound, and nothing while it is off', () => {
   const studio = studioOf([1, 5]);
