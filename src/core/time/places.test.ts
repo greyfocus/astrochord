@@ -13,7 +13,7 @@ import {
   stepOf,
 } from '.';
 
-/** Two bars of 4/4 at the fastest rate tried, 24 notes a bar and more. */
+/** Sixteen bars of sixteenth triplets, 24 a bar: the longest loop. */
 const SLOTS = 384;
 
 /** Notes to a quarter: 1/16T, 1/8T and 1/32. */
@@ -84,12 +84,28 @@ describe('cellOf', () => {
 
     expect(cells).toEqual(slots.map((slot) => slot % 24));
   });
+
+  it('keeps them there when the start within the bar is a difference from the loop’s', () => {
+    const slots = Array.from({ length: SLOTS }, (_, slot) => slot);
+    const cells = slots.map((slot) => {
+      const within = (slot * 4) / 6 - 16 * Math.floor(slot / 24);
+
+      return cellOf(position(within), stepCount(16), stepCount(24));
+    });
+
+    expect(cells).toEqual(slots.map((slot) => slot % 24));
+  });
 });
 
 describe('comparePlaces', () => {
   it('takes places that differ by rounding only as the same', () => {
     expect(comparePlaces(position(0.1 + 0.2 + 0.7), position(1))).toBe(0);
     expect(comparePlaces(position(1 / 3 + 1 / 3 + 1 / 3), position(1))).toBe(0);
+  });
+
+  it('forgives the rounding of a sum, and no more than rounding', () => {
+    expect(comparePlaces(position(0.1 + 0.2), position(0.3))).toBe(0);
+    expect(comparePlaces(position(1), position(1 + 2e-6))).not.toBe(0);
   });
 
   it('orders places and lengths', () => {

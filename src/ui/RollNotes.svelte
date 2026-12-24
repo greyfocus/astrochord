@@ -7,13 +7,7 @@
   import { roomAfter } from '$core/readout';
   import { displayName, midi } from '$core/theory';
   import type { MidiRange } from '$core/theory';
-  import {
-    beatLength,
-    comparePlaces,
-    countLength,
-    position as placeAt,
-    stepsPerBar,
-  } from '$core/time';
+  import { beatLength, countLength, stepOf, stepsPerBar } from '$core/time';
   import type { Meter, Position } from '$core/time';
 
   import { isBlackKey } from './keys.js';
@@ -60,9 +54,7 @@
   const from = $derived(
     Math.max(
       0,
-      sequence.events.findIndex(
-        (event) => comparePlaces(event.start, placeAt(firstStep ?? 0)) >= 0,
-      ),
+      sequence.events.findIndex((event) => stepOf(event.start) >= (firstStep ?? 0)),
     ),
   );
   let drawn = $state(0);

@@ -6,7 +6,7 @@ import type { PatternId } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { midi, noteName, scaleChords } from '$core/theory';
-import { stepCount } from '$core/time';
+import { position, stepCount } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 
 import { barNotes } from '.';
@@ -84,6 +84,30 @@ describe('barNotes', () => {
     expect(barNotes(backwards, 'chords', '4/4', 'as-played')[0]?.[0]?.pitch).toBe(
       barNotes(sequenceOf('boom-chick'), 'chords', '4/4', 'as-played')[0]?.[0]?.pitch,
     );
+  });
+
+  it('puts triplets over two bars in their bars, in both orders', () => {
+    const { events } = sequenceOf('block');
+    // Eighth triplets: twelve to a bar, the first of bar 2 a rounding error short of its line.
+    const starts = [0, 4 / 3, 44 / 3, 16 - 1e-9, 52 / 3];
+    const pitches = [67, 60, 64, 72, 62];
+    const triplets = starts.map((start, i) => ({
+      ...(events[0] as (typeof events)[number]),
+      start: position(start),
+      pitch: midi(pitches[i] ?? 0),
+    }));
+    const backwards = { length: stepCount(32), events: triplets.reverse() };
+    const of = (order: 'lowest-first' | 'as-played') =>
+      barNotes(backwards, 'chords', '4/4', order).map((bar) => bar.map((n) => n.pitch));
+
+    expect(of('as-played')).toEqual([
+      [67, 60, 64],
+      [72, 62],
+    ]);
+    expect(of('lowest-first')).toEqual([
+      [60, 64, 67],
+      [62, 72],
+    ]);
   });
 
   it('gives empty bars for a part that does not play', () => {
