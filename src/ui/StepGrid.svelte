@@ -62,6 +62,8 @@
       class:off-sixteenths={offSixteenths}
       role="list"
       style:--beat-cells={perBeat}
+      style:--beat-count={beatCount}
+      style:--short-row={beatCount % 2 === 0 ? 'calc((100% - var(--space-s)) / 2)' : '100%'}
     >
       {#each beats as beat, index (index)}
         <div class="beat" role="listitem">
@@ -121,19 +123,22 @@
 
   /*
    * The least width of a cell off the grid of sixteenths, which holds the widest name of a note,
-   * and the widths of a half and of a beat of such cells with the gaps between them.
+   * and the widths of a beat and of a bar of such cells with the gaps between them.
    */
   .off-sixteenths {
     --cell-least: 2rem;
+    --beat-least: calc(var(--beat-cells) * (var(--cell-least) + var(--cell-gap)) - var(--cell-gap));
+    --bar-least: calc(var(--beat-count) * (var(--beat-least) + var(--space-s)) - var(--space-s));
 
     display: grid;
+    /*
+     * All beats on one row, or half an even number of them, or one: when the bar does not fit, the
+     * large factor makes a column at least --short-row wide.
+     */
     grid-template-columns: repeat(
       auto-fit,
       minmax(
-        min(
-          100%,
-          calc(var(--beat-cells) * (var(--cell-least) + var(--cell-gap)) - var(--cell-gap))
-        ),
+        min(100%, max(var(--beat-least), min(var(--short-row), (var(--bar-least) - 100%) * 9999))),
         1fr
       )
     );

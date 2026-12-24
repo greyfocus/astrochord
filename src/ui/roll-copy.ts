@@ -4,11 +4,11 @@ import type { Chord } from '$core/harmony';
 import { displayName } from '$core/theory';
 import {
   cellOf,
+  cellsPerCount,
   comparePlaces,
   countAt,
   countLength,
   position,
-  stepCount,
   stepOf,
   stepsPerBar,
 } from '$core/time';
@@ -80,11 +80,11 @@ function startLabel(at: Position, meter: Meter, cells: StepCount): string {
 
   if (comparePlaces(at, position(within)) === 0) return sixteenth === 1 ? place : exact;
 
-  const perCount = (cells * countLength(meter)) / stepsPerBar(meter);
+  const perCount = cellsPerCount(cells, meter);
 
   if (perCount % TRIPLET !== 0) return `${exact} and a half`;
 
-  const triplet = (cellOf(at, countLength(meter), stepCount(perCount)) % perCount) + 1;
+  const triplet = (cellOf(at, countLength(meter), perCount) % perCount) + 1;
 
   return `${place}, triplet ${String(triplet)} of ${String(perCount)}`;
 }
