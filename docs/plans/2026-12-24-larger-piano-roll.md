@@ -172,7 +172,7 @@
 - Produces: `RollView.svelte` with props `{ part: Part; studio: Studio; conductor: Conductor; reveal: Reveal; status: string; quiet: boolean; ontoggle: () => void }`, on the page only while `reveal.roll` is not null.
 - `Lane.svelte` gains `onexpand: (opener: HTMLElement) => void` and shows `LaneExpand` only when `on` and `bars > 0`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `reveal.test.ts`: open, switch and close; close focuses the last part's ⤢, or the opener where that lane is hidden, or another visible ⤢ where both are; `detail` and `keptBar` survive.
   - `Lane.test.ts`: ⤢ is there when on, not when off or empty; it is 44 × 44; tapping it calls `onexpand` and not `onopen`; a long notice does not reach under it.
   - `RollView.test.ts`: the dialog's name is `Arp notes`, `Chord notes` or `Bass notes`; focus is on its `h2`; the parts read `Chords`, `Arp`, `Bass · off`, the last disabled, the shown one pressed; the text list has one item per bar and equals `barTexts`; the scroller is a named region outside anything hidden; Play is there with `4 bars`, then `Bar 2 of 4 · Am`; a status that is not `quiet` shows.
@@ -191,17 +191,17 @@
     - `a wide short window puts the parts and Play on one line`: at 852 × 393 their boxes overlap in height; at 320 × 640, 568 × 320 and 393 × 852 they do not.
     - `nothing in the dialog is cut or overlaps` at those four sizes, with the arpeggiator and bass off, at `Bar 12 of 16 · F♯m7♭5`, and with the failed status: every control is at least 44 px, inside the window and clear of the others, and the dialog is no wider than the window. At 568 × 320 at least 7 rows show.
     - `audio that fails says so in the notes`: a rejected `connectAudio`, Play in the dialog: the status text shows inside it.
-- [ ] **Step 2: Run** `npx vitest run src/ui/reveal.test.ts src/ui/Lane.test.ts src/ui/RollView.test.ts src/ui/App-roll.test.ts`; the new ones fail.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run** `npx vitest run src/ui/reveal.test.ts src/ui/Lane.test.ts src/ui/RollView.test.ts src/ui/App-roll.test.ts`; the new ones fail.
+- [x] **Step 3: Implement.**
   - A `<dialog>` opened with `showModal()` when it mounts, over the whole window (`100dvh`, no border, no maximum size), padded by the safe-area insets. Its `cancel` event is prevented and calls `closeRoll`; `close`, which some browsers send without `cancel`, calls it too.
   - `App.svelte`'s `shortcut`: while `reveal.roll` is not null, Escape is left to the dialog; and an Escape with `event.repeat` does nothing, open or not. Space works as before, since the heading is no control.
   - The page is held still by `html:has(dialog[open]) { overflow: hidden }`, and the scroller by `overscroll-behavior: contain`.
   - One line in `@media (max-height: 600px) and (min-width: 720px)`; the position's text may take two lines there. The part buttons use `--small-text` and `--space-s` padding, so that three with two off fit beside ✕ at 393 px.
   - `LaneExpand.svelte` mirrors `LaneSwitch.svelte`: over the lane's button in the same grid cell, `justify-self: end`, `position: sticky; right: 0`, `z-index: 2`, and `scroll-margin-inline-end` for WebKit. The head's width leaves `--touch-target` free at the right of `--view-width`.
   - The `h2` is `visually-hidden` with `tabindex="-1"`.
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Existing tests that find a lane's button by order now find it by its key.
-- [ ] **Step 5: Look** at screenshots at 393 × 852, 852 × 393, 834 × 1194 and 1440 × 900, for each part, with three chords' worth of sharps (F♯ major), beside the mock-up: names readable, lines graded, nothing under the ⤢.
-- [ ] **Step 6: Commit** `Open large notes from each lane`.
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`; all pass. Existing tests that find a lane's button by order now find it by its key.
+- [x] **Step 5: Look** at screenshots at 393 × 852, 852 × 393, 834 × 1194 and 1440 × 900, for each part, with three chords' worth of sharps (F♯ major), beside the mock-up: names readable, lines graded, nothing under the ⤢.
+- [x] **Step 6: Commit** `Open large notes from each lane`.
 
 ### Task 5: Every browser, and the speed
 

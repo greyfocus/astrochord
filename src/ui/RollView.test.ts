@@ -1,0 +1,148 @@
+import { render } from 'vitest-browser-svelte';
+import { expect, test, vi } from 'vitest';
+import type { Part } from '$core/arrangement';
+import { partSequence } from '$core/readout';
+import { DEFAULT_PARTS } from '$state/parts';
+import { setup } from './app-fixtures';
+import { AudioLink } from './audio-link.svelte.js';
+import { Conductor } from './conductor.svelte.js';
+import { Reveal } from './reveal.svelte.js';
+import { barTexts } from './roll-copy.js';
+import RollView from './RollView.svelte';
+import './Theme.svelte';
+import { studioOf } from './views-fixtures';
+
+/** C, G, Am and F, one bar each, with the arpeggiator on and the bass off. */
+function props(part: Part = 'arp') {
+  const studio = studioOf([1, 5, 6, 4], { arp: { ...DEFAULT_PARTS.arp, on: true } });
+  const conductor = new Conductor(new AudioLink(setup().connectAudio), studio);
+  const reveal = new Reveal();
+
+  reveal.openRoll(part, document.body);
+
+  return {
+    part,
+    studio,
+    conductor,
+    reveal,
+    status: 'Sound on.',
+    quiet: true,
+    ontoggle: vi.fn(),
+  };
+}
+
+type Given = ReturnType<typeof props>;
+
+const mount = (given: Given = props()) => render(RollView, given);
+
+test.each([
+  ['arp', 'Arp notes'],
+  ['chords', 'Chord notes'],
+] as const)(
+  'is a modal dialog named for the %s part, with focus on its heading',
+  async (p, name) => {
+    const screen = await mount(props(p));
+    const dialog = screen.getByRole('dialog', { name, exact: true });
+
+    await expect.element(dialog).toBeVisible();
+    expect(dialog.element().matches(':modal')).toBe(true);
+    await expect.element(screen.getByRole('heading', { level: 2, name })).toHaveFocus();
+  },
+);
+
+test('the bass part’s dialog is named too', async () => {
+  const given = props('bass');
+
+  given.studio.setBass({ on: true });
+
+  const screen = await mount(given);
+
+  await expect.element(screen.getByRole('dialog', { name: 'Bass notes' })).toBeVisible();
+});
+
+const partButtons = (container: Element) => [
+  ...container.querySelectorAll<HTMLButtonElement>('[role="group"] button'),
+];
+
+test('lists the parts, the shown one pressed and an off one disabled, each with its dot', async () => {
+  const given = props();
+  const screen = await mount(given);
+  const buttons = partButtons(screen.container);
+
+  await expect.element(screen.getByRole('group', { name: 'Parts' })).toBeVisible();
+  expect(buttons.map((b) => b.textContent.trim())).toEqual(['Chords', 'Arp', 'Bass · off']);
+  expect(buttons.map((b) => b.disabled)).toEqual([false, false, true]);
+  expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+
+  for (const [i, button] of buttons.entries()) {
+    const dot = button.querySelector('[aria-hidden="true"]') as HTMLElement;
+
+    expect(dot.dataset['part']).toBe(['chords', 'arp', 'bass'][i]);
+    expect(dot.getBoundingClientRect().width).toBeGreaterThan(0);
+    expect(getComputedStyle(dot).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  }
+
+  await screen.getByRole('button', { name: 'Chords', exact: true }).click();
+  expect(given.reveal.roll).toBe('chords');
+});
+
+test('✕ closes the roll', async () => {
+  const given = props();
+  const screen = await mount(given);
+
+  await screen.getByRole('button', { name: 'Close notes' }).click();
+  expect(given.reveal.roll).toBeNull();
+});
+
+test('a dialog the browser closes by itself closes the roll', async () => {
+  const given = props();
+  const screen = await mount(given);
+
+  (screen.getByRole('dialog').element() as HTMLDialogElement).close();
+  await expect.poll(() => given.reveal.roll).toBeNull();
+});
+
+test('has the text list of the part’s bars, and a named area that is not hidden', async () => {
+  const given = props();
+  const screen = await mount(given);
+  const { studio } = given;
+  const expected = barTexts(
+    partSequence(studio.sequence, 'arp'),
+    studio.chords,
+    studio.settings.meter,
+  );
+  const items = [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
+
+  expect(expected).toHaveLength(4);
+  expect(items).toEqual([...expected]);
+
+  const area = screen.getByRole('region', { name: 'Arp notes, drawn' }).element();
+
+  expect(area.closest('[aria-hidden="true"]')).toBeNull();
+  expect(area.getBoundingClientRect().height).toBeGreaterThan(100);
+});
+
+test('the play bar says where the loop is, and plays', async () => {
+  const given = props();
+  const screen = await mount(given);
+
+  await expect.element(screen.getByText('4 bars')).toBeVisible();
+  await screen.getByRole('button', { name: 'Play' }).click();
+  expect(given.ontoggle).toHaveBeenCalledTimes(1);
+
+  given.conductor.playing = true;
+  given.conductor.currentBar = 1;
+  await expect.element(screen.getByText('Bar 2 of 4 · G')).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
+});
+
+test('a status that asks for something shows', async () => {
+  const given = props();
+  const screen = await mount(given);
+  const status = screen.getByRole('status');
+
+  await expect.element(status).toHaveClass('visually-hidden');
+  await screen.rerender({ ...given, status: 'Sound is paused.', quiet: false });
+  await expect.element(screen.getByText('Sound is paused.')).toBeVisible();
+  await expect.element(status).not.toHaveClass('visually-hidden');
+});

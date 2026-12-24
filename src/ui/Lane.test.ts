@@ -25,6 +25,7 @@ function props(part: Part, from = studio) {
     hidden: false,
     onopen: vi.fn(),
     ontoggle: vi.fn(),
+    onexpand: vi.fn(),
   };
 }
 
@@ -195,3 +196,65 @@ test.each(['chords', 'arp'] as const)(
     expect(mark().borderTopColor).not.toBe(clear);
   },
 );
+
+const expander = (container: Element) =>
+  container.querySelector<HTMLElement>('[data-focus-key="roll-arp"]');
+
+test('a lane that is on has a ⤢ that opens its notes, not the sheet', async () => {
+  const given = props('arp');
+  const screen = await mount(given);
+  const button = screen.getByRole('button', { name: 'Larger arp notes' });
+
+  await button.click();
+  expect(given.onexpand).toHaveBeenCalledWith(button.element());
+  expect(button.element()).toBe(expander(screen.container));
+  expect(given.onopen).not.toHaveBeenCalled();
+  expect(lane(screen, 'arp').element().contains(button.element())).toBe(false);
+});
+
+test('a lane that is off, or has no chords, has no ⤢', async () => {
+  const off = await mount({ ...props('arp'), on: false });
+
+  expect(expander(off.container)).toBeNull();
+  await off.unmount();
+
+  const none = await mount(props('arp', empty));
+
+  expect(expander(none.container)).toBeNull();
+});
+
+test.each(['4rem', '2.5rem'])(
+  '⤢ is at least 44 by 44 pixels in its lane’s top right corner: %s',
+  async (height) => {
+    const screen = await mount(props('arp'));
+
+    screen.container.style.setProperty('--lane-height', height);
+
+    const button = expander(screen.container) as HTMLElement;
+    const own = button.getBoundingClientRect();
+    const around = (screen.container.querySelector('.lane') as Element).getBoundingClientRect();
+
+    expect(own.width).toBeGreaterThanOrEqual(44);
+    expect(own.height).toBeGreaterThanOrEqual(44);
+    expect(own.top).toBeCloseTo(around.top, 0);
+    expect(own.right).toBeCloseTo(around.right, 0);
+    expect(own.bottom).toBeLessThanOrEqual(around.bottom);
+
+    for (const x of [0.05, 0.5, 0.95])
+      for (const y of [0.05, 0.5, 0.95]) expect(hit(own, x, y)?.closest('button')).toBe(button);
+  },
+);
+
+test('a long notice does not reach under ⤢', async () => {
+  const notice = 'A very long sound name is playing instead, since yours is gone. '.repeat(4);
+  const screen = await mount({ ...props('arp'), notice });
+
+  screen.container.style.width = '320px';
+
+  const own = (expander(screen.container) as HTMLElement).getBoundingClientRect();
+  const range = document.createRange();
+
+  range.selectNodeContents(screen.getByText(notice.trim()).element());
+
+  for (const line of range.getClientRects()) expect(line.right).toBeLessThanOrEqual(own.left);
+});

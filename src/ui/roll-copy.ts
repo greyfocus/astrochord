@@ -13,6 +13,11 @@ const ROLL_TITLES: Readonly<Record<Part, string>> = {
 
 export const rollTitle = (part: Part): string => ROLL_TITLES[part];
 
+/** The accessible name of the notes' area, which scrolls. */
+export const rollAreaLabel = (part: Part): string => `${ROLL_TITLES[part]}, drawn`;
+
+export const CLOSE_ROLL_LABEL = 'Close notes';
+
 /** The accessible name of the button that opens a part's roll. */
 export const expandLabel = (part: Part): string => `Larger ${ROLL_TITLES[part].toLowerCase()}`;
 

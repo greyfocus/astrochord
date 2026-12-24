@@ -46,6 +46,15 @@ export const tileKey = (index: number): string => `tile-${String(index)}`;
 /** The `data-focus-key` of a part's lane. */
 export const laneKey = (part: Part): string => `lane-${part}`;
 
+const ROLL_PREFIX = 'roll-';
+
+/** The `data-focus-key` of a lane's ⤢, which opens the part's large notes. */
+export const rollKey = (part: Part): string => `${ROLL_PREFIX}${part}`;
+
+/** Whether an element is on the page and takes room, so that focus can go to it. */
+const hasBox = (element: HTMLElement | null): element is HTMLElement =>
+  element !== null && element.getClientRects().length > 0;
+
 /** The element carrying this `data-focus-key`, if it is on the page. */
 export const keyed = (key: string): HTMLElement | null =>
   document.querySelector<HTMLElement>(`[data-focus-key="${key}"]`);
@@ -78,7 +87,10 @@ export class Reveal {
   loaded: Loaded | null = $state.raw(null);
   /** The bar of the chord card that a part sheet took the place of, while that sheet is open. */
   keptBar: number | null = $state(null);
+  /** The part whose large notes cover the page; null when closed. */
+  roll: Part | null = $state(null);
   private opener: HTMLElement | null = null;
+  private rollOpener: HTMLElement | null = null;
 
   open(detail: Detail, opener: HTMLElement | null): void {
     this.detail = detail;
@@ -104,6 +116,39 @@ export class Reveal {
     this.keptBar = null;
 
     this.refocus(opener);
+  }
+
+  /** Shows a part's large notes over whatever is open, which stays. */
+  openRoll(part: Part, opener: HTMLElement): void {
+    this.roll = part;
+    this.rollOpener = opener;
+  }
+
+  switchRoll(part: Part): void {
+    this.roll = part;
+  }
+
+  /**
+   * Closes the large notes and, once the page behind is back in reach, focuses the ⤢ of the part
+   * last shown, else the one that opened them, else any.
+   */
+  closeRoll(): void {
+    const part = this.roll;
+
+    if (part === null) return;
+
+    this.roll = null;
+
+    void tick().then(() => {
+      const found = [
+        keyed(rollKey(part)),
+        this.rollOpener,
+        ...document.querySelectorAll<HTMLElement>(`[data-focus-key^="${ROLL_PREFIX}"]`),
+      ].find(hasBox);
+
+      if (found === undefined) this.focusProgression();
+      else found.focus({ preventScroll: true });
+    });
   }
 
   /**

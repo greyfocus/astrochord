@@ -192,6 +192,9 @@
           ontoggle={() => {
             actions.togglePart(part);
           }}
+          onexpand={(opener: HTMLElement) => {
+            reveal.openRoll(part, opener);
+          }}
         />
       {/each}
     </div>
