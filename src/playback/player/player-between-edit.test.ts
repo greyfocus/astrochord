@@ -264,4 +264,14 @@ describe('Player.setSequence and its follow', () => {
 
     expect(follow).toHaveBeenCalledTimes(1);
   });
+
+  it('plays on where the map sends it past the start of the timeline', () => {
+    const { player, at, sounding } = playing(handLoop(16, [0, 16, 60]));
+
+    at(t(2.5));
+    player.setSequence(handLoop(32, [0, 32, 60]), (s) => step(s + 16));
+
+    expect(player.currentPosition()).toBeCloseTo(18.5, 6);
+    expect(sounding(seconds(t(3)))).toEqual([60]);
+  });
 });
