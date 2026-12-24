@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import { midi } from '$core/theory';
-import { stepCount } from '$core/time';
+import { stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
 import { everyStep } from './roll-fixtures';
@@ -48,6 +48,31 @@ test('keeps a 6/8 bar’s half and counts on a finer grid', async () => {
   expect(linesAt(container, 'count')).toEqual([2, 4, 8, 10]);
   expect(linesAt(container, 'step')).toHaveLength(18);
 });
+
+test.each<{ cells: number; meter: Meter; perCount: number }>([
+  { cells: 9, meter: '3/4', perCount: 3 },
+  { cells: 18, meter: '3/4', perCount: 6 },
+  { cells: 24, meter: '4/4', perCount: 6 },
+  { cells: 32, meter: '4/4', perCount: 8 },
+])(
+  'draws $cells cells a bar in $meter over two bars, $perCount to a count',
+  async ({ cells, meter, perCount }) => {
+    const size = stepsPerBar(meter);
+    const props = { ...propsOf(cells, meter), sequence: everyCell(cells, meter) };
+    const sequence = { ...props.sequence, length: stepCount(2 * size) };
+    const { container } = await render(RollNotes, { props: { ...props, sequence } });
+    const all = Array.from({ length: 2 * cells }, (_, cell) => cell);
+    // The places are written in full, and read back here as far as their digits go.
+    const at = (cell: number) => expect.closeTo((cell * size) / cells) as number;
+
+    expect(linesAt(container, 'bar')).toEqual([at(0), at(cells)]);
+    expect(linesAt(container, 'half')).toEqual([]);
+    expect(linesAt(container, 'count')).toEqual(
+      all.filter((cell) => cell % perCount === 0 && cell % cells !== 0).map(at),
+    );
+    expect(linesAt(container, 'step')).toEqual(all.filter((cell) => cell % perCount !== 0).map(at));
+  },
+);
 
 test('draws its notes when scrolled past the start, as Safari’s overscroll does', async () => {
   const props = {

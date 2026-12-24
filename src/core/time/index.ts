@@ -19,5 +19,5 @@ export {
 } from './time';
 export type { Bpm, Duration, Meter, Position, Seconds, Step, StepCount } from './time';
 export { cellOf, comparePlaces, covers, runsPast, stepOf } from './places';
-export { countAt, countLength } from './counts';
+export { cellsPerCount, countAt, countLength } from './counts';
 export type { Count } from './counts';

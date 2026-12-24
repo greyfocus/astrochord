@@ -7,7 +7,7 @@
   import { roomAfter } from '$core/readout';
   import { displayName, midi } from '$core/theory';
   import type { MidiRange } from '$core/theory';
-  import { countLength, stepOf, stepsPerBar } from '$core/time';
+  import { cellsPerCount, stepOf, stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
   import { isBlackKey } from './keys.js';
@@ -92,9 +92,7 @@
 
     if (meter === '6/8' && within * 2 === cells) return 'half';
 
-    const perCount = (cells * countLength(meter)) / stepsPerBar(meter);
-
-    return within % perCount === 0 ? 'count' : 'step';
+    return within % cellsPerCount(cells, meter) === 0 ? 'count' : 'step';
   }
 
   /** One path for each kind of line, the fainter first. */

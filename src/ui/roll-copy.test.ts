@@ -136,6 +136,14 @@ describe('the text list', () => {
     );
   });
 
+  test('names a triplet start in the sixteenth bar', () => {
+    const sequence = sequenceOf(16 * 16, [[15 * 16 + 4 / 3, 4 / 3, 60, 'C']]);
+
+    expect(barTexts(sequence, C_AM, '4/4', stepCount(12))[15]).toBe(
+      'Bar 16: C3 at 16.1, triplet 2 of 3, one and a third steps',
+    );
+  });
+
   test('spells sharps and flats with their glyphs', () => {
     const sequence = sequenceOf(16, [
       [0, 1, 61, 'C#'],
