@@ -31,11 +31,11 @@
 
 **Files:** Modify `src/core/arrangement/damper.ts`, `damper.test.ts`.
 
-- [ ] **Step 1: Write tests** that pin the rule on hand-made events: a run of three on one pitch, two that start together followed by a third, and the same pitch in another part or sound left alone; and one that fails today: damping 4,000 events of one bar's shape reads each event's `pitch` a bounded number of times (count with a getter), not once per pair.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core/arrangement`; only the last fails.
-- [ ] **Step 3: Implement** one pass from the end with a map from part, sound and pitch to the next event. An index loop: `toReversed` is not in the ES2022 library.
-- [ ] **Step 4: Run** `npm run fix && npm run check`; all pass.
-- [ ] **Step 5: Commit** `Damp repeated notes in one pass`.
+- [x] **Step 1: Write tests** that pin the rule on hand-made events: a run of three on one pitch, two that start together followed by a third, and the same pitch in another part or sound left alone; and one that fails today: damping 4,000 events of one bar's shape reads each event's `pitch` a bounded number of times (count with a getter), not once per pair.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core/arrangement`; only the last fails.
+- [x] **Step 3: Implement** one pass from the end with a map from part, sound and pitch to the next event. `toReversed` is not in the ES2022 library.
+- [x] **Step 4: Run** `npm run fix && npm run check`; all pass.
+- [x] **Step 5: Commit** `Damp repeated notes in one pass`.
 
 ### Task 2: Use voices again
 
