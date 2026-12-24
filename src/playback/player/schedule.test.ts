@@ -22,6 +22,12 @@ describe('groupByStep', () => {
 });
 
 describe('coveringAt', () => {
+  it('takes no note that ends a rounding error past the step', () => {
+    const loop = handLoop(4, [0, 2 + 1e-9, 60], [2, 2, 64]);
+
+    expect(pitches(coveringAt(loop, step(2)))).toEqual([64]);
+  });
+
   it('gives the note that began between steps and still sounds', () => {
     expect([0, 1, 2, 3].map((at) => pitches(coveringAt(triplets, step(at))))).toEqual([
       [60],

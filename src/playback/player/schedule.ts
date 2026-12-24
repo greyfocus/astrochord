@@ -21,12 +21,12 @@ export interface Timeline {
 }
 
 /**
- * The time of an absolute step (a count from the start that never wraps).
- * Asked of a step before the anchor, it is the beat extended backwards, and
- * not below the clock's zero.
+ * The time of an absolute place, in steps from the start that never wrap, on a whole step or
+ * between two. Asked of a place before the anchor, it is the beat extended backwards, and not
+ * below the clock's zero.
  */
-export function stepTime(timeline: Timeline, absoluteStep: Step | Position): Seconds {
-  const offset = (absoluteStep - timeline.anchorStep) * timeline.stepLength;
+export function stepTime(timeline: Timeline, at: Step | Position): Seconds {
+  const offset = (at - timeline.anchorStep) * timeline.stepLength;
 
   return seconds(Math.max(0, timeline.anchorTime + offset));
 }
@@ -76,7 +76,7 @@ export function firstStepAtOrAfter(timeline: Timeline, time: Seconds): Step {
   return step(timeline.anchorStep + Math.max(0, passed));
 }
 
-/** The events of a sequence by the step they start on. */
+/** The events of a sequence by the step they start in. */
 export function groupByStep(sequence: Sequence): ReadonlyMap<Step, readonly NoteEvent[]> {
   const groups = new Map<Step, NoteEvent[]>();
 
