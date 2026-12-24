@@ -1,0 +1,114 @@
+/** The large roll drawn in a box of set size, and ways to measure what is in it. */
+import { render } from 'vitest-browser-svelte';
+import { expect } from 'vitest';
+import type { NoteEvent, Part, Sequence } from '$core/arrangement';
+import { partSequence } from '$core/readout';
+import { midi, noteName, pitchName } from '$core/theory';
+import type { PitchClass } from '$core/theory';
+import { duration, position, step, stepCount, stepsPerBar } from '$core/time';
+import type { Meter } from '$core/time';
+import { DEFAULT_PARTS } from '$state/parts';
+import type { Parts } from '$state/parts';
+import RollScroller from './RollScroller.svelte';
+import { studioOf } from './views-fixtures';
+
+/** A rounding difference between two boxes that are meant to meet. */
+export const NEAR = 1;
+
+export interface Setup {
+  readonly part?: Part;
+  readonly parts?: Partial<Parts>;
+  readonly meter?: Meter;
+  readonly degrees?: Parameters<typeof studioOf>[0];
+  /** The pitch class of the key's tonic. */
+  readonly tonic?: number;
+  readonly at?: number;
+  readonly sequence?: Sequence;
+  readonly width?: number;
+  readonly height?: number;
+}
+
+/** A key with sharps, whose names are wider than the others'. */
+export const F_SHARP = 6;
+
+/** The degrees of C, G, Am and F, one bar each. */
+const LOOP = { tonic: 1, dominant: 5, submediant: 6, subdominant: 4 } as const;
+
+/** A phone's width, and a height that holds the rows of most parts. */
+const PHONE = { width: 393, height: 600 };
+
+export const ARP = { arp: { ...DEFAULT_PARTS.arp, on: true } };
+
+export function propsOf({ part = 'arp', parts = ARP, meter = '4/4', ...setup }: Setup) {
+  const settings = {
+    meter,
+    ...(setup.tonic !== undefined && { tonic: setup.tonic as PitchClass }),
+  };
+  const studio = studioOf(setup.degrees ?? Object.values(LOOP), parts, settings);
+
+  return {
+    part,
+    sequence: setup.sequence ?? partSequence(studio.sequence, part),
+    chords: studio.chords,
+    meter,
+    position: setup.at === undefined ? null : position(setup.at),
+    label: 'Arp notes, drawn',
+  };
+}
+
+export async function mount(setup: Setup = {}) {
+  const props = propsOf(setup);
+  const screen = await render(RollScroller, props);
+  const { container } = screen;
+
+  container.style.width = `${String(setup.width ?? PHONE.width)}px`;
+  container.style.height = `${String(setup.height ?? PHONE.height)}px`;
+
+  const all = (selector: string) => [...container.querySelectorAll<HTMLElement>(selector)];
+  const one = (selector: string) => all(selector)[0] as HTMLElement;
+  const scroller = one('.roll-scroll');
+
+  /** The keyboard's right edge, and the width of a step, once all is placed. */
+  const sizes = () => {
+    const keys = one('[data-pitch].key').getBoundingClientRect();
+    const bar = one('[data-bar]').getBoundingClientRect();
+
+    return { keys, sw: bar.width / stepsPerBar(props.meter) };
+  };
+
+  await expect.poll(() => all('[data-note]').length).toBeGreaterThan(0);
+
+  return { screen, props, all, one, scroller, sizes };
+}
+
+export const box = (element: Element) => element.getBoundingClientRect();
+export const middle = (element: Element) => box(element).top + box(element).height / 2;
+
+/** A hand-made loop of one bar with a note of one pitch on every step. */
+export function everyStep(pitch: number, name: string): Sequence {
+  const events = Array.from({ length: 16 }, (_, at) => ({
+    step: step(at),
+    length: duration(1),
+    pitch: midi(pitch),
+    name: pitchName(noteName(name), midi(pitch)),
+    part: 'arp',
+  }));
+
+  return { length: stepCount(16), events: events as unknown as NoteEvent[] };
+}
+
+/** Whether a label that wraps out of sight when it has no room is in its box. */
+export function shownIn(label: Element, frame: Element): boolean {
+  return box(label).top < box(frame).bottom - NEAR;
+}
+
+export function inside(inner: Element, outer: Element): boolean {
+  const [a, b] = [box(inner), box(outer)];
+
+  return (
+    a.left >= b.left - NEAR &&
+    a.right <= b.right + NEAR &&
+    a.top >= b.top - NEAR &&
+    a.bottom <= b.bottom + NEAR
+  );
+}

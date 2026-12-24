@@ -1,0 +1,189 @@
+<!--
+  The part's notes as bars over rows and time lines, and the playhead. A name is drawn twice at one
+  place, under its note and, clipped by it, inside it, so that it can run on past the note's end.
+-->
+<script lang="ts">
+  import type { Part, Sequence } from '$core/arrangement';
+  import { roomAfter } from '$core/readout';
+  import { displayName, midi } from '$core/theory';
+  import type { MidiRange } from '$core/theory';
+  import { beatLength, countLength, stepsPerBar } from '$core/time';
+  import type { Meter, Position } from '$core/time';
+
+  import { isBlackKey } from './keys.js';
+  import RollName from './RollName.svelte';
+
+  interface Props {
+    part: Part;
+    sequence: Sequence;
+    rows: MidiRange;
+    meter: Meter;
+    stepWidth: number;
+    rowHeight: number;
+    /** The loop position sounding now; null when stopped. */
+    position: Position | null;
+  }
+
+  const { part, sequence, rows, meter, stepWidth, rowHeight, position }: Props = $props();
+
+  /** The space after each note, in pixels, which parts it from one that follows on its row. */
+  const NOTE_GAP = 1;
+
+  type Line = 'step' | 'count' | 'half' | 'bar';
+
+  const pitches = $derived(
+    Array.from({ length: rows.high - rows.low + 1 }, (_, i) => midi(rows.high - i)),
+  );
+  const room = $derived(roomAfter(sequence));
+
+  /** The line before a step. Only a 6/8 bar has one for its halves. */
+  function lineAt(at: number): Line {
+    const within = at % stepsPerBar(meter);
+
+    if (within === 0) return 'bar';
+
+    if (meter === '6/8' && within === beatLength(meter)) return 'half';
+
+    return within % countLength(meter) === 0 ? 'count' : 'step';
+  }
+
+  /** One path for each kind of line, the fainter first. */
+  const lines = $derived.by(() => {
+    const paths: Record<Line, string> = { step: '', count: '', half: '', bar: '' };
+
+    for (let at = 0; at < sequence.length; at += 1) {
+      paths[lineAt(at)] += `M${String(at)} 0V${String(pitches.length)}`;
+    }
+
+    return Object.entries(paths);
+  });
+</script>
+
+<div
+  class="notes"
+  data-part={part}
+  style:width="{sequence.length * stepWidth}px"
+  style:height="{pitches.length * rowHeight}px"
+>
+  {#each pitches as pitch (pitch)}
+    <div
+      class="row"
+      class:black={isBlackKey(pitch)}
+      data-row={pitch}
+      style:height="{rowHeight}px"
+    ></div>
+  {/each}
+  <svg viewBox="0 0 {sequence.length} {pitches.length}" preserveAspectRatio="none">
+    {#each lines as [kind, path] (kind)}
+      <path data-line={kind} d={path} />
+    {/each}
+  </svg>
+  <!-- By index, as in the lanes: an edit then moves the notes there are. -->
+  {#each sequence.events as event, index (index)}
+    {@const name = displayName(event.name)}
+    {@const nameWidth = (room[index] ?? 0) * stepWidth}
+    <div
+      class="slot"
+      style:left="{event.step * stepWidth}px"
+      style:top="{(rows.high - event.pitch) * rowHeight}px"
+      style:width="{nameWidth}px"
+      style:height="{rowHeight}px"
+    >
+      <RollName text={name} />
+      <div
+        class="note"
+        data-note
+        data-pitch={event.pitch}
+        data-step={event.step}
+        style:width="{event.length * stepWidth - NOTE_GAP}px"
+      >
+        <div class="ink" style:width="{nameWidth}px" style:height="{rowHeight}px">
+          <RollName text={name} />
+        </div>
+      </div>
+    </div>
+  {/each}
+  {#if position !== null}
+    <div class="playhead" style:transform="translateX({position * stepWidth}px)"></div>
+  {/if}
+</div>
+
+<style>
+  .notes {
+    position: relative;
+    overflow: hidden;
+    font-weight: bold;
+  }
+
+  .row {
+    box-sizing: border-box;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+    background: var(--surface);
+  }
+
+  .row.black {
+    background: var(--ink);
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  path {
+    fill: none;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  [data-line='step'] {
+    stroke: color-mix(in srgb, var(--border) 60%, transparent);
+  }
+
+  [data-line='count'] {
+    stroke: var(--border);
+  }
+
+  [data-line='half'] {
+    stroke: color-mix(in srgb, var(--muted) 60%, var(--border));
+    stroke-width: 2;
+  }
+
+  [data-line='bar'] {
+    stroke: var(--muted);
+    stroke-width: 2;
+  }
+
+  .slot {
+    position: absolute;
+  }
+
+  .note {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 0;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--part);
+    color: var(--ink);
+  }
+
+  /* As high as its row and at its top, a pixel above the note's: just where the name under it is. */
+  .ink {
+    position: absolute;
+    top: -1px;
+    left: 0;
+  }
+
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: var(--text);
+  }
+</style>
