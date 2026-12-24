@@ -161,6 +161,7 @@ describe('the arpeggiator seed', () => {
       meter: '4/4',
       settings: random,
       range: other.range,
+      bar,
       random: seededRandom(seed + bar),
       riffRandom: seededRandom(seed),
     }).map((n) => n.note.pitch);

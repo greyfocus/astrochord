@@ -1,11 +1,11 @@
 <!-- The arpeggio's order: the Basic modes as buttons, the others in a menu beside them. -->
 <script lang="ts">
-  import type { ArpMode } from '$core/arpeggio';
+  import type { ArpBars, ArpMode } from '$core/arpeggio';
 
   import {
     ARP_MODE_GROUPS,
-    ARP_MODE_HINTS,
     ARP_MODE_LABELS,
+    arpModeHint,
     MORE_ORDERS_LABEL,
     MORE_ORDERS_NAME,
     ORDER_LABEL,
@@ -16,10 +16,12 @@
 
   interface Props {
     mode: ArpMode;
+    /** The Length chosen, which Invent's hint names. */
+    bars: ArpBars;
     onchange: (change: { mode: ArpMode }) => void;
   }
 
-  const { mode, onchange }: Props = $props();
+  const { mode, bars, onchange }: Props = $props();
 
   const BASIC = ARP_MODE_GROUPS.slice(0, 1).flatMap((group) => group.modes);
   const OTHER_GROUPS = ARP_MODE_GROUPS.slice(1);
@@ -48,7 +50,7 @@
     }}
   />
 </div>
-<p class="hint">{ARP_MODE_HINTS[mode]}</p>
+<p class="hint">{arpModeHint(mode, bars)}</p>
 
 <style>
   .order {

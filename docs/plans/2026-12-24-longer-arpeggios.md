@@ -180,13 +180,13 @@ export function inventPhrase(random: Random, notes: number, bars: ArpBars): Riff
 - `ARP_MODE_HINTS` stays a record for every order but Invent; a function `arpModeHint(mode, bars)` adds Invent's, and `rollArpHint(mode, bars)` replaces `ROLL_ARP_HINTS`. `ArpOrder` gets a `bars` prop.
 - `notes === 1`: the ending is the idea; `notes === 0` cannot happen, as Hits is at least 1.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `phrase.test.ts`, for seeds 1 to 200 and `notes` of 1, 2, 3, 8, 9, 16 and 32: length `notes * bars`; bar 1 equals the riff repeated; the 2-bar phrase is a prefix of the 4-bar one; bar 4 equals bar 2; bar 2 keeps the first `Math.ceil(notes / 2)`; new moves within -2 to 2; at 32 notes the second half of bar 2 repeats every 8; the audible differences above on 3 and on 4 tones; the contrast starts at 2 and its moves differ.
   - `arrange`: Up over triads at 1/8 and Length 2 plays tones `0 1 2 0 1 2 0 1`, `2 0 1 2 0 1 2 0`, then starts again; a triad then a seventh keeps the count; 5 bars at Length 4: bar 5 equals bar 1 for the same chord; 2 chords at Length 4, then a third added: bars 1 and 2 unchanged; Random is the same at every Length; Task 1's pinned notes still hold at Length 1; Invent with Hits 1 at Length 4 plays four single notes.
   - State: a missing, `3` or `'2'` value loads as 1; 2 and 4 load; the value is kept while the order is Random.
   - `ArpPartBody`: `1 bar`, `2 bars`, `4 bars` after Rate, with the spec's two hints; absent for Random. Invent's hint ends `that repeats every bar.`, `every 2 bars.` or `every 4 bars.`, and its roll hint `it then repeats every bar.` in the same three forms.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let arpeggios last up to four bars`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let arpeggios last up to four bars`.
 
 ### Task 6: Sound, speed and browsers
 

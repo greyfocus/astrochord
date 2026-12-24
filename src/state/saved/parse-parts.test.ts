@@ -17,6 +17,7 @@ const FULL = {
     seed: 123,
     hits: 3,
     rotate: 2,
+    bars: 4,
   },
   bass: {
     on: true,
@@ -52,6 +53,7 @@ describe('parseParts', () => {
         seed: 123,
         hits: 3,
         rotate: 2,
+        bars: 4,
       },
     });
   });
@@ -81,6 +83,16 @@ describe('parseParts', () => {
     const arp = { ...FULL.arp, rate: '1/16T', hits: 31, rotate: 31 };
 
     expect(parseParts({ ...FULL, arp }).arp).toEqual(arp);
+  });
+
+  it.each([1, 2, 4])('keeps a length of %i bars, in Random too', (bars) => {
+    const arp = { ...FULL.arp, mode: 'random', bars };
+
+    expect(parseParts({ ...FULL, arp }).arp.bars).toBe(bars);
+  });
+
+  it.each([undefined, 3, '2'])('loads a length of %j as one bar', (bars) => {
+    expect(parseParts({ ...FULL, arp: { ...FULL.arp, bars } }).arp.bars).toBe(1);
   });
 
   it.each([

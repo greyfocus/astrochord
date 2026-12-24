@@ -22,7 +22,7 @@ const ALBERTI_PERIOD = 4;
 /** How many tones the skip pattern jumps over. */
 const SKIP_JUMP = 2;
 
-/** What a mode may draw from: the per-bar generator and the part's riff. */
+/** What a mode may draw from: the per-bar generator and the part's riff or phrase. */
 export interface ToneSources {
   readonly random: Random;
   readonly riff: Riff;
@@ -69,8 +69,8 @@ const MODES: Record<ArpMode, ModeFn> = {
 };
 
 /**
- * The index of the tone a mode plays for a note. `note` is the note's place among the
- * bar's notes, counted from 0, which is not its step once steps may be silent.
+ * The index of the tone a mode plays for a note. `note` is the note's number among those
+ * played in its group of bars, counted from 0, which is not its step once steps may be silent.
  */
 export function toneIndex(
   mode: ArpMode,

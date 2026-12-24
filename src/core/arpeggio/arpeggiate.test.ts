@@ -23,6 +23,7 @@ function play(
     meter,
     settings: { ...DEFAULT_ARP, ...settings },
     range,
+    bar: 0,
     random: seededRandom(5),
     riffRandom: seededRandom(5),
   });
@@ -108,6 +109,7 @@ describe('arpeggiate', () => {
       meter: '4/4',
       settings: { ...DEFAULT_ARP, mode: 'random' },
       range,
+      bar: 0,
       random: () => 0,
       riffRandom: seededRandom(5),
     });
@@ -122,6 +124,7 @@ describe('arpeggiate', () => {
         meter: '4/4',
         settings: { ...DEFAULT_ARP, mode: 'random' },
         range,
+        bar: 0,
         random: () => 1,
         riffRandom: seededRandom(5),
       }),
@@ -177,6 +180,7 @@ describe('arpeggiate', () => {
         meter: options.meter ?? '4/4',
         settings: { ...settings, ...options.settings },
         range,
+        bar: 0,
         random,
         riffRandom: seededRandom(options.riffSeed ?? 5),
       });

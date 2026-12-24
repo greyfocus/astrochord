@@ -68,6 +68,13 @@ export type ArpGate = 'short' | 'normal' | 'long';
 
 export const ARP_GATES: readonly ArpGate[] = ['short', 'normal', 'long'];
 
+/** How many bars the pattern lasts before it starts again. */
+export type ArpBars = 1 | 2 | 4;
+
+const MOST_BARS = 4;
+
+export const ARP_BARS: readonly ArpBars[] = [1, 2, MOST_BARS];
+
 /** How many of the bar's steps play: all of them, or a number spread evenly over the bar. */
 export type ArpHits = 'all' | number;
 
@@ -95,6 +102,8 @@ export interface ArpSettings {
   readonly hits: ArpHits;
   /** How many steps the pattern moves later. */
   readonly rotate: number;
+  /** How long Invent and the orders run; Random ignores it. */
+  readonly bars: ArpBars;
 }
 
 export const DEFAULT_ARP: ArpSettings = {
@@ -104,6 +113,7 @@ export const DEFAULT_ARP: ArpSettings = {
   gate: 'normal',
   hits: 'all',
   rotate: 0,
+  bars: 1,
 };
 
 /** One arpeggio note; the start is counted within the bar. */

@@ -50,7 +50,7 @@ export interface ChordPartInput {
 export interface ArpPartInput {
   readonly sound: SoundInfo;
   readonly settings: ArpSettings;
-  /** Combined with each bar's index for the random notes; alone for the riff of Invent. */
+  /** Combined with each bar's index for the random notes; alone for Invent. */
   readonly seed: number;
 }
 
@@ -172,6 +172,7 @@ function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): re
     meter,
     settings: arp.settings,
     range: arp.sound.range,
+    bar,
     random: seededRandom(arp.seed + bar),
     riffRandom: seededRandom(arp.seed),
   });
