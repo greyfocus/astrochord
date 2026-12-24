@@ -108,19 +108,57 @@ describe('the damper rule', () => {
     ]);
   });
 
-  it('damps a repeated pitch within a part', () => {
-    const at = (start: number, length: number): NoteEvent => ({
-      step: step(start),
-      length: duration(length),
-      pitch: midi(60),
-      name: pitchName(noteName('C'), midi(60)),
-      velocity: velocity(0.8),
-      articulation: 'sustain',
-      sound: sound.id,
-      part: 'chords',
-    });
+  const at = (start: number, length: number, of: Partial<NoteEvent> = {}): NoteEvent => ({
+    step: step(start),
+    length: duration(length),
+    pitch: midi(60),
+    name: pitchName(noteName('C'), midi(60)),
+    velocity: velocity(0.8),
+    articulation: 'sustain',
+    sound: sound.id,
+    part: 'chords',
+    ...of,
+  });
+  const lengths = (events: readonly NoteEvent[]) => damped(events).map((e) => e.length);
 
-    expect(damped([at(0, 4), at(2, 4)]).map((e) => e.length)).toEqual([2, 4]);
-    expect(damped([at(0, 4), at(0, 6)]).map((e) => e.length)).toEqual([6]);
+  it('damps a repeated pitch within a part', () => {
+    expect(lengths([at(0, 4), at(2, 4)])).toEqual([2, 4]);
+    expect(lengths([at(0, 4), at(0, 6)])).toEqual([6]);
+  });
+
+  it('ends each note of a run where the next one starts', () => {
+    expect(lengths([at(0, 9), at(2, 9), at(5, 9)])).toEqual([2, 3, 9]);
+    expect(lengths([at(0, 9), at(2, 1), at(2, 3), at(4, 9)])).toEqual([2, 2, 9]);
+  });
+
+  it('leaves a note alone that ends before or as the next one starts', () => {
+    expect(lengths([at(0, 1), at(2, 2), at(4, 1)])).toEqual([1, 2, 1]);
+  });
+
+  it('looks past notes in another part, sound or pitch', () => {
+    const between = [
+      at(1, 9, { part: 'arp' }),
+      at(1, 9, { sound: second.id }),
+      at(1, 9, { pitch: midi(61) }),
+    ];
+
+    expect(lengths([at(0, 9), ...between, at(4, 9)])).toEqual([4, 9, 9, 9, 9]);
+  });
+
+  it('looks at each note a few times only, however long the loop', () => {
+    const count = 500;
+    let reads = 0;
+    const events = Array.from({ length: count }, (_, i) => ({
+      ...at(i, 1),
+      get pitch() {
+        reads += 1;
+
+        return midi(60 + (i % 12));
+      },
+    }));
+
+    damped(events);
+
+    expect(reads).toBeLessThan(count * 5);
   });
 });
