@@ -63,6 +63,9 @@
 
     if (listed === next) return;
 
+    // Forgotten at once, so that a quick switch there and back lists it afresh too.
+    listed = null;
+
     return afterFrame(() => {
       listed = next;
     });

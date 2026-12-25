@@ -223,3 +223,26 @@ test('lists another part’s notes in a later task than it draws them', async ()
     .toHaveLength(4);
   expect(items()).not.toEqual(arp);
 });
+
+test('a quick switch to another part and back lists the notes in a later task too', async () => {
+  const given = props();
+  const screen = await mount(given);
+  const listed = () => screen.container.querySelectorAll('li');
+
+  await expect.poll(() => listed().length).toBe(4);
+
+  const nextFrame = holdFrames();
+
+  await screen.rerender({ ...given, part: 'chords' });
+  await screen.rerender({ ...given, part: 'arp' });
+  await expect.element(screen.getByRole('region', { name: 'Arp notes, drawn' })).toBeVisible();
+  expect(listed()).toHaveLength(0);
+
+  await expect
+    .poll(() => {
+      nextFrame();
+
+      return listed().length;
+    })
+    .toBe(4);
+});
