@@ -164,7 +164,7 @@ test.each([ELECTRIC_PIANO, PLUCK])(
     for (const [i, note] of fast.entries()) {
       const reference = slower[i] ?? note;
 
-      expect(note.duration).toBeCloseTo(reference.duration / 2);
+      expect(note.duration).toBeCloseTo(reference.duration / 2, 6);
 
       const loud = await peakOf(reference);
 
