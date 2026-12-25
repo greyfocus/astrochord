@@ -1,5 +1,5 @@
 import { render } from 'vitest-browser-svelte';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { Part } from '$core/arrangement';
 import { partSequence } from '$core/readout';
 import { stepCount } from '$core/time';
@@ -35,6 +35,10 @@ function props(part: Part = 'arp') {
 }
 
 type Given = ReturnType<typeof props>;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const mount = (given: Given = props()) => render(RollView, given);
 
@@ -158,21 +162,25 @@ test('a status that asks for something shows', async () => {
   await expect.element(status).not.toHaveClass('visually-hidden');
 });
 
-// Drawn all at once, a long fast loop holds up the player for longer than it hands over ahead.
-test('opens before its notes are drawn or listed, which come in later tasks', async () => {
+/** Holds the frames back; what it returns runs those asked for so far. */
+function holdFrames(): () => void {
   const frames: FrameRequestCallback[] = [];
-  const held = vi
-    .spyOn(window, 'requestAnimationFrame')
-    .mockImplementation((frame) => frames.push(frame));
-  const screen = await mount();
-  const drawn = () => screen.container.querySelector('.roll-scroll');
-  const listed = () => screen.container.querySelectorAll('li');
 
-  const nextFrame = () => {
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
+
+  return () => {
     frames.splice(0).forEach((frame) => {
       frame(performance.now());
     });
   };
+}
+
+// Drawn all at once, a long fast loop holds up the player for longer than it hands over ahead.
+test('opens before its notes are drawn or listed, which come in later tasks', async () => {
+  const nextFrame = holdFrames();
+  const screen = await mount();
+  const drawn = () => screen.container.querySelector('.roll-scroll');
+  const listed = () => screen.container.querySelectorAll('li');
 
   await expect.element(screen.getByRole('heading', { level: 2, name: 'Arp notes' })).toHaveFocus();
   expect(drawn()).toBeNull();
@@ -189,5 +197,29 @@ test('opens before its notes are drawn or listed, which come in later tasks', as
       return listed().length;
     })
     .toBeGreaterThan(0);
-  held.mockRestore();
+});
+
+test('lists another part’s notes in a later task than it draws them', async () => {
+  const given = props();
+  const screen = await mount(given);
+  const items = () =>
+    [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
+
+  await expect.poll(items).toHaveLength(4);
+
+  const arp = items();
+  const nextFrame = holdFrames();
+
+  await screen.rerender({ ...given, part: 'chords' });
+  await expect.element(screen.getByRole('region', { name: 'Chord notes, drawn' })).toBeVisible();
+  expect(items()).toEqual([]);
+
+  await expect
+    .poll(() => {
+      nextFrame();
+
+      return items();
+    })
+    .toHaveLength(4);
+  expect(items()).not.toEqual(arp);
 });

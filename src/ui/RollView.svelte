@@ -45,19 +45,26 @@
 
   /*
    * The dialog opens first, then the drawing is made, then the list of the notes, each in its own
-   * task: all at once, a long fast loop holds up the player for longer than it hands over ahead.
+   * task, and another part's list comes after its drawing too: all at once, a long fast loop holds
+   * up the player for longer than it hands over ahead.
    */
-  const DRAWING = 1;
-  const LIST = 2;
-  let stage = $state(0);
+  let opened = $state(false);
+  /** The part whose notes are listed. */
+  let listed = $state<Part | null>(null);
 
   $effect(() => {
-    if (stage >= LIST) return;
+    if (!opened) {
+      return afterFrame(() => {
+        opened = true;
+      });
+    }
 
-    const next = stage + 1;
+    const next = part;
+
+    if (listed === next) return;
 
     return afterFrame(() => {
-      stage = next;
+      listed = next;
     });
   });
 
@@ -113,7 +120,7 @@
     </button>
   </header>
   <div class="notes">
-    {#if stage >= DRAWING}
+    {#if opened}
       <RollScroller
         {part}
         {sequence}
@@ -129,7 +136,7 @@
   </div>
   <p class="hint">{NOTES_HINT}</p>
   <ul class="visually-hidden">
-    {#if stage >= LIST}
+    {#if listed === part}
       {#each barTexts(sequence, studio.chords, meter, cells) as text (text)}
         <li>{text}</li>
       {/each}
