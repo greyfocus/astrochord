@@ -7,8 +7,8 @@ import type { VoicedChord } from '$core/voicing';
 
 import { euclid, fittedHits, fittedRotate } from './euclid';
 import { toneIndex } from './modes';
-import { NOTES_PER_QUARTER, arpSteps, fittedRate } from './rates';
 import { inventPhrase } from './phrase';
+import { NOTES_PER_QUARTER, arpSteps, fittedRate } from './rates';
 import { arpTones } from './tones';
 import type { ArpGate, ArpNote, ArpSettings } from './types';
 

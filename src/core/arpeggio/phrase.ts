@@ -15,7 +15,7 @@ const CONTRAST_RISE = 2;
 const TRIAD_TONES = 3;
 const SEVENTH_TONES = 4;
 
-/** The chord sizes on which a new ending and a contrast must be heard to differ. */
+/** The chord sizes on which a new ending must be heard to differ. */
 const HEARD_ON_TONES = [TRIAD_TONES, SEVENTH_TONES];
 
 /** The positions repeated until there are `notes` of them. */
@@ -58,7 +58,7 @@ function newEnding(random: Random, idea: Riff): Riff {
 
   return drawUntil(
     () => {
-      let at = kept.reduce((_, position) => position, 0);
+      let at = kept.at(-1) ?? 0;
       const drawn = Array.from(
         { length: Math.min(rest, MOST_DRAWN) },
         () => (at += drawMove(random)),
@@ -70,7 +70,10 @@ function newEnding(random: Random, idea: Riff): Riff {
   );
 }
 
-/** Another riff, higher up, that is not the idea moved. */
+/**
+ * Another riff, higher up, that is not the idea moved. It always sounds new: the idea starts on
+ * the first tone, and `CONTRAST_RISE` puts the contrast on the third.
+ */
 function contrast(random: Random, idea: Riff): Riff {
   const notes = idea.length;
 
@@ -80,7 +83,7 @@ function contrast(random: Random, idea: Riff): Riff {
         inventRiff(random, notes).map((position) => position + CONTRAST_RISE),
         notes,
       ),
-    (bar) => soundsNew(bar, idea) && (notes === 1 || movesOf(bar) !== movesOf(idea)),
+    (bar) => notes === 1 || movesOf(bar) !== movesOf(idea),
   );
 }
 
