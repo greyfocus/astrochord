@@ -121,10 +121,11 @@ test('has the text list of the part’s bars, and a named area that is not hidde
     studio.settings.meter,
     stepCount(16),
   );
-  const items = [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
+  const items = () =>
+    [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
 
   expect(expected).toHaveLength(4);
-  expect(items).toEqual([...expected]);
+  await expect.poll(items).toEqual([...expected]);
 
   const area = screen.getByRole('region', { name: 'Arp notes, drawn' }).element();
 
@@ -155,4 +156,38 @@ test('a status that asks for something shows', async () => {
   await screen.rerender({ ...given, status: 'Sound is paused.', quiet: false });
   await expect.element(screen.getByText('Sound is paused.')).toBeVisible();
   await expect.element(status).not.toHaveClass('visually-hidden');
+});
+
+// Drawn all at once, a long fast loop holds up the player for longer than it hands over ahead.
+test('opens before its notes are drawn or listed, which come in later tasks', async () => {
+  const frames: FrameRequestCallback[] = [];
+  const held = vi
+    .spyOn(window, 'requestAnimationFrame')
+    .mockImplementation((frame) => frames.push(frame));
+  const screen = await mount();
+  const drawn = () => screen.container.querySelector('.roll-scroll');
+  const listed = () => screen.container.querySelectorAll('li');
+
+  const nextFrame = () => {
+    frames.splice(0).forEach((frame) => {
+      frame(performance.now());
+    });
+  };
+
+  await expect.element(screen.getByRole('heading', { level: 2, name: 'Arp notes' })).toHaveFocus();
+  expect(drawn()).toBeNull();
+  expect(listed()).toHaveLength(0);
+
+  nextFrame();
+  await expect.poll(drawn).not.toBeNull();
+  expect(listed()).toHaveLength(0);
+
+  await expect
+    .poll(() => {
+      nextFrame();
+
+      return listed().length;
+    })
+    .toBeGreaterThan(0);
+  held.mockRestore();
 });

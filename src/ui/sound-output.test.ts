@@ -5,10 +5,10 @@ import { velocity, type SoundId } from '$core/sound';
 import { midi, type Midi } from '$core/theory';
 import { seconds } from '$core/time';
 import type { SoundEngine, SoundNote } from '$playback/player';
-import { ELECTRIC_PIANO, ROUND_BASS, SYNTH_SOUNDS } from '$playback/synth-catalogue';
+import { ELECTRIC_PIANO, PLUCK, ROUND_BASS, SYNTH_SOUNDS } from '$playback/synth-catalogue';
 import { createLimiter, createSynthEngine } from '$playback/synth-sounds';
 
-import { LOOPS, notesOfLoop } from './sound-loops-fixtures.js';
+import { LOOPS, notesOfLoop, shortNotes } from './sound-loops-fixtures.js';
 
 const SAMPLE_RATE = 44100;
 const E0 = midi(28);
@@ -142,6 +142,37 @@ test('a disposed limiter lets nothing through', async () => {
 
   expect(peak(await samplesOf(context))).toBe(0);
 });
+
+/** Not at 0: the output takes a moment to open once the context starts. */
+const NOTE_AT = 0.1;
+
+/** The peak of one note alone, so that no other note's tail counts for it. */
+async function peakOf(note: SoundNote): Promise<number> {
+  const length = NOTE_AT + note.duration + 0.2;
+
+  return peak(await rendered(length, [{ ...note, time: seconds(NOTE_AT) }]));
+}
+
+test.each([ELECTRIC_PIANO, PLUCK])(
+  'at 1/32 and 200 BPM, each %s note is at least half as loud as at 1/16',
+  async (sound) => {
+    const [fast, slower] = [shortNotes(sound, '1/32'), shortNotes(sound, '1/16')];
+
+    expect(fast.length).toBeGreaterThan(8);
+    expect(fast.map((note) => note.pitch)).toEqual(slower.map((note) => note.pitch));
+
+    for (const [i, note] of fast.entries()) {
+      const reference = slower[i] ?? note;
+
+      expect(note.duration).toBeCloseTo(reference.duration / 2);
+
+      const loud = await peakOf(reference);
+
+      expect(loud).toBeGreaterThan(0.01);
+      expect(await peakOf(note), `pitch ${String(note.pitch)}`).toBeGreaterThanOrEqual(loud / 2);
+    }
+  },
+);
 
 /** The fast loops play many notes: on a slow machine one takes longer than a test may by default. */
 const RENDER_TIMEOUT_MS = 30_000;

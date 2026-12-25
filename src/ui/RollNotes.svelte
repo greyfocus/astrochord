@@ -10,6 +10,7 @@
   import { cellsPerCount, stepOf, stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
+  import { afterFrame } from './after-frame.js';
   import { isBlackKey } from './keys.js';
   import RollName from './RollName.svelte';
 
@@ -69,19 +70,11 @@
     if (drawn >= total) return;
 
     const next = Math.min(total, drawn + BATCH);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // In a task after the frame's: batches in the frames' own tasks starve the player's ticks.
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => {
-        firstStep ??= firstBar() * stepsPerBar(meter);
-        drawn = next;
-      });
-    });
 
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
+    return afterFrame(() => {
+      firstStep ??= firstBar() * stepsPerBar(meter);
+      drawn = next;
+    });
   });
 
   /** The line before a cell of the loop. Only a 6/8 bar has one for its halves. */
