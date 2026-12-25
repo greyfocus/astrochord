@@ -8,6 +8,7 @@
   import { partSequence } from '$core/readout';
   import type { StepCount } from '$core/time';
 
+  import { afterFrame } from './after-frame.js';
   import type { Conductor } from './conductor.svelte.js';
   import { LANE_NAMES, PARTS_LABEL, partRowLabel } from './part-copy.js';
   import PlayBar from './PlayBar.svelte';
@@ -41,6 +42,24 @@
   const meter = $derived(studio.settings.meter);
   /** The same object until the notes change, which the scroller takes to mean new notes. */
   const sequence = $derived(partSequence(studio.sequence, part));
+
+  /*
+   * The dialog opens first, then the drawing is made, then the list of the notes, each in its own
+   * task: all at once, a long fast loop holds up the player for longer than it hands over ahead.
+   */
+  const DRAWING = 1;
+  const LIST = 2;
+  let stage = $state(0);
+
+  $effect(() => {
+    if (stage >= LIST) return;
+
+    const next = stage + 1;
+
+    return afterFrame(() => {
+      stage = next;
+    });
+  });
 
   // The heading takes focus, so that Space plays at once.
   $effect(() => {
@@ -94,23 +113,27 @@
     </button>
   </header>
   <div class="notes">
-    <RollScroller
-      {part}
-      {sequence}
-      chords={studio.chords}
-      {meter}
-      {cells}
-      position={conductor.position}
-      label={rollAreaLabel(part)}
-      current={conductor.currentBar}
-      opensAt={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
-    />
+    {#if stage >= DRAWING}
+      <RollScroller
+        {part}
+        {sequence}
+        chords={studio.chords}
+        {meter}
+        {cells}
+        position={conductor.position}
+        label={rollAreaLabel(part)}
+        current={conductor.currentBar}
+        opensAt={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
+      />
+    {/if}
   </div>
   <p class="hint">{NOTES_HINT}</p>
   <ul class="visually-hidden">
-    {#each barTexts(sequence, studio.chords, meter, cells) as text (text)}
-      <li>{text}</li>
-    {/each}
+    {#if stage >= LIST}
+      {#each barTexts(sequence, studio.chords, meter, cells) as text (text)}
+        <li>{text}</li>
+      {/each}
+    {/if}
   </ul>
   <div class="foot">
     <PlayBar

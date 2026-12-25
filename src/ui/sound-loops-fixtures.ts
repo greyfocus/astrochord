@@ -1,8 +1,9 @@
-// The loud loops that the sound output test renders (the bass line spec, section 7).
+// The loud loops and fast notes that the sound output test renders (the bass line spec, section 7,
+// and the longer arpeggios spec, section 5).
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { NoteEvent } from '$core/arrangement';
 import { DEFAULT_ARP } from '$core/arpeggio';
-import type { ArpSettings } from '$core/arpeggio';
+import type { ArpRate, ArpSettings } from '$core/arpeggio';
 import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { BassSettings } from '$core/bass';
 import type { PatternId } from '$core/rhythm';
@@ -44,12 +45,27 @@ const SLOW = {
   bass: { ...DEFAULT_BASS, rhythm: 'held' },
 } as const;
 
+/** The rates that crowd a bar most: the fastest, and the faster of the triplets. */
+const DENSE_RATES: readonly ArpRate[] = ['1/16T', '1/32'];
+
+/** Every sound the arpeggio offers, playing its densest loop at each of those rates. */
+const DENSE: readonly Loop[] = SYNTH_SOUNDS.flatMap(({ id, name }) =>
+  DENSE_RATES.map((rate) => ({
+    ...FAST,
+    name: `${name} at ${rate}`,
+    chords: id,
+    arp: id,
+    settings: { ...FAST.settings, rate },
+  })),
+);
+
 // The bass spec, section 7. The bass plays the Round bass in every one of them.
 export const LOOPS: readonly Loop[] = [
   { name: 'the default sounds', chords: ELECTRIC_PIANO, arp: PLUCK, ...FAST },
   { name: 'Soft pad for chords and arpeggio', chords: SOFT_PAD, arp: SOFT_PAD, ...SLOW },
   { name: 'Round bass everywhere, fast', chords: ROUND_BASS, arp: ROUND_BASS, ...FAST },
   { name: 'Round bass everywhere, slow', chords: ROUND_BASS, arp: ROUND_BASS, ...SLOW },
+  ...DENSE,
 ];
 
 /** The degree of the dominant, the loop's second chord. */
@@ -123,4 +139,31 @@ export function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } 
     notes: [...notesAt(sequence.events, loop.tempo, 0), ...taps],
     length: sequence.length * secondsPerStep(loop.tempo),
   };
+}
+
+/**
+ * The arpeggio's notes over one bar of a C major seventh, three octaves with a short gate, at the
+ * fastest tempo: one note of each pitch, timed from 0.
+ */
+export function shortNotes(sound: SoundId, rate: ArpRate): readonly SoundNote[] {
+  const meter = DEFAULT_METER;
+  const chords = scaleChords(noteName('C'), 'major', 'seventh').slice(0, 1);
+  const { range } = soundOf(sound);
+  const sequence = arrangeProgression({
+    chords,
+    voicings: voiceProgression(chords, { style: 'close', voiceLeading: false, range }),
+    meter,
+    chordPart: null,
+    arp: {
+      sound: soundOf(sound),
+      settings: { ...DEFAULT_ARP, rate, octaves: 3, gate: 'short' },
+      seed: 1,
+    },
+  });
+  const notes = notesAt(sequence.events, FAST.tempo, 0);
+  const firsts = new Map(
+    notes.reverse().map((note) => [note.pitch, { ...note, time: seconds(0) }]),
+  );
+
+  return [...firsts.values()].sort((a, b) => a.pitch - b.pitch);
 }
