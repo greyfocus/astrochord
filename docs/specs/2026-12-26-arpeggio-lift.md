@@ -1,7 +1,7 @@
 # Arpeggios that lift
 
 - **Date:** 2026-12-26
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). It builds
   on [Longer arpeggios and more rates](2026-12-24-longer-arpeggios.md)
   and changes one rule of its section 3: at 2 and 4 bars, the orders

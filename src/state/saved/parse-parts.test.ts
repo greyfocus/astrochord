@@ -18,6 +18,7 @@ const FULL = {
     hits: 3,
     rotate: 2,
     bars: 4,
+    lift: true,
   },
   bass: {
     on: true,
@@ -54,6 +55,7 @@ describe('parseParts', () => {
         hits: 3,
         rotate: 2,
         bars: 4,
+        lift: true,
       },
     });
   });
@@ -93,6 +95,23 @@ describe('parseParts', () => {
 
   it.each([undefined, 3, '2'])('loads a length of %j as one bar', (bars) => {
     expect(parseParts({ ...FULL, arp: { ...FULL.arp, bars } }).arp.bars).toBe(1);
+  });
+
+  it.each([true, false])('keeps Lift saved as %j at every length', (lift) => {
+    for (const bars of [1, 2, 4]) {
+      expect(parseParts({ ...FULL, arp: { ...FULL.arp, bars, lift } }).arp.lift).toBe(lift);
+    }
+  });
+
+  it.each([
+    [undefined, 1, true],
+    [undefined, 2, false],
+    [undefined, 4, false],
+    ['yes', 1, true],
+    ['yes', 2, false],
+    ['yes', 4, false],
+  ])('reads Lift saved as %j at length %i as %j, so that it sounds as it did', (lift, bars, on) => {
+    expect(parseParts({ ...FULL, arp: { ...FULL.arp, bars, lift } }).arp.lift).toBe(on);
   });
 
   it.each([

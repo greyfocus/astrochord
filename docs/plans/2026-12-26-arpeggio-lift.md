@@ -56,9 +56,9 @@ export function liftedNotes(input: LiftInput): readonly VoicedNote[];
 - `parseArp` reads `bars` first; `lift` is the saved value if a boolean, else `bars === 1`.
 - Existing tests that change: `arpeggiate-bars.test.ts` (`played`), `arrange-phrase.test.ts` (`two`, `four`), `parse-parts.test.ts` (`lift: false` in the full record).
 
-- [ ] **Step 1: Write the failing tests** of the spec's section 6, Core and State, with written-out notes also for 3/4, 6/8, a triplet rate, and Pedal over Bdim at 3 octaves in Pluck's range. The property test is split by order with `it.each`, uses length 4 (one check says length 2 is its first two bars), and C, Dm and Bdim. It runs over every order, rate, meter, octave count, hits 1, 2, 3, 5 and all with rotate 0 to 3, triad and seventh, and each `SYNTH_SOUNDS` range written out as numbers (core may not import playback).
-- [ ] **Step 2: Implement**; add `lift: false` where existing tests want the running count.
-- [ ] **Step 3:** `npm run fix && npm run check`. **Commit** `Lift the orders over longer arpeggios`.
+- [x] **Step 1: Write the failing tests** of the spec's section 6, Core and State, with written-out notes also for 3/4, 6/8, a triplet rate, and Pedal over Bdim at 3 octaves in Pluck's range. The property test is split by order with `it.each`, uses length 4 (one check says length 2 is its first two bars), and C, Dm and Bdim. It runs over every order, rate, meter, octave count, hits 1, 2, 3, 5 and all with rotate 0 to 3, triad and seventh, and each `SYNTH_SOUNDS` range written out as numbers (core may not import playback).
+- [x] **Step 2: Implement**; add `lift: false` where existing tests want the running count.
+- [x] **Step 3:** `npm run fix && npm run check`. **Commit** `Lift the orders over longer arpeggios`.
 
 ### Task 2: The switch
 

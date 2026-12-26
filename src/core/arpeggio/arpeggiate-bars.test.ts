@@ -24,7 +24,7 @@ function played(mode: ArpMode, bars: ArpBars, bar: number): number[] {
   return arpeggiate({
     chord,
     meter: '4/4',
-    settings: { ...DEFAULT_ARP, mode, bars },
+    settings: { ...DEFAULT_ARP, mode, bars, lift: false },
     range,
     bar,
     random: seededRandom(SEED),
