@@ -143,8 +143,14 @@ export const ARP_BARS_LABELS: Readonly<Record<ArpBars, string>> = {
 export function arpBarsHint(mode: ArpMode): string {
   return mode === 'invent'
     ? 'Length: how long the riff is before it repeats. Longer riffs bring the idea back with a new ending.'
-    : 'Length: how long the order carries on before it starts again.';
+    : 'Length: how many bars go by before the pattern starts again.';
 }
+
+/** The switch that lifts an order's pattern over a longer arpeggio. */
+export const LIFT_LABEL = 'Lift';
+
+export const LIFT_HINT =
+  "Lift: moves the pattern up the chord's notes for half a bar at a time, so each bar has its own shape. Off, the pattern carries on over the bar line.";
 
 export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {
   short: 'Short',
@@ -154,8 +160,7 @@ export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {
 
 export const ARP_RATE_HINT =
   'Rate: how often a new note starts. T means triplet: three notes in the time of two.';
-export const ARP_OCTAVES_HINT =
-  'Octaves: how many octaves the notes climb before starting again from the bottom.';
+export const ARP_OCTAVES_HINT = 'Octaves: how many octaves the pattern covers.';
 export const ARP_GATE_HINT = 'Gate: how long each note is held before the next one.';
 
 /** The note shown when a part's saved sound is not in the catalogue. */

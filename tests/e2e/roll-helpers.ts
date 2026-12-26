@@ -57,6 +57,8 @@ export function scroller(page: Page): Locator {
 export async function openRoll(page: Page, part: Part): Promise<void> {
   await expander(page, part).click();
   await expect(dialog(page)).toBeVisible();
+  // The dialog opens a frame or more before its drawing is made.
+  await expect(dialog(page).locator('.roll-scroll')).toBeVisible();
 }
 
 export async function closeRoll(page: Page): Promise<void> {

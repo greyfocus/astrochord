@@ -48,7 +48,7 @@ test('Length follows Rate, as set, and reports a choice', async () => {
 test('Length has a hint of its own for Invent, and Random has no Length', async () => {
   const screen = await render(ArpPartBody, props({ on: true }));
   const shown = (hint: string) => screen.getByText(hint, { exact: true });
-  const order = 'Length: how long the order carries on before it starts again.';
+  const order = 'Length: how many bars go by before the pattern starts again.';
   const riff =
     'Length: how long the riff is before it repeats. Longer riffs bring the idea back with a new ending.';
 
@@ -73,4 +73,62 @@ test.each([
   ]) {
     await expect.element(screen.getByText(hint, { exact: true })).toBeVisible();
   }
+});
+
+const lift = (screen: Awaited<ReturnType<typeof render>>) =>
+  screen.getByRole('switch', { name: 'Lift', exact: true });
+
+test.each([2, 4] as const)('Lift comes after a Length of %i bars, with its hint', async (bars) => {
+  const screen = await render(ArpPartBody, props({ on: true, bars }));
+  const hint =
+    "Lift: moves the pattern up the chord's notes for half a bar at a time, so each bar has its own shape. Off, the pattern carries on over the bar line.";
+
+  await expect.element(lift(screen)).toBeVisible();
+  await expect.element(screen.getByText(hint, { exact: true })).toBeVisible();
+  expect(
+    lengths(screen).element().compareDocumentPosition(lift(screen).element()) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+test('Lift shows its state and reports the other one', async () => {
+  const onchange = vi.fn();
+  const screen = await render(ArpPartBody, props({ on: true, bars: 2 }, onchange));
+
+  await expect.element(lift(screen)).toHaveAttribute('aria-checked', 'true');
+  await lift(screen).click();
+  expect(onchange).toHaveBeenLastCalledWith({ lift: false });
+
+  await screen.rerender(props({ on: true, bars: 2, lift: false }, onchange));
+  await expect.element(lift(screen)).toHaveAttribute('aria-checked', 'false');
+  await lift(screen).click();
+  expect(onchange).toHaveBeenLastCalledWith({ lift: true });
+});
+
+test.each([
+  ['at one bar', { bars: 1 }],
+  ['for Random', { bars: 4, mode: 'random' }],
+  ['for Invent', { bars: 4, mode: 'invent' }],
+] as const)('there is no Lift %s', async (_case, settings) => {
+  const screen = await render(ArpPartBody, props({ on: true, ...settings }));
+
+  await expect.element(rateMenu(screen)).toBeVisible();
+  await expect.element(lift(screen)).not.toBeInTheDocument();
+});
+
+test('Lift keeps its value while it is hidden', async () => {
+  const onchange = vi.fn();
+  const off = { on: true, lift: false };
+  const screen = await render(ArpPartBody, props({ ...off, bars: 4 }, onchange));
+
+  await button(screen, '1 bar').click();
+  expect(onchange).toHaveBeenLastCalledWith({ bars: 1 });
+  await screen.rerender(props({ ...off, bars: 1 }, onchange));
+  await screen
+    .getByRole('combobox', { name: 'More orders' })
+    .selectOptions(screen.getByRole('option', { name: 'Invent', exact: true }));
+  expect(onchange).toHaveBeenLastCalledWith({ mode: 'invent' });
+
+  await screen.rerender(props({ ...off, bars: 4 }, onchange));
+  await expect.element(lift(screen)).toHaveAttribute('aria-checked', 'false');
 });

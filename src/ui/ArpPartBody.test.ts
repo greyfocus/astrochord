@@ -124,7 +124,7 @@ test('shows the hints', async () => {
 
   for (const hint of [
     'Rate: how often a new note starts. T means triplet: three notes in the time of two.',
-    'Octaves: how many octaves the notes climb before starting again from the bottom.',
+    'Octaves: how many octaves the pattern covers.',
     'Gate: how long each note is held before the next one.',
   ]) {
     await expect.element(screen.getByText(hint, { exact: true })).toBeVisible();
