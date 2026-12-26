@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Key } from '$core/harmony';
-import { SEMITONES_PER_OCTAVE, midi, noteName, pitchClass } from '$core/theory';
-import type { NoteName } from '$core/theory';
+import { SCALE_NAMES, SEMITONES_PER_OCTAVE, midi, noteName, pitchClass } from '$core/theory';
+import type { NoteName, ScaleName } from '$core/theory';
 
 import { HARD_NAME, KEYS, chordNamed, chordsOf } from './bass-fixtures';
 import { BASS_REGISTER, rootPitch } from './register';
@@ -25,6 +25,9 @@ function nameNear(key: Key, chord: string, next: string, from: number): NoteName
   });
 }
 
+/** The keys of one scale. Each scale is a test of its own, to stay well inside a test's time on CI. */
+const keysOf = (scale: ScaleName): readonly Key[] => KEYS.filter((key) => key.scale === scale);
+
 /** The hard names written over one chord that leads to one root, outside the bar's scale. */
 function hardNamesBefore(context: SpellingContext): readonly NoteName[] {
   const { scale, next } = context;
@@ -38,11 +41,10 @@ function hardNamesBefore(context: SpellingContext): readonly NoteName[] {
 function hardNamesIn(key: Key): readonly NoteName[] {
   const chords = chordsOf(key);
   const roots = [...new Set(chords.map((c) => c.notes[0]))];
-
   const ofKey = keyScale(key);
 
   return chords.flatMap((chord) => {
-    const scale = barScale(key, chord);
+    const scale = barScale(key, chord, ofKey);
 
     return roots.flatMap((next) => hardNamesBefore({ scale, keyScale: ofKey, next }));
   });
@@ -56,10 +58,12 @@ describe('barScale', () => {
     expect(scale.slice(0, 3)).toEqual(['F', 'Ab', 'C']);
   });
 
-  test('gives seven different keys for every chord of every key', () => {
-    for (const key of KEYS) {
+  test.each(SCALE_NAMES)('gives seven different keys for every chord in %s', (name) => {
+    for (const key of keysOf(name)) {
+      const ofKey = keyScale(key);
+
       for (const chord of chordsOf(key)) {
-        const scale = barScale(key, chord);
+        const scale = barScale(key, chord, ofKey);
 
         expect(scale).toHaveLength(7);
         expect(new Set(scale.map(pitchClass)).size).toBe(7);
@@ -95,7 +99,8 @@ describe('spelled', () => {
     expect(() => spelled(midi(30), context)).toThrow(/No name/);
   });
 
-  test('never writes a hard name outside the bar’s scale', () => {
-    expect(KEYS.flatMap(hardNamesIn)).toEqual([]);
+  test.each(SCALE_NAMES)('never writes a hard name outside the bar’s scale in %s', (name) => {
+    expect(keysOf(name)).not.toEqual([]);
+    expect(keysOf(name).flatMap(hardNamesIn)).toEqual([]);
   });
 });
