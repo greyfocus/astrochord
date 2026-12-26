@@ -273,9 +273,9 @@ the recipes of section 3.
 
 | Order | Work | Why here | State |
 |---|---|---|---|
-| 1 | Longer arpeggios (R5, issue 23) | Notes between the steps, which 3 needs | Being built |
+| 1 | Longer arpeggios (R5, issue 23) | Notes between the steps, which 3 needs | Built, with Lift |
 | 2 | **New idea dice** | The largest gain for its size, and later work feeds it | This spec |
-| 3 | More ways to play chords | Seven rhythms and Strum give the recipes more to differ in | Spec proposed |
+| 3 | More ways to play chords | Fourteen rhythms and Strum give the recipes more to differ in | Spec accepted |
 | 4 | Drums (issue 31) | Probably the strongest sign of a style | Needs a spec |
 | 5 | Movement in time: chords that last other than a bar or arrive early, and fills | Large, since the stage and every part count one bar per chord; after the drums, so that fills include them | Needs a spec and an ADR |
 | 6 | Harmonic colour and contour: sus, add9, ninths, a chosen bass note, secondary dominants; voicings that climb | Richer chords, which the melody then has to fit | Needs a spec |
