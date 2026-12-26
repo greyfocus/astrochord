@@ -56,6 +56,19 @@ describe('arrangeProgression with a longer arpeggio', () => {
     expect(bars[1]).not.toBe(bars[0]);
   });
 
+  it('lifts a loop of five bars at four bars, the fifth starting again', () => {
+    const chords = [1, 1, 1, 1, 1].map(() => degree(1));
+    const sequence = arrangedChords(chords, { arp: { ...four, lift: true }, chordsOff: true });
+    const bars = chords.map((_, bar) =>
+      sequence.events.filter((e) => Math.floor(e.start / 16) === bar).map((e) => e.pitch),
+    );
+    const idea = [72, 76, 79, 72, 76, 79, 72, 76];
+    const ending = [72, 76, 79, 72, 79, 84, 76, 79];
+    const contrast = [79, 84, 88, 79, 76, 79, 72, 76];
+
+    expect(bars).toEqual([idea, ending, contrast, ending, idea]);
+  });
+
   it.each(['up', 'invent'] as const)(
     'keeps the first two bars of %s when the loop gets a third',
     (mode) => {

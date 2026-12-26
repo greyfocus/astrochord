@@ -52,7 +52,8 @@ describe('the saved record', () => {
       progression: [{ degree: 1, borrowed: false, seventh: false }, seventhFive],
       parts: {
         chords: { ...DEFAULT_PARTS.chords, voicing: 'open', sound: soundId('soft-pad') },
-        arp: { ...DEFAULT_PARTS.arp, on: true, octaves: 2 },
+        // Without Lift in the record, four bars would load with it off.
+        arp: { ...DEFAULT_PARTS.arp, on: true, octaves: 2, bars: 4, lift: true },
         bass: { ...DEFAULT_PARTS.bass, on: true, pattern: 'walking' },
         levels: { chords: level(80), arp: level(0), bass: level(40) },
       },
