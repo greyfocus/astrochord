@@ -26,6 +26,8 @@
     ARP_OCTAVES_HINT,
     ARP_RATE_HINT,
     LENGTH_LABEL,
+    LIFT_HINT,
+    LIFT_LABEL,
     MORE_LABEL,
     moreSummary,
     ROLL_ARP_LABEL,
@@ -35,6 +37,7 @@
   import RollRow from './RollRow.svelte';
   import SeedField from './SeedField.svelte';
   import SelectField from './SelectField.svelte';
+  import Switch from './Switch.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
   interface Props {
@@ -53,6 +56,7 @@
   const rates = $derived(arpRates(meter));
   const count = $derived(arpSteps(meter, settings.rate));
   const hits = $derived(fittedHits(settings.hits, count));
+  const canLift = $derived(settings.bars > 1 && !isSeeded(settings.mode));
 
   function chooseRate(index: number): void {
     onchange({ rate: pick(rates, index, settings.rate) });
@@ -91,6 +95,16 @@
     onchange={chooseBars}
   />
   <p class="hint">{arpBarsHint(settings.mode)}</p>
+{/if}
+{#if canLift}
+  <Switch
+    label={LIFT_LABEL}
+    on={settings.lift}
+    ontoggle={() => {
+      onchange({ lift: !settings.lift });
+    }}
+  />
+  <p class="hint">{LIFT_HINT}</p>
 {/if}
 <ToggleGroup
   label="Octaves"
