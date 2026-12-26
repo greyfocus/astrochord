@@ -9,7 +9,7 @@ import { chordAt } from './arp-fixtures';
 import { arpeggiate } from './arpeggiate';
 import { arpRates } from './rates';
 import { ARP_MODES, ARP_OCTAVES, DEFAULT_ARP, isSeeded } from './types';
-import type { ArpHits, ArpMode, ArpSettings } from './types';
+import type { ArpHits, ArpMode, ArpNote, ArpSettings } from './types';
 
 const SOFT_PAD: MidiRange = { low: midi(36), high: midi(84) };
 const PLUCK: MidiRange = { low: midi(48), high: midi(96) };
@@ -43,7 +43,7 @@ interface Case {
   readonly range?: MidiRange;
 }
 
-function pitches(given: Case, bar: number): number[] {
+function played(given: Case, bar: number): readonly ArpNote[] {
   return arpeggiate({
     chord: given.chord,
     meter: given.meter ?? '4/4',
@@ -52,8 +52,10 @@ function pitches(given: Case, bar: number): number[] {
     bar,
     random: seededRandom(1),
     riffRandom: seededRandom(1),
-  }).map((n) => n.note.pitch);
+  });
 }
+
+const pitches = (given: Case, bar: number): number[] => played(given, bar).map((n) => n.note.pitch);
 
 /** The bars' notes as letters, each followed by ' for every octave above the arpeggio's first. */
 function letters(given: Case, bars = 4): string[] {
@@ -144,12 +146,12 @@ describe('Lift', () => {
   });
 
   it('lowers only the notes past the top where a whole bar would pass the bottom', () => {
-    const settings = { mode: 'pedal', octaves: 3, rate: '1/16' } as const;
-    const plain = pitches({ chord: BDIM, settings }, 0);
-    const ending = pitches({ chord: BDIM, settings }, 1);
+    const settings = { mode: 'pedal', octaves: 3, rate: '1/32' } as const;
+    const low = 59;
+    // The last note of the first part would be 98; an octave lower, the bar would start at 47.
+    const others = [71, 74, 77, 83, 86, 89, 95, 86, 65, 71, 74, 77, 83, 86, 89, 95];
 
-    expect(plain).toEqual([59, 62, 59, 65, 59, 71, 59, 74, 59, 77, 59, 83, 59, 86, 59, 89]);
-    expect(ending).toEqual([59, 62, 59, 65, 59, 71, 59, 74, 59, 83, 59, 86, 59, 89, 59, 95]);
+    expect(pitches({ chord: BDIM, settings }, 2)).toEqual(others.flatMap((other) => [low, other]));
   });
 });
 
@@ -168,7 +170,7 @@ describe('where Lift does nothing', () => {
   });
 });
 
-/** Rhythms with one note, few and all, some of which leave a half of the bar silent. */
+/** A choice of rhythms, with one note, few and all, some of which leave a half of the bar silent. */
 const RHYTHMS: readonly { hits: ArpHits; rotate: number }[] = [
   { hits: 1, rotate: 0 },
   { hits: 2, rotate: 1 },
@@ -183,7 +185,7 @@ const SETTINGS = CHORDS.flatMap((chord) =>
   METERS.flatMap((meter) => RANGES.map((range) => ({ chord, meter, range }))),
 );
 
-/** Every setting of an order that changes which notes play. */
+/** An order in every chord, meter, range, rate and octave count, with each of the rhythms. */
 function casesOf(mode: ArpMode): Required<Case>[] {
   const shapes = ARP_OCTAVES.flatMap((octaves) =>
     RHYTHMS.map((rhythm) => ({ mode, octaves, ...rhythm })),
@@ -196,49 +198,42 @@ function casesOf(mode: ArpMode): Required<Case>[] {
   );
 }
 
-const SECOND_PART_AT = { '4/4': 4, '3/4': 4, '6/8': 3 } as const;
+/** Where the second part starts, in steps. */
+const SECOND_PART_AT = { '4/4': 8, '3/4': 8, '6/8': 6 } as const;
 
-/** Whether the second part of an eighths bar starts on the note before it. */
+/** Whether the second part of a bar starts on the note before it. */
 function repeats(given: Required<Case>, bar: number): boolean {
-  const notes = pitches(given, bar);
-  const split = SECOND_PART_AT[given.meter];
+  const notes = played(given, bar);
+  const before = notes.filter((n) => n.start < SECOND_PART_AT[given.meter]).length;
+  const split = Math.min(Math.max(before, 1), notes.length - 1);
 
-  return notes[split] === notes[split - 1];
+  return notes.length > 1 && notes[split]?.note.pitch === notes[split - 1]?.note.pitch;
 }
 
 /** What is wrong with a group of four bars; empty when nothing is. */
 function faults(given: Required<Case>): string[] {
-  const [idea = [], ending = [], contrast = [], last = []] = [0, 1, 2, 3].map((bar) =>
-    pitches(given, bar),
-  );
-  const all = [idea, ending, contrast, last].map(String);
+  const bars = [0, 1, 2, 3].map((bar) => pitches(given, bar));
+  const [idea, ending, , last] = bars.map(String);
   const { low, high } = given.range;
   const plain = pitches({ ...given, settings: { ...given.settings, bars: 1 } }, 0);
+  const found = {
+    'the idea is not the order’s own bar': idea !== String(plain),
+    'the bars do not differ': new Set(bars.map(String)).size !== 3,
+    'the ending does not come back': last !== ending,
+    'a note is out of range': bars.flat().some((p) => p < low || p > high),
+    'a second part starts on the note before it': repeats(given, 1) || repeats(given, 2),
+  };
 
-  return [
-    String(idea) === String(plain) ? '' : 'the idea is not the order’s own bar',
-    new Set(all).size === 3 ? '' : 'the bars do not differ',
-    all[3] === all[1] ? '' : 'the ending does not come back',
-    [...ending, ...contrast].every((p) => p >= low && p <= high) ? '' : 'out of range',
-  ].filter((fault) => fault !== '');
+  return Object.entries(found).flatMap(([fault, is]) => (is ? [fault] : []));
 }
 
 describe.each(ORDERS)('Lift in %s', (mode) => {
-  it('varies the bars, within the range, for every setting', () => {
+  it('varies the bars, within the range, with no repeat between their parts', () => {
     const wrong = casesOf(mode)
       .map((given) => ({ given, wrong: faults(given) }))
       .filter((found) => found.wrong.length > 0);
 
     expect(wrong.slice(0, 3)).toEqual([]);
-  });
-
-  it('does not start a second part on the note before it', () => {
-    const eighths = SETTINGS.flatMap((given) =>
-      ARP_OCTAVES.map((octaves) => ({ ...given, settings: { mode, octaves } })),
-    );
-    const wrong = eighths.filter((given) => repeats(given, 1) || repeats(given, 2));
-
-    expect(wrong).toEqual([]);
   });
 
   it('plays the first two bars at both lengths, and starts again after a group', () => {

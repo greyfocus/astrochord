@@ -115,6 +115,12 @@ test('Lift varies the bars of Up, and switches off while it plays, for good', as
   expect(third).not.toEqual(first);
   expect(fourth).toEqual(second);
 
+  await page.reload();
+  await expect(progressionChips(page)).toHaveCount(BARS);
+  await openLane(page, 'arp');
+  await expect(onOff(page, 'Lift')).toHaveAttribute('aria-checked', 'true');
+  expect(await seventhBars()).toEqual([first, second, third, second]);
+
   await tap(page, 'Play');
   await onOff(page, 'Lift').click();
   await tap(page, 'Stop');

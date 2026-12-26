@@ -115,3 +115,20 @@ test.each([
   await expect.element(rateMenu(screen)).toBeVisible();
   await expect.element(lift(screen)).not.toBeInTheDocument();
 });
+
+test('Lift keeps its value while it is hidden', async () => {
+  const onchange = vi.fn();
+  const off = { on: true, lift: false };
+  const screen = await render(ArpPartBody, props({ ...off, bars: 4 }, onchange));
+
+  await button(screen, '1 bar').click();
+  expect(onchange).toHaveBeenLastCalledWith({ bars: 1 });
+  await screen.rerender(props({ ...off, bars: 1 }, onchange));
+  await screen
+    .getByRole('combobox', { name: 'More orders' })
+    .selectOptions(screen.getByRole('option', { name: 'Invent', exact: true }));
+  expect(onchange).toHaveBeenLastCalledWith({ mode: 'invent' });
+
+  await screen.rerender(props({ ...off, bars: 4 }, onchange));
+  await expect.element(lift(screen)).toHaveAttribute('aria-checked', 'false');
+});
