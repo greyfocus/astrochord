@@ -13,13 +13,8 @@ import type { ArpHits, ArpMode, ArpNote, ArpSettings } from './types';
 
 const SOFT_PAD: MidiRange = { low: midi(36), high: midi(84) };
 const PLUCK: MidiRange = { low: midi(48), high: midi(96) };
-/** The range of every sound: Electric piano, Soft pad, Pluck and Round bass. */
-const RANGES: readonly MidiRange[] = [
-  { low: midi(36), high: midi(96) },
-  SOFT_PAD,
-  PLUCK,
-  { low: midi(28), high: midi(84) },
-];
+/** The tight ranges. Electric piano and Round bass end as high as these, and reach lower. */
+const RANGES: readonly MidiRange[] = [SOFT_PAD, PLUCK];
 const METERS: readonly Meter[] = ['4/4', '3/4', '6/8'];
 const ORDERS = ARP_MODES.filter((mode) => !isSeeded(mode));
 
@@ -180,21 +175,15 @@ const RHYTHMS: readonly { hits: ArpHits; rotate: number }[] = [
   { hits: 'all', rotate: 0 },
 ];
 
-/** Every chord, meter and range. */
-const SETTINGS = CHORDS.flatMap((chord) =>
-  METERS.flatMap((meter) => RANGES.map((range) => ({ chord, meter, range }))),
-);
-
-/** An order in every chord, meter, range, rate and octave count, with each of the rhythms. */
-function casesOf(mode: ArpMode): Required<Case>[] {
+/** An order in every chord, range, rate and octave count, with each of the rhythms. */
+function casesOf(mode: ArpMode, meter: Meter): Required<Case>[] {
   const shapes = ARP_OCTAVES.flatMap((octaves) =>
     RHYTHMS.map((rhythm) => ({ mode, octaves, ...rhythm })),
   );
+  const settings = arpRates(meter).flatMap((rate) => shapes.map((shape) => ({ ...shape, rate })));
 
-  return SETTINGS.flatMap((given) =>
-    arpRates(given.meter).flatMap((rate) =>
-      shapes.map((shape) => ({ ...given, settings: { ...shape, rate } })),
-    ),
+  return CHORDS.flatMap((chord) =>
+    RANGES.flatMap((range) => settings.map((s) => ({ chord, meter, range, settings: s }))),
   );
 }
 
@@ -202,9 +191,8 @@ function casesOf(mode: ArpMode): Required<Case>[] {
 const SECOND_PART_AT = { '4/4': 8, '3/4': 8, '6/8': 6 } as const;
 
 /** Whether the second part of a bar starts on the note before it. */
-function repeats(given: Required<Case>, bar: number): boolean {
-  const notes = played(given, bar);
-  const before = notes.filter((n) => n.start < SECOND_PART_AT[given.meter]).length;
+function repeats(notes: readonly ArpNote[], meter: Meter): boolean {
+  const before = notes.filter((n) => n.start < SECOND_PART_AT[meter]).length;
   const split = Math.min(Math.max(before, 1), notes.length - 1);
 
   return notes.length > 1 && notes[split]?.note.pitch === notes[split - 1]?.note.pitch;
@@ -212,7 +200,8 @@ function repeats(given: Required<Case>, bar: number): boolean {
 
 /** What is wrong with a group of four bars; empty when nothing is. */
 function faults(given: Required<Case>): string[] {
-  const bars = [0, 1, 2, 3].map((bar) => pitches(given, bar));
+  const group = [0, 1, 2, 3].map((bar) => played(given, bar));
+  const bars = group.map((notes) => notes.map((n) => n.note.pitch));
   const [idea, ending, , last] = bars.map(String);
   const { low, high } = given.range;
   const plain = pitches({ ...given, settings: { ...given.settings, bars: 1 } }, 0);
@@ -221,20 +210,27 @@ function faults(given: Required<Case>): string[] {
     'the bars do not differ': new Set(bars.map(String)).size !== 3,
     'the ending does not come back': last !== ending,
     'a note is out of range': bars.flat().some((p) => p < low || p > high),
-    'a second part starts on the note before it': repeats(given, 1) || repeats(given, 2),
+    // The idea is the order's own, which may repeat a note there.
+    'a second part starts on the note before it': group
+      .slice(1)
+      .some((notes) => repeats(notes, given.meter)),
   };
 
   return Object.entries(found).flatMap(([fault, is]) => (is ? [fault] : []));
 }
 
 describe.each(ORDERS)('Lift in %s', (mode) => {
-  it('varies the bars, within the range, with no repeat between their parts', () => {
-    const wrong = casesOf(mode)
-      .map((given) => ({ given, wrong: faults(given) }))
-      .filter((found) => found.wrong.length > 0);
+  // By meter, so that no single test is long on a slow machine.
+  it.each(METERS)(
+    'varies the bars of %s, in range, with no repeat between their parts',
+    (meter) => {
+      const wrong = casesOf(mode, meter)
+        .map((given) => ({ given, wrong: faults(given) }))
+        .filter((found) => found.wrong.length > 0);
 
-    expect(wrong.slice(0, 3)).toEqual([]);
-  });
+      expect(wrong.slice(0, 3)).toEqual([]);
+    },
+  );
 
   it('plays the first two bars at both lengths, and starts again after a group', () => {
     const at = (bars: 2 | 4, bar: number) => pitches({ chord: C, settings: { mode, bars } }, bar);
