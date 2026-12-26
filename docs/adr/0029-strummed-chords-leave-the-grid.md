@@ -1,7 +1,7 @@
 # 0029. Strummed chords leave the grid
 
 - **Date:** 2026-12-25
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0011 (notes are always on the grid)
 
 ## Context
