@@ -102,8 +102,10 @@ export interface ArpSettings {
   readonly hits: ArpHits;
   /** How many steps the pattern moves later. */
   readonly rotate: number;
-  /** How long Invent and the orders run; Random ignores it. */
+  /** How many bars pass before Invent and the orders start again; Random ignores it. */
   readonly bars: ArpBars;
+  /** Whether the orders lift their pattern over 2 and 4 bars, instead of carrying it on. */
+  readonly lift: boolean;
 }
 
 export const DEFAULT_ARP: ArpSettings = {
@@ -114,6 +116,7 @@ export const DEFAULT_ARP: ArpSettings = {
   hits: 'all',
   rotate: 0,
   bars: 1,
+  lift: true,
 };
 
 /** One arpeggio note; the start is counted within the bar. */

@@ -1,4 +1,4 @@
-import { MIDI_RANGE, SEMITONES_PER_OCTAVE } from '$core/theory';
+import { MIDI_RANGE, SEMITONES_PER_OCTAVE, midi } from '$core/theory';
 import type { MidiRange } from '$core/theory';
 import { closeVoicing, transposed } from '$core/voicing';
 import type { VoicedChord, VoicedNote } from '$core/voicing';
@@ -55,4 +55,19 @@ export function arpTones(
   }
 
   return tones;
+}
+
+/** The tone at a place counted from the lowest; places past the highest go on in the octave above. */
+export function toneAt(tones: readonly VoicedNote[], place: number): VoicedNote {
+  const tone = tones[place % tones.length];
+
+  if (tone === undefined) {
+    throw new RangeError(`No tone ${String(place)} among ${String(tones.length)}`);
+  }
+
+  const { bottom, top } = span(tones);
+  const octaves = Math.ceil((top - bottom) / SEMITONES_PER_OCTAVE);
+  const above = octaves * Math.floor(place / tones.length) * SEMITONES_PER_OCTAVE;
+
+  return { name: tone.name, pitch: midi(tone.pitch + above) };
 }

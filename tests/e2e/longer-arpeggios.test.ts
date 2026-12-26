@@ -1,4 +1,7 @@
-/** Long and fast arpeggios: a four-bar Invent in triplets (the longer arpeggios spec, section 10). */
+/**
+ * Long and fast arpeggios: a four-bar Invent in triplets (the longer arpeggios spec, section 10), and
+ * Lift (its spec, section 6).
+ */
 import { expect, test, type Page } from '@playwright/test';
 import {
   grid,
@@ -23,18 +26,18 @@ const SMALL_PHONE = { width: 360, height: 740 };
 
 watchPage();
 
-const SAME_CHORD_FOUR_TIMES = {
+/** The squares of a bar at 1/8, which is shown in sixteenths. */
+const SIXTEENTHS = 16;
+
+/** The same chord in every bar, on the first degree. */
+const sameChord = (seventh: boolean) => ({
   version: 1,
-  progression: Array.from({ length: BARS }, () => ({
-    degree: 1,
-    borrowed: false,
-    seventh: false,
-  })),
+  progression: Array.from({ length: BARS }, () => ({ degree: 1, borrowed: false, seventh })),
   parts: { chords: { on: true }, arp: { on: false } },
-};
+});
 
 async function setUp(page: Page): Promise<void> {
-  await openSaved(page, SAME_CHORD_FOUR_TIMES);
+  await openSaved(page, sameChord(false));
   await expect(progressionChips(page)).toHaveCount(BARS);
   await openLane(page, 'arp');
   await onOff(page, 'Arpeggiator').click();
@@ -44,17 +47,17 @@ async function setUp(page: Page): Promise<void> {
 }
 
 /** The squares of each bar's grid in turn: a bar is shown once its chord has been opened. */
-async function bars(page: Page): Promise<(string | null)[][]> {
+async function bars(page: Page, chord = 'C · I', cells = CELLS): Promise<(string | null)[][]> {
   const shown: (string | null)[][] = [];
 
   for (let bar = 1; bar <= BARS; bar += 1) {
     const caption = `Arpeggiator, bar ${String(bar)} of ${String(BARS)}`;
 
     // The chords' sheet takes the card's place and keeps its bar; its row of parts keeps it too.
-    await openChord(page, `C · I, chord ${String(bar)}`);
+    await openChord(page, `${chord}, chord ${String(bar)}`);
     await openLane(page, 'chords');
     await switchPart(page, /^Arp/);
-    await expect(grid(page, caption)).toHaveCount(CELLS);
+    await expect(grid(page, caption)).toHaveCount(cells);
     shown.push(await gridSquares(page, caption));
   }
 
@@ -92,4 +95,41 @@ test('its large notes open, play and close, and nothing overflows at 360 px', as
   await inDialog(page, 'Stop').click();
   await closeRoll(page);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('Lift varies the bars of Up, and switches off while it plays, for good', async ({ page }) => {
+  const seventhBars = () => bars(page, 'Cmaj7 · Imaj7', SIXTEENTHS);
+
+  await openSaved(page, sameChord(true));
+  await expect(progressionChips(page)).toHaveCount(BARS);
+  await openLane(page, 'arp');
+  await onOff(page, 'Arpeggiator').click();
+  await expect(onOff(page, 'Lift')).toHaveCount(0);
+  await tap(page, '4 bars');
+  await expect(onOff(page, 'Lift')).toHaveAttribute('aria-checked', 'true');
+
+  const [first, second, third, fourth] = await seventhBars();
+
+  expect(second).not.toEqual(first);
+  expect(third).not.toEqual(second);
+  expect(third).not.toEqual(first);
+  expect(fourth).toEqual(second);
+
+  await page.reload();
+  await expect(progressionChips(page)).toHaveCount(BARS);
+  await openLane(page, 'arp');
+  await expect(onOff(page, 'Lift')).toHaveAttribute('aria-checked', 'true');
+  expect(await seventhBars()).toEqual([first, second, third, second]);
+
+  await tap(page, 'Play');
+  await onOff(page, 'Lift').click();
+  await tap(page, 'Stop');
+  await expect(onOff(page, 'Lift')).toHaveAttribute('aria-checked', 'false');
+  expect(await seventhBars()).toEqual([first, first, first, first]);
+
+  await page.reload();
+  await expect(progressionChips(page)).toHaveCount(BARS);
+  await openLane(page, 'arp');
+  await expect(onOff(page, 'Lift')).toHaveAttribute('aria-checked', 'false');
+  expect(await seventhBars()).toEqual([first, first, first, first]);
 });
