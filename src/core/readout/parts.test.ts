@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { soundId, velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
-import { duration, step, stepCount } from '$core/time';
+import { duration, position, stepCount } from '$core/time';
 
 import { partSequence } from '.';
 
 function note(at: number, pitch: number, part: Part): NoteEvent {
   return {
-    step: step(at),
+    start: position(at),
     length: duration(1),
     pitch: midi(pitch),
     name: pitchName(noteName('C'), midi(pitch)),

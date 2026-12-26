@@ -6,7 +6,9 @@
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { partSequence } from '$core/readout';
+  import type { StepCount } from '$core/time';
 
+  import { afterFrame } from './after-frame.js';
   import type { Conductor } from './conductor.svelte.js';
   import { LANE_NAMES, PARTS_LABEL, partRowLabel } from './part-copy.js';
   import PlayBar from './PlayBar.svelte';
@@ -21,6 +23,8 @@
   interface Props {
     part: Part;
     studio: Studio;
+    /** How many cells a bar of the part is shown in. */
+    cells: StepCount;
     conductor: Conductor;
     reveal: Reveal;
     status: string;
@@ -29,7 +33,7 @@
     ontoggle: () => void;
   }
 
-  const { part, studio, conductor, reveal, status, quiet, ontoggle }: Props = $props();
+  const { part, studio, cells, conductor, reveal, status, quiet, ontoggle }: Props = $props();
   const titleId = $props.id();
 
   let dialog = $state<HTMLDialogElement>();
@@ -38,6 +42,34 @@
   const meter = $derived(studio.settings.meter);
   /** The same object until the notes change, which the scroller takes to mean new notes. */
   const sequence = $derived(partSequence(studio.sequence, part));
+
+  /*
+   * The dialog opens first, then the drawing is made, then the list of the notes, each in its own
+   * task, and another part's list comes after its drawing too: all at once, a long fast loop holds
+   * up the player for longer than it hands over ahead.
+   */
+  let opened = $state(false);
+  /** The part whose notes are listed. */
+  let listed = $state<Part | null>(null);
+
+  $effect(() => {
+    if (!opened) {
+      return afterFrame(() => {
+        opened = true;
+      });
+    }
+
+    const next = part;
+
+    if (listed === next) return;
+
+    // Forgotten at once, so that a quick switch there and back lists it afresh too.
+    listed = null;
+
+    return afterFrame(() => {
+      listed = next;
+    });
+  });
 
   // The heading takes focus, so that Space plays at once.
   $effect(() => {
@@ -91,22 +123,27 @@
     </button>
   </header>
   <div class="notes">
-    <RollScroller
-      {part}
-      {sequence}
-      chords={studio.chords}
-      {meter}
-      position={conductor.position}
-      label={rollAreaLabel(part)}
-      current={conductor.currentBar}
-      opensAt={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
-    />
+    {#if opened}
+      <RollScroller
+        {part}
+        {sequence}
+        chords={studio.chords}
+        {meter}
+        {cells}
+        position={conductor.position}
+        label={rollAreaLabel(part)}
+        current={conductor.currentBar}
+        opensAt={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
+      />
+    {/if}
   </div>
   <p class="hint">{NOTES_HINT}</p>
   <ul class="visually-hidden">
-    {#each barTexts(sequence, studio.chords, meter) as text (text)}
-      <li>{text}</li>
-    {/each}
+    {#if listed === part}
+      {#each barTexts(sequence, studio.chords, meter, cells) as text (text)}
+        <li>{text}</li>
+      {/each}
+    {/if}
   </ul>
   <div class="foot">
     <PlayBar

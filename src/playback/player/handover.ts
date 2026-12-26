@@ -1,0 +1,80 @@
+/** Which notes of a loop to hand to the engine, and when each sounds and ends. */
+import type { NoteEvent, Sequence } from '$core/arrangement';
+import { comparePlaces, position, runsPast, seconds, step } from '$core/time';
+import type { Position, Seconds, Step } from '$core/time';
+
+import type { Channel } from './channels';
+import type { SoundNote } from './engine';
+import { coveringAt, stepTime } from './schedule';
+import type { Timeline } from './schedule';
+
+/** A sequence, with its events by the step they start in. */
+export interface Loop {
+  readonly sequence: Sequence;
+  readonly byStep: ReadonlyMap<Step, readonly NoteEvent[]>;
+}
+
+/** An event as a note of `channel` from one absolute place to another. */
+export function toNote(
+  { event, channel }: { readonly event: NoteEvent; readonly channel: Channel },
+  timeline: Timeline,
+  { from, to }: { readonly from: number; readonly to: number },
+): SoundNote {
+  const time = stepTime(timeline, position(from));
+
+  return {
+    channel,
+    sound: event.sound,
+    pitch: event.pitch,
+    velocity: event.velocity,
+    time,
+    duration: seconds(stepTime(timeline, position(to)) - time),
+    articulation: event.articulation,
+  };
+}
+
+/**
+ * The notes that start in the absolute step `at`, each at its own time. One that runs past the
+ * step `cut`, where a changed tempo strikes it again, is given only up to it.
+ */
+export function stepNotes(
+  { sequence, byStep }: Loop,
+  timeline: Timeline,
+  at: Step,
+  cut: Step | null = null,
+): readonly SoundNote[] {
+  const loopStep = step(at % sequence.length);
+  const loopStart = at - loopStep;
+
+  return (byStep.get(loopStep) ?? []).map((e) => {
+    const past = cut !== null && runsPast(e, position(cut - loopStart));
+    const to = past ? cut : loopStart + e.start + e.length;
+
+    return toNote({ event: e, channel: e.part }, timeline, { from: loopStart + e.start, to });
+  });
+}
+
+/**
+ * What covers the absolute step `at` but began earlier in its bar, to be struck again there for
+ * the rest of its length: the notes starting at or after the step `since` and before the time
+ * `before`.
+ */
+export function joiningNotes(
+  { sequence }: Loop,
+  timeline: Timeline,
+  { at, since, before }: { readonly at: Step; readonly since: Step; readonly before: Seconds },
+): readonly SoundNote[] {
+  const loopStep = step(at % sequence.length);
+  const here: Position = position(loopStep);
+  const startOf = (e: NoteEvent) => position(at - loopStep + e.start);
+
+  return coveringAt(sequence, here)
+    .filter((e) => comparePlaces(e.start, here) < 0)
+    .filter((e) => comparePlaces(startOf(e), position(since)) >= 0)
+    .filter((e) => stepTime(timeline, startOf(e)) < before)
+    .map((e) => {
+      const to = at - loopStep + e.start + e.length;
+
+      return toNote({ event: e, channel: e.part }, timeline, { from: at, to });
+    });
+}

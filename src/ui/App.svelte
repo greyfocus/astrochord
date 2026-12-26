@@ -16,6 +16,7 @@
   import PlayBar from './PlayBar.svelte';
   import { Reveal } from './reveal.svelte.js';
   import RollView from './RollView.svelte';
+  import { partCells } from './part-cells.js';
   import Shell from './Shell.svelte';
   import { shownBar } from './shown-bar.js';
   import { SoundChooser } from './sound-chooser.svelte.js';
@@ -164,6 +165,7 @@
   <RollView
     part={reveal.roll}
     {studio}
+    cells={partCells(reveal.roll, studio.parts.arp, studio.settings.meter)}
     {conductor}
     {reveal}
     {status}

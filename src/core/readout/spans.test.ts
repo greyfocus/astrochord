@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { soundId, velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
-import { duration, position, step, stepCount } from '$core/time';
+import { duration, position, stepCount } from '$core/time';
 
 import { keyboardSpan, pitchSpan, soundingAt } from '.';
 
@@ -11,7 +11,7 @@ const QUARTER = 0.25;
 
 function arpNote(at: number, pitch: number, name: string): NoteEvent {
   return {
-    step: step(at),
+    start: position(at),
     length: duration(QUARTER),
     pitch: midi(pitch),
     name: pitchName(noteName(name), midi(pitch)),
@@ -36,6 +36,24 @@ describe('soundingAt', () => {
   it('includes a note at its start and not at its end', () => {
     expect(soundingAt(sequence, position(1)).map((e) => e.pitch)).toEqual([64]);
     expect(soundingAt(sequence, position(1.25))).toEqual([]);
+  });
+});
+
+describe('soundingAt with triplets', () => {
+  it('finds one note at each sixteenth triplet start', () => {
+    const starts = Array.from({ length: 96 }, (_, slot) => (slot * 4) / 6);
+    const triplets: Sequence = {
+      events: starts.map((at) => ({
+        ...arpNote(0, 60, 'C'),
+        start: position(at),
+        length: duration(4 / 6),
+      })),
+      length: stepCount(64),
+    };
+
+    expect(starts.map((at) => soundingAt(triplets, position(at)).length)).toEqual(
+      starts.map(() => 1),
+    );
   });
 });
 

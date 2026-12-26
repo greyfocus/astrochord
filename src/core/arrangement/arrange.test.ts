@@ -11,7 +11,7 @@ import type { Sequence } from '.';
 import { arranged, degree, narrow, other, wide } from './arrange-fixtures';
 
 function namesAt(sequence: Sequence, at: number, part: 'chords' | 'arp' = 'chords'): string[] {
-  return sequence.events.filter((e) => e.step === at && e.part === part).map((e) => e.name);
+  return sequence.events.filter((e) => e.start === at && e.part === part).map((e) => e.name);
 }
 
 describe('arrangeProgression with the chord part', () => {
@@ -51,7 +51,7 @@ describe('arrangeProgression with the chord part', () => {
     const lowToHigh = [60, 64, 67];
 
     expect(broken.events.every((e) => lowToHigh.includes(e.pitch))).toBe(true);
-    expect(new Set(broken.events.map((e) => e.step)).size).toBe(broken.events.length);
+    expect(new Set(broken.events.map((e) => e.start)).size).toBe(broken.events.length);
     expect(broken.events.slice(0, 4).map((e) => e.pitch)).toEqual([60, 64, 67, 60]);
   });
 
@@ -119,7 +119,7 @@ describe('arrangeProgression with the arpeggiator', () => {
     const again = arranged([1, 1], { arp: settings });
     const pitches = (from: number, to: number): number[] =>
       first.events
-        .filter((e) => e.part === 'arp' && e.step >= from && e.step < to)
+        .filter((e) => e.part === 'arp' && e.start >= from && e.start < to)
         .map((e) => e.pitch);
 
     expect(first).toEqual(again);
@@ -138,7 +138,7 @@ describe('arrangePreview', () => {
 
     expect(previewLength('3/4')).toBe(6);
     expect(sequence.length).toBe(6);
-    expect(sequence.events.map((e) => [e.step, e.length, e.pitch, e.name, e.part])).toEqual([
+    expect(sequence.events.map((e) => [e.start, e.length, e.pitch, e.name, e.part])).toEqual([
       [0, 6, 60, 'C3', 'chords'],
       [0, 6, 64, 'E3', 'chords'],
       [0, 6, 67, 'G3', 'chords'],
@@ -153,7 +153,7 @@ describe('the arpeggiator seed', () => {
     sequence.events.filter((e) => e.part === 'arp').map((e) => e.pitch);
   const barPitches = (sequence: Sequence, bar: number): number[] =>
     sequence.events
-      .filter((e) => e.part === 'arp' && e.step >= bar * 16 && e.step < (bar + 1) * 16)
+      .filter((e) => e.part === 'arp' && e.start >= bar * 16 && e.start < (bar + 1) * 16)
       .map((e) => e.pitch);
   const expectedBar = (d: Degree, bar: number, seed: number): number[] =>
     arpeggiate({
@@ -161,6 +161,7 @@ describe('the arpeggiator seed', () => {
       meter: '4/4',
       settings: random,
       range: other.range,
+      bar,
       random: seededRandom(seed + bar),
       riffRandom: seededRandom(seed),
     }).map((n) => n.note.pitch);
@@ -199,7 +200,7 @@ describe('arrangePair', () => {
   };
 
   const summary = (sequence: Sequence): unknown[][] =>
-    sequence.events.map((e) => [e.step, e.length, e.pitch, e.name]);
+    sequence.events.map((e) => [e.start, e.length, e.pitch, e.name]);
 
   it('strikes the first chord at step 0 and the second at half a bar', () => {
     const sequence = pair('4/4');

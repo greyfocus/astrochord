@@ -1,6 +1,7 @@
 <script lang="ts">
   import { euclid, fittedRotate } from '$core/arpeggio';
-  import type { StepCount } from '$core/time';
+  import { beatLength, stepsPerBar } from '$core/time';
+  import type { Meter, StepCount } from '$core/time';
   import type { ArpPartSettings } from '$state/parts';
 
   import {
@@ -19,12 +20,13 @@
 
   interface Props {
     settings: ArpPartSettings;
+    meter: Meter;
     steps: StepCount;
     hits: number;
     onchange: (change: Partial<ArpPartSettings>) => void;
   }
 
-  const { settings, steps, hits, onchange }: Props = $props();
+  const { settings, meter, steps, hits, onchange }: Props = $props();
 
   const rotate = $derived(fittedRotate(settings.rotate, steps));
   const thinned = $derived(hits < steps);
@@ -36,6 +38,14 @@
   const pattern = $derived(euclid(hits, steps, rotate));
   const played = $derived(pattern.flatMap((plays, at) => (plays ? [at] : [])));
   const named = $derived(namedRhythm(hits, steps));
+  const beatCount = $derived(stepsPerBar(meter) / beatLength(meter));
+  /** The marks that stay on one row: a beat's, or all where the beats do not share the steps. */
+  const groupSize = $derived(Number.isInteger(steps / beatCount) ? steps / beatCount : steps);
+  const groups = $derived(
+    Array.from({ length: steps / groupSize }, (_, group) =>
+      pattern.slice(group * groupSize, (group + 1) * groupSize),
+    ),
+  );
 
   function chooseHits(index: number): void {
     onchange({ hits: index === 0 ? 'all' : index });
@@ -56,9 +66,20 @@
     onchange={chooseHits}
   />
   {#if thinned}
-    <div class="pattern" role="img" aria-label={patternLabel(played, steps)}>
-      {#each pattern as plays, at (at)}
-        <span class:plays>{plays ? PATTERN_PLAYS : PATTERN_SILENT}</span>
+    <div
+      class="pattern even-rows"
+      class:halves={groups.length % 2 === 0}
+      role="img"
+      aria-label={patternLabel(played, steps)}
+      style:--group-size={groupSize}
+      style:--beat-count={groups.length}
+    >
+      {#each groups as group, index (index)}
+        <span class="beat">
+          {#each group as plays, at (at)}
+            <span class:plays>{plays ? PATTERN_PLAYS : PATTERN_SILENT}</span>
+          {/each}
+        </span>
       {/each}
     </div>
     {#if named !== undefined}
@@ -89,12 +110,19 @@
     font-weight: bold;
   }
 
+  /* The beats wrap as the step grid's do (.even-rows): a mark needs 1em. */
   .pattern {
+    --beat-least: calc(var(--group-size) * 1em);
+    --beat-gap: 0px;
+
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .beat {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    text-align: center;
-    color: var(--muted);
   }
 
   .plays {

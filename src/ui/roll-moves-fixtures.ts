@@ -2,7 +2,7 @@
 import { expect } from 'vitest';
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { midi, noteName, pitchName } from '$core/theory';
-import { duration, step, stepCount } from '$core/time';
+import { duration, position, stepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { LOOP, NEAR, box, mount, sizeTo } from './roll-fixtures';
 import type { Setup } from './roll-fixtures';
@@ -136,7 +136,7 @@ export async function openRoll(setup: Setup = {}) {
 /** A note of a sixteenth at each of these steps and pitches, over sixteen bars. */
 function sequenceOf(notes: readonly { at: number; pitch: number }[]): Sequence {
   const events = notes.map(({ at, pitch }) => ({
-    step: step(at),
+    start: position(at),
     length: duration(1),
     pitch: midi(pitch),
     name: pitchName(noteName('C'), midi(pitch)),

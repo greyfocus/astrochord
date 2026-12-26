@@ -7,9 +7,10 @@
   import { roomAfter } from '$core/readout';
   import { displayName, midi } from '$core/theory';
   import type { MidiRange } from '$core/theory';
-  import { beatLength, countLength, stepsPerBar } from '$core/time';
-  import type { Meter, Position } from '$core/time';
+  import { cellsPerCount, stepOf, stepsPerBar } from '$core/time';
+  import type { Meter, Position, StepCount } from '$core/time';
 
+  import { afterFrame } from './after-frame.js';
   import { isBlackKey } from './keys.js';
   import RollName from './RollName.svelte';
 
@@ -18,6 +19,8 @@
     sequence: Sequence;
     rows: MidiRange;
     meter: Meter;
+    /** How many cells a bar is shown in: a line stands before each. */
+    cells: StepCount;
     stepWidth: number;
     rowHeight: number;
     /** The loop position sounding now; null when stopped. */
@@ -26,7 +29,8 @@
     firstBar: () => number;
   }
 
-  const { part, sequence, rows, meter, stepWidth, rowHeight, position, firstBar }: Props = $props();
+  const { part, sequence, rows, meter, cells, stepWidth, rowHeight, position, firstBar }: Props =
+    $props();
 
   /**
    * The most notes added to the drawing at once. A long loop's come in batches, with room between
@@ -54,7 +58,7 @@
   const from = $derived(
     Math.max(
       0,
-      sequence.events.findIndex((event) => event.step >= (firstStep ?? 0)),
+      sequence.events.findIndex((event) => stepOf(event.start) >= (firstStep ?? 0)),
     ),
   );
   let drawn = $state(0);
@@ -66,38 +70,31 @@
     if (drawn >= total) return;
 
     const next = Math.min(total, drawn + BATCH);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    // In a task after the frame's: batches in the frames' own tasks starve the player's ticks.
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => {
-        firstStep ??= firstBar() * stepsPerBar(meter);
-        drawn = next;
-      });
-    });
 
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
+    return afterFrame(() => {
+      firstStep ??= firstBar() * stepsPerBar(meter);
+      drawn = next;
+    });
   });
 
-  /** The line before a step. Only a 6/8 bar has one for its halves. */
-  function lineAt(at: number): Line {
-    const within = at % stepsPerBar(meter);
+  /** The line before a cell of the loop. Only a 6/8 bar has one for its halves. */
+  function lineAt(cell: number): Line {
+    const within = cell % cells;
 
     if (within === 0) return 'bar';
 
-    if (meter === '6/8' && within === beatLength(meter)) return 'half';
+    if (meter === '6/8' && within * 2 === cells) return 'half';
 
-    return within % countLength(meter) === 0 ? 'count' : 'step';
+    return within % cellsPerCount(cells, meter) === 0 ? 'count' : 'step';
   }
 
   /** One path for each kind of line, the fainter first. */
   const lines = $derived.by(() => {
     const paths: Record<Line, string> = { step: '', count: '', half: '', bar: '' };
+    const size = stepsPerBar(meter);
 
-    for (let at = 0; at < sequence.length; at += 1) {
-      paths[lineAt(at)] += `M${String(at)} 0V${String(pitches.length)}`;
+    for (let cell = 0; cell < (sequence.length / size) * cells; cell += 1) {
+      paths[lineAt(cell)] += `M${String((cell * size) / cells)} 0V${String(pitches.length)}`;
     }
 
     return Object.entries(paths);
@@ -130,7 +127,7 @@
       {@const nameWidth = (room[index] ?? 0) * stepWidth}
       <div
         class="slot"
-        style:left="{event.step * stepWidth}px"
+        style:left="{event.start * stepWidth}px"
         style:top="{(rows.high - event.pitch) * rowHeight}px"
         style:width="{nameWidth}px"
         style:height="{rowHeight}px"
@@ -140,7 +137,7 @@
           class="note"
           data-note
           data-pitch={event.pitch}
-          data-step={event.step}
+          data-step={event.start}
           style:width="{event.length * stepWidth - NOTE_GAP}px"
         >
           <div class="ink" style:width="{nameWidth}px" style:height="{rowHeight}px">

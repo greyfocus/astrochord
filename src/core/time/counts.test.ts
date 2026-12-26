@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { beatLength, countAt, countLength, step } from '.';
+import { beatLength, cellsPerCount, countAt, countLength, step, stepCount } from '.';
 import type { Meter } from '.';
 
 describe('countLength', () => {
@@ -12,6 +12,19 @@ describe('countLength', () => {
 
   it('leaves the beat of 6/8 a dotted quarter', () => {
     expect(beatLength('6/8')).toBe(6);
+  });
+});
+
+describe('cellsPerCount', () => {
+  it.each<[Meter, number, number]>([
+    ['4/4', 16, 4],
+    ['4/4', 12, 3],
+    ['4/4', 32, 8],
+    ['3/4', 18, 6],
+    ['6/8', 12, 2],
+    ['6/8', 24, 4],
+  ])('gives a count of %s, in a bar of %i cells, %i of them', (meter, cells, perCount) => {
+    expect(cellsPerCount(stepCount(cells), meter)).toBe(perCount);
   });
 });
 

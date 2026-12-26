@@ -23,6 +23,8 @@
   const MIN_NOTE_PIXELS = 3;
   /** The space after each note, in pixels, which parts it from one that follows at its pitch. */
   const NOTE_GAP_PIXELS = 1;
+  /** The least a note is drawn wide, in pixels, however short it is. */
+  const MIN_NOTE_WIDTH_PIXELS = 1;
 
   // The box's size, which turns pixels into the drawing's own units; 0 until it is measured.
   let width = $state(0);
@@ -34,7 +36,8 @@
   /** The pitch whose row is the top one; the notes are centred in the rows. */
   const top = $derived((span === null ? 0 : span.high) + (rows - used) / 2);
   const tall = $derived(height === 0 ? 1 : Math.max((MIN_NOTE_PIXELS * rows) / height, 1));
-  const gap = $derived(width === 0 ? 0 : (NOTE_GAP_PIXELS * sequence.length) / width);
+  /** A pixel across, in steps; 0 until the box is measured. */
+  const pixel = $derived(width === 0 ? 0 : sequence.length / width);
   const size = $derived(stepsPerBar(meter));
 
   /** The top of a note's mark, centred on its row and kept inside the drawing. */
@@ -59,9 +62,9 @@
         data-part={event.part}
         data-pitch={event.pitch}
         data-length={event.length}
-        x={event.step}
+        x={event.start}
         y={markTop(event.pitch)}
-        width={event.length - gap}
+        width={Math.max(event.length - NOTE_GAP_PIXELS * pixel, MIN_NOTE_WIDTH_PIXELS * pixel)}
         height={tall}
       />
     {/each}

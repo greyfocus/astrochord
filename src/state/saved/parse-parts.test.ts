@@ -17,6 +17,7 @@ const FULL = {
     seed: 123,
     hits: 3,
     rotate: 2,
+    bars: 4,
   },
   bass: {
     on: true,
@@ -52,6 +53,7 @@ describe('parseParts', () => {
         seed: 123,
         hits: 3,
         rotate: 2,
+        bars: 4,
       },
     });
   });
@@ -77,13 +79,29 @@ describe('parseParts', () => {
     expect(parseParts({ ...FULL, arp: [] }).arp).toEqual(DEFAULT_PARTS.arp);
   });
 
+  it('loads a fast triplet rate and the most hits and rotation', () => {
+    const arp = { ...FULL.arp, rate: '1/16T', hits: 31, rotate: 31 };
+
+    expect(parseParts({ ...FULL, arp }).arp).toEqual(arp);
+  });
+
+  it.each([1, 2, 4])('keeps a length of %i bars, in Random too', (bars) => {
+    const arp = { ...FULL.arp, mode: 'random', bars };
+
+    expect(parseParts({ ...FULL, arp }).arp.bars).toBe(bars);
+  });
+
+  it.each([undefined, 3, '2'])('loads a length of %j as one bar', (bars) => {
+    expect(parseParts({ ...FULL, arp: { ...FULL.arp, bars } }).arp.bars).toBe(1);
+  });
+
   it.each([
     ['chords', 'voicing', 'wide'],
     ['chords', 'voiceLeading', 'yes'],
     ['chords', 'pattern', 'samba'],
     ['arp', 'on', 1],
     ['arp', 'mode', 'chaos'],
-    ['arp', 'rate', '1/32'],
+    ['arp', 'rate', '1/64'],
     ['arp', 'octaves', 4],
     ['arp', 'octaves', 1.5],
     ['arp', 'gate', 'staccato'],
@@ -92,11 +110,11 @@ describe('parseParts', () => {
     ['arp', 'seed', 2 ** 32],
     ['arp', 'seed', '7'],
     ['arp', 'hits', 0],
-    ['arp', 'hits', 16],
+    ['arp', 'hits', 32],
     ['arp', 'hits', 1.5],
     ['arp', 'hits', '3'],
     ['arp', 'rotate', -1],
-    ['arp', 'rotate', 16],
+    ['arp', 'rotate', 32],
     ['arp', 'rotate', 1.5],
   ] as const)('falls back for %s.%s = %j and keeps the other fields', (part, field, value) => {
     const other = part === 'chords' ? 'arp' : 'chords';

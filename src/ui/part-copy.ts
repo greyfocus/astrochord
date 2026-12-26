@@ -1,5 +1,5 @@
 import { ARP_SEED, SEEDED_ARP_MODES, fittedRotate, isSeeded } from '$core/arpeggio';
-import type { ArpGate, ArpMode, SeededArpMode } from '$core/arpeggio';
+import type { ArpBars, ArpGate, ArpMode, SeededArpMode } from '$core/arpeggio';
 import type { Part } from '$core/arrangement';
 import type { PatternId } from '$core/rhythm';
 import type { Level } from '$core/sound';
@@ -105,7 +105,7 @@ export const ARP_MODE_GROUPS: readonly {
   { label: 'Generated', modes: SEEDED_ARP_MODES },
 ];
 
-export const ARP_MODE_HINTS: Readonly<Record<ArpMode, string>> = {
+const ARP_ORDER_HINTS: Readonly<Record<Exclude<ArpMode, 'invent'>, string>> = {
   up: 'From the lowest note to the highest, then again.',
   down: 'From the highest note to the lowest, then again.',
   'up-down': 'Up to the highest note, then back down, without playing the ends twice.',
@@ -121,8 +121,30 @@ export const ARP_MODE_HINTS: Readonly<Record<ArpMode, string>> = {
   pedal: 'The root between each of the other notes.',
   pinky: 'The top note between each of the other notes, rising.',
   random: "The chord's notes in a shuffled order that repeats every loop.",
-  invent: "Makes up a short riff from the chord's notes that repeats every bar.",
 };
+
+/** How often a riff of this many bars comes round. */
+const every = (bars: ArpBars): string => (bars === 1 ? 'every bar' : `every ${String(bars)} bars`);
+
+export function arpModeHint(mode: ArpMode, bars: ArpBars): string {
+  return mode === 'invent'
+    ? `Makes up a short riff from the chord's notes that repeats ${every(bars)}.`
+    : ARP_ORDER_HINTS[mode];
+}
+
+export const LENGTH_LABEL = 'Length';
+
+export const ARP_BARS_LABELS: Readonly<Record<ArpBars, string>> = {
+  1: '1 bar',
+  2: '2 bars',
+  4: '4 bars',
+};
+
+export function arpBarsHint(mode: ArpMode): string {
+  return mode === 'invent'
+    ? 'Length: how long the riff is before it repeats. Longer riffs bring the idea back with a new ending.'
+    : 'Length: how long the order carries on before it starts again.';
+}
 
 export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {
   short: 'Short',
@@ -130,7 +152,8 @@ export const ARP_GATE_LABELS: Readonly<Record<ArpGate, string>> = {
   long: 'Long',
 };
 
-export const ARP_RATE_HINT = 'Rate: how often a new note starts. 1/16 is the fastest.';
+export const ARP_RATE_HINT =
+  'Rate: how often a new note starts. T means triplet: three notes in the time of two.';
 export const ARP_OCTAVES_HINT =
   'Octaves: how many octaves the notes climb before starting again from the bottom.';
 export const ARP_GATE_HINT = 'Gate: how long each note is held before the next one.';
@@ -148,10 +171,11 @@ export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm patter
 /** The button that draws new random notes or a new riff. */
 export const ROLL_ARP_LABEL = 'Roll again';
 
-export const ROLL_ARP_HINTS: Readonly<Record<SeededArpMode, string>> = {
-  random: 'Shuffles the random notes again; they then repeat every loop.',
-  invent: 'Invents a new riff; it then repeats every bar.',
-};
+export function rollArpHint(mode: SeededArpMode, bars: ArpBars): string {
+  return mode === 'random'
+    ? 'Shuffles the random notes again; they then repeat every loop.'
+    : `Invents a new riff; it then repeats ${every(bars)}.`;
+}
 
 export const SEED_LABEL = 'Seed';
 

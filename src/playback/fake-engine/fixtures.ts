@@ -2,11 +2,20 @@ import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
-import { midi, noteName, scaleChords } from '$core/theory';
+import { midi, noteName, pitchName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
-import { soundId } from '$core/sound';
+import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
-import { DEFAULT_METER, MS_PER_SECOND, seconds } from '$core/time';
+import {
+  DEFAULT_METER,
+  MS_PER_SECOND,
+  STEPS_PER_QUARTER,
+  duration,
+  position,
+  seconds,
+  stepCount,
+  stepsPerBar,
+} from '$core/time';
 import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
@@ -178,4 +187,50 @@ export function started(sounds: readonly SoundInfo[] = [TEST_SOUND, TEST_SOUND_2
   parts.at(PLAYER_TEST_START);
 
   return parts;
+}
+
+/**
+ * A loop of arpeggio events built by hand, `[start, length, pitch]` each, for places no rate
+ * gives yet.
+ */
+export function handLoop(
+  steps: number,
+  ...notes: readonly (readonly [number, number, number])[]
+): Sequence {
+  return {
+    events: notes.map(([start, length, pitch]) => ({
+      start: position(start),
+      length: duration(length),
+      pitch: midi(pitch),
+      name: pitchName(noteName(sharpName(pitch)), midi(pitch)),
+      velocity: velocity(0.7),
+      articulation: 'sustain',
+      sound: TEST_SOUND.id,
+      part: 'arp',
+    })),
+    length: stepCount(steps),
+  };
+}
+
+/** Eighth triplets in a 4/4 bar. */
+const TRIPLETS_PER_BAR = 12;
+
+const TRIPLETS_PER_QUARTER = 3;
+
+/**
+ * A loop of one bar of eighth triplets for each pair of pitches, which take turns. Each note lasts
+ * until the next begins, as a Long gate has it.
+ */
+export function tripletLoop(...bars: readonly (readonly [number, number])[]): Sequence {
+  const startOf = (slot: number) => (slot * STEPS_PER_QUARTER) / TRIPLETS_PER_QUARTER;
+  const notes = bars.flatMap((pitches, bar) =>
+    Array.from({ length: TRIPLETS_PER_BAR }, (_, i) => {
+      const start = startOf(bar * TRIPLETS_PER_BAR + i);
+      const pitch = pitches[i % 2 === 0 ? 0 : 1];
+
+      return [start, startOf(1), pitch] as const;
+    }),
+  );
+
+  return handLoop(bars.length * stepsPerBar(DEFAULT_METER), ...notes);
 }

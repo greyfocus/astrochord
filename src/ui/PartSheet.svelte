@@ -15,6 +15,7 @@
   import LevelSlider from './LevelSlider.svelte';
   import MoreRow from './MoreRow.svelte';
   import NoteList from './NoteList.svelte';
+  import { partCells } from './part-cells.js';
   import { PART_PURPOSES, PARTS_LABEL, partRowLabel } from './part-copy.js';
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
@@ -23,7 +24,7 @@
   import StepGrid from './StepGrid.svelte';
   import Switch from './Switch.svelte';
   import type { Studio } from './studio.svelte.js';
-  import { NOTES_TITLE, PART_CAPTIONS, STEPS_HINT, STEPS_TITLE } from './views-copy.js';
+  import { NOTES_TITLE, PART_CAPTIONS, stepsHint, STEPS_TITLE } from './views-copy.js';
 
   interface Props {
     part: Part;
@@ -39,6 +40,7 @@
   const { part, studio, conductor, actions, chooser, reveal, wide, onpart }: Props = $props();
 
   const meter = $derived(studio.settings.meter);
+  const cells = $derived(partCells(part, studio.parts.arp, meter));
   const notice = $derived(studio.soundNoticeOf[part]);
   const on = $derived(studio.partsOn[part]);
   const sound = $derived(studio.soundOf[part]);
@@ -54,13 +56,14 @@
 {#snippet steps()}
   {#if sounds}
     <h3>{STEPS_TITLE}</h3>
-    <p class="hint">{STEPS_HINT}</p>
+    <p class="hint">{stepsHint(cells, meter)}</p>
     <StepGrid
       sequence={studio.sequence}
       chords={studio.chords}
       {part}
       bar={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
       {meter}
+      {cells}
       position={conductor.position}
     />
   {/if}

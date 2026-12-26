@@ -1,9 +1,16 @@
 import { render } from 'vitest-browser-svelte';
-import { expect, test } from 'vitest';
-import { position } from '$core/time';
+import { afterEach, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
+import { position, stepCount, stepsPerBar } from '$core/time';
+import type { Meter } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import StepGrid from './StepGrid.svelte';
-import { studioOf } from './views-fixtures';
+import './Theme.svelte';
+import { everyCell, studioOf } from './views-fixtures';
+
+afterEach(() => {
+  document.documentElement.style.fontSize = '';
+});
 
 const squares = (container: Element) => [...container.querySelectorAll('[data-kind]')];
 
@@ -14,6 +21,7 @@ function props(studio: ReturnType<typeof studioOf>, at: number | null = null, ba
     part: 'chords' as const,
     bar,
     meter: studio.settings.meter,
+    cells: stepsPerBar(studio.settings.meter),
     position: at === null ? null : position(at),
   };
 }
@@ -71,4 +79,143 @@ test('captions the arpeggiator and names its notes', async () => {
 
   await expect.element(screen.getByText('Arpeggiator, bar 2 of 2')).toBeVisible();
   expect(squares(screen.container)[0]?.textContent.trim()).toMatch(/^[A-G][♯♭]?\d$/);
+});
+
+/** The grid's room in a window: less the margins of what holds it. */
+const MARGINS = 32;
+
+async function fine(cells: number, meter: Meter, width: number, at: number | null = null) {
+  await page.viewport(width, 800);
+
+  const target = document.body.appendChild(document.createElement('div'));
+
+  target.style.width = `${String(width - MARGINS)}px`;
+
+  const given = {
+    ...props(studioOf([1]), at),
+    sequence: everyCell(cells, meter),
+    part: 'arp' as const,
+    meter,
+    cells: stepCount(cells),
+  };
+  const screen = await render(StepGrid, { target, props: given });
+
+  return { target, screen };
+}
+
+/** The lines of a name's text, as drawn. */
+function textLines(cell: Element): DOMRect[] {
+  const range = document.createRange();
+
+  range.selectNodeContents(cell);
+
+  return [...range.getClientRects()].filter((rect) => rect.width > 0);
+}
+
+const rowsOf = (cells: Element[]) =>
+  new Set(cells.map((cell) => Math.round(cell.getBoundingClientRect().top))).size;
+
+test.each([
+  { cells: 12, meter: '4/4', width: 360, beats: 4, rows: 1 },
+  { cells: 24, meter: '4/4', width: 360, beats: 4, rows: 1 },
+  { cells: 32, meter: '4/4', width: 360, beats: 4, rows: 1 },
+  { cells: 18, meter: '3/4', width: 360, beats: 3, rows: 1 },
+  { cells: 24, meter: '6/8', width: 360, beats: 2, rows: 2 },
+  { cells: 9, meter: '3/4', width: 360, beats: 3, rows: 1 },
+  { cells: 24, meter: '3/4', width: 360, beats: 3, rows: 1 },
+  { cells: 9, meter: '3/4', width: 1280, beats: 3, rows: 1 },
+  { cells: 24, meter: '3/4', width: 1280, beats: 3, rows: 1 },
+  { cells: 12, meter: '4/4', width: 1280, beats: 4, rows: 1 },
+  { cells: 24, meter: '4/4', width: 1280, beats: 4, rows: 1 },
+  { cells: 32, meter: '4/4', width: 1280, beats: 4, rows: 1 },
+  { cells: 18, meter: '3/4', width: 1280, beats: 3, rows: 1 },
+  { cells: 24, meter: '6/8', width: 1280, beats: 2, rows: 1 },
+] as const)(
+  '$cells cells in $meter at $width px: every name fits, $beats beats of $rows rows each',
+  async ({ cells, meter, width, beats, rows }) => {
+    const { target } = await fine(cells, meter, width);
+    const shown = squares(target);
+
+    expect(shown).toHaveLength(cells);
+    expect(target.scrollWidth).toBeLessThanOrEqual(width - MARGINS);
+
+    for (const cell of shown) {
+      const lines = textLines(cell);
+
+      expect(lines).toHaveLength(1);
+      expect(lines[0]?.width).toBeLessThanOrEqual(cell.clientWidth);
+      expect(cell.getBoundingClientRect().right).toBeLessThanOrEqual(
+        target.getBoundingClientRect().right + 0.5,
+      );
+    }
+
+    const listed = [...target.querySelectorAll('[role="listitem"]')];
+
+    expect(listed).toHaveLength(beats);
+
+    for (const beat of listed) {
+      const own = squares(beat);
+
+      expect(rowsOf(own)).toBe(rows);
+      // A beat too long for a row breaks at its half.
+      expect(rowsOf(own.slice(0, own.length / rows))).toBe(1);
+    }
+  },
+);
+
+test('the outlined square is the cell of a place between steps', async () => {
+  const { target } = await fine(12, '4/4', 360, 4 / 3);
+  const current = target.querySelectorAll('[aria-current="step"]');
+
+  expect(current).toHaveLength(1);
+  expect(squares(target)[1]).toBe(current[0]);
+});
+
+/** How many beats stand on each row of the grid. */
+function beatsByRow(container: Element): number[] {
+  const rows = new Map<number, number>();
+
+  for (const beat of container.querySelectorAll('[role="listitem"]')) {
+    const top = Math.round(beat.getBoundingClientRect().top);
+
+    rows.set(top, (rows.get(top) ?? 0) + 1);
+  }
+
+  return [...rows.values()];
+}
+
+test.each([
+  { cells: 24, meter: '4/4', width: 700, rows: [2, 2] },
+  { cells: 32, meter: '4/4', width: 900, rows: [2, 2] },
+  { cells: 18, meter: '3/4', width: 550, rows: [1, 1, 1] },
+  { cells: 24, meter: '3/4', width: 700, rows: [1, 1, 1] },
+  { cells: 24, meter: '6/8', width: 700, rows: [1, 1] },
+  { cells: 24, meter: '6/8', width: 900, rows: [2] },
+] as const)(
+  '$cells cells in $meter at $width px wrap their beats evenly',
+  async ({ cells, meter, width, rows }) => {
+    const { target } = await fine(cells, meter, width);
+
+    expect(beatsByRow(target)).toEqual(rows);
+  },
+);
+
+test.each([
+  { cells: 12, meter: '4/4' },
+  { cells: 24, meter: '4/4' },
+  { cells: 32, meter: '4/4' },
+  { cells: 18, meter: '3/4' },
+] as const)('large text: $cells cells in $meter keep each name whole', async ({ cells, meter }) => {
+  document.documentElement.style.fontSize = '200%';
+
+  const { target } = await fine(cells, meter, 360);
+
+  expect(target.scrollWidth).toBeLessThanOrEqual(360 - MARGINS);
+
+  for (const cell of squares(target)) {
+    const lines = textLines(cell);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.width).toBeLessThanOrEqual(cell.clientWidth);
+  }
 });

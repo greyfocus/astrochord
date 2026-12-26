@@ -3,15 +3,17 @@ import type { ArpSettings } from '$core/arpeggio';
 import { BASS_SEED } from '$core/bass';
 import type { BassSettings } from '$core/bass';
 import type { PatternId } from '$core/rhythm';
-import { soundId } from '$core/sound';
+import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
-import { midi, noteName, scaleChords } from '$core/theory';
+import { MIDDLE_C, midi, noteName, pitchName, scaleChords } from '$core/theory';
 import type { Degree, ScaleChord } from '$core/theory';
+import { duration, position } from '$core/time';
+import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicingStyle } from '$core/voicing';
 
 import { arrangeProgression } from './arrange';
-import type { Sequence } from './arrange';
+import type { NoteEvent, Sequence } from './arrange';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
 const sevenths = scaleChords(noteName('C'), 'major', 'seventh');
@@ -56,12 +58,27 @@ export const bassSound: SoundInfo = {
   range: { low: midi(28), high: midi(84) },
 };
 
+/** An event built by hand, for places no rate gives yet: middle C in the chord part of `wide`. */
+export function handNote(start: number, length: number, of: Partial<NoteEvent> = {}): NoteEvent {
+  return {
+    start: position(start),
+    length: duration(length),
+    pitch: MIDDLE_C,
+    name: pitchName(noteName('C'), MIDDLE_C),
+    velocity: velocity(0.8),
+    articulation: 'sustain',
+    sound: wide.id,
+    part: 'chords',
+    ...of,
+  };
+}
+
 interface ArrangedOptions {
   style?: VoicingStyle;
   /** Arranges a bass line with these settings, in C major. */
   bass?: BassSettings;
   pattern?: PatternId;
-  meter?: '4/4' | '3/4';
+  meter?: Meter;
   arp?: ArpSettings;
   arpSound?: SoundInfo;
   seed?: number;

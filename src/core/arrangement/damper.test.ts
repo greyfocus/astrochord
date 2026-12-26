@@ -5,11 +5,12 @@ import { pattern } from '$core/rhythm';
 import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { midi, noteName, pitchName, scaleChords } from '$core/theory';
-import { duration, step } from '$core/time';
+import { duration, position } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
 
 import { arrangeProgression } from '.';
 import type { NoteEvent, Sequence } from '.';
+import { handNote } from './arrange-fixtures';
 import { damped } from './damper';
 
 const sound: SoundInfo = {
@@ -83,7 +84,7 @@ describe('the damper rule', () => {
   it('keeps both notes when both parts start one on the same step', () => {
     const voicing = [note('A', 69), note('C', 72), note('F', 77)];
     const sequence = arrange({ chord: F, voicing, arpSound: sound });
-    const together = sequence.events.filter((e) => e.step === 0 && e.pitch === 77);
+    const together = sequence.events.filter((e) => e.start === 0 && e.pitch === 77);
 
     expect(together.map((e) => e.part).sort()).toEqual(['arp', 'chords']);
   });
@@ -93,7 +94,7 @@ describe('the damper rule', () => {
     ['one after the other', 4],
   ])('keeps a held bass note and a chord note on its key, %s, whole', (_case, later) => {
     const on = (part: NoteEvent['part'], start: number, length: number): NoteEvent => ({
-      step: step(start),
+      start: position(start),
       length: duration(length),
       pitch: midi(40),
       name: pitchName(noteName('E'), midi(40)),
@@ -108,17 +109,8 @@ describe('the damper rule', () => {
     ]);
   });
 
-  const at = (start: number, length: number, of: Partial<NoteEvent> = {}): NoteEvent => ({
-    step: step(start),
-    length: duration(length),
-    pitch: midi(60),
-    name: pitchName(noteName('C'), midi(60)),
-    velocity: velocity(0.8),
-    articulation: 'sustain',
-    sound: sound.id,
-    part: 'chords',
-    ...of,
-  });
+  const at = (start: number, length: number, of: Partial<NoteEvent> = {}): NoteEvent =>
+    handNote(start, length, { sound: sound.id, ...of });
   const lengths = (events: readonly NoteEvent[]) => damped(events).map((e) => e.length);
 
   it('damps a repeated pitch within a part', () => {
@@ -143,6 +135,19 @@ describe('the damper rule', () => {
     ];
 
     expect(lengths([at(0, 9), ...between, at(4, 9)])).toEqual([4, 9, 9, 9, 9]);
+  });
+
+  it('leaves sixteenth triplets that end as the next one starts', () => {
+    const triplets = Array.from({ length: 48 }, (_, slot) => at((slot * 4) / 6, 4 / 6));
+
+    expect(lengths(triplets)).toEqual(triplets.map((e) => e.length));
+  });
+
+  it('cuts a sixteenth triplet lengthened by half a step at the next start', () => {
+    const [first, next] = lengths([at(4 / 3, 4 / 6 + 0.5), at(2, 4 / 6)]);
+
+    expect(first).toBeCloseTo(2 / 3, 9);
+    expect(next).toBeCloseTo(2 / 3, 9);
   });
 
   it('looks at each note a few times only, however long the loop', () => {

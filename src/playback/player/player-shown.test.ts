@@ -94,7 +94,11 @@ function expectBar(sequence: Sequence, part: Part, mine: readonly Received[], ba
   expect(listed.map((n) => n.pitch)).toEqual([...new Set(sorted(inBar.map((n) => n.pitch)))]);
 
   for (let index = 0; index < size; index += 1) {
-    const shown = (gridCells(sequence, part, bar, METER)[index]?.names ?? []).map(String).sort();
+    const shown = (
+      gridCells({ sequence, part, bar, meter: METER }, stepsPerBar(METER))[index]?.names ?? []
+    )
+      .map(String)
+      .sort();
     const played = inBar
       .filter((n) => Math.round(n.at) === bar * size + index)
       .map((n) => nameOf.get(n.pitch))
@@ -119,7 +123,7 @@ function check(sequence: Sequence): void {
   const { engine, received } = playLoop(sequence);
 
   expect(received.map((n) => key(n.sound, n.pitch, n.at, n.length)).sort()).toEqual(
-    sequence.events.map((e) => key(e.sound, e.pitch, e.step, e.length)).sort(),
+    sequence.events.map((e) => key(e.sound, e.pitch, e.start, e.length)).sort(),
   );
   expectViews(sequence, received);
 

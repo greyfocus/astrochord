@@ -3,11 +3,13 @@
   import type { Snippet } from 'svelte';
 
   import {
+    ARP_BARS,
     ARP_GATES,
     ARP_OCTAVES,
-    ARP_RATES,
+    arpRates,
     arpSteps,
     fittedHits,
+    fittedRate,
     isSeeded,
   } from '$core/arpeggio';
   import type { Meter } from '$core/time';
@@ -17,18 +19,22 @@
   import MoreRow from './MoreRow.svelte';
   import { pick } from './pick.js';
   import {
+    ARP_BARS_LABELS,
+    arpBarsHint,
     ARP_GATE_HINT,
     ARP_GATE_LABELS,
     ARP_OCTAVES_HINT,
     ARP_RATE_HINT,
+    LENGTH_LABEL,
     MORE_LABEL,
     moreSummary,
-    ROLL_ARP_HINTS,
     ROLL_ARP_LABEL,
+    rollArpHint,
   } from './part-copy.js';
   import RhythmFields from './RhythmFields.svelte';
   import RollRow from './RollRow.svelte';
   import SeedField from './SeedField.svelte';
+  import SelectField from './SelectField.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
   interface Props {
@@ -44,11 +50,16 @@
 
   const { settings, meter, onchange, onroll, steps, moreOpen, onmore }: Props = $props();
 
+  const rates = $derived(arpRates(meter));
   const count = $derived(arpSteps(meter, settings.rate));
   const hits = $derived(fittedHits(settings.hits, count));
 
   function chooseRate(index: number): void {
-    onchange({ rate: pick(ARP_RATES, index, settings.rate) });
+    onchange({ rate: pick(rates, index, settings.rate) });
+  }
+
+  function chooseBars(index: number): void {
+    onchange({ bars: pick(ARP_BARS, index, settings.bars) });
   }
 
   function chooseOctaves(index: number): void {
@@ -64,14 +75,23 @@
   }
 </script>
 
-<ArpOrder mode={settings.mode} {onchange} />
-<ToggleGroup
+<ArpOrder mode={settings.mode} bars={settings.bars} {onchange} />
+<SelectField
   label="Rate"
-  options={ARP_RATES}
-  selected={ARP_RATES.indexOf(settings.rate)}
+  options={rates}
+  selected={rates.indexOf(fittedRate(settings.rate, meter))}
   onchange={chooseRate}
 />
 <p class="hint">{ARP_RATE_HINT}</p>
+{#if settings.mode !== 'random'}
+  <ToggleGroup
+    label={LENGTH_LABEL}
+    options={ARP_BARS.map((bars) => ARP_BARS_LABELS[bars])}
+    selected={ARP_BARS.indexOf(settings.bars)}
+    onchange={chooseBars}
+  />
+  <p class="hint">{arpBarsHint(settings.mode)}</p>
+{/if}
 <ToggleGroup
   label="Octaves"
   options={ARP_OCTAVES.map((octaves) => String(octaves))}
@@ -88,7 +108,7 @@
 <p class="hint">{ARP_GATE_HINT}</p>
 {@render steps()}
 {#if isSeeded(settings.mode)}
-  <RollRow label={ROLL_ARP_LABEL} hint={ROLL_ARP_HINTS[settings.mode]} {onroll} />
+  <RollRow label={ROLL_ARP_LABEL} hint={rollArpHint(settings.mode, settings.bars)} {onroll} />
 {/if}
 <MoreRow
   label={MORE_LABEL}
@@ -96,7 +116,7 @@
   open={moreOpen}
   ontoggle={onmore}
 >
-  <RhythmFields {settings} steps={count} {hits} {onchange} />
+  <RhythmFields {settings} {meter} steps={count} {hits} {onchange} />
   {#if isSeeded(settings.mode)}
     <SeedField seed={settings.seed} onchange={chooseSeed} />
   {/if}

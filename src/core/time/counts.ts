@@ -12,6 +12,11 @@ export function countLength(meter: Meter): StepCount {
   return COUNT_LENGTH_BY_METER[meter];
 }
 
+/** How many of the `cells` a bar is shown in make up one count. */
+export function cellsPerCount(cells: StepCount, meter: Meter): StepCount {
+  return stepCount((cells * countLength(meter)) / stepsPerBar(meter));
+}
+
 /** A place as a DAW writes it, `2.1.3`: bar, count and sixteenth, each from 1. */
 export interface Count {
   readonly bar: number;

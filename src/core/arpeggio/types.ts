@@ -1,4 +1,4 @@
-import type { Duration, Step } from '$core/time';
+import type { Duration, Position } from '$core/time';
 import type { Velocity } from '$core/sound';
 import type { VoicedNote } from '$core/voicing';
 
@@ -51,9 +51,10 @@ export function isSeeded(mode: ArpMode): mode is SeededArpMode {
 }
 
 /** The time between arpeggio notes, as a note value. */
-export type ArpRate = '1/4' | '1/8' | '1/16';
+export type ArpRate = '1/4' | '1/8' | '1/8T' | '1/16' | '1/16T' | '1/32';
 
-export const ARP_RATES: readonly ArpRate[] = ['1/4', '1/8', '1/16'];
+/** The rates in menu order. */
+export const ARP_RATES: readonly ArpRate[] = ['1/4', '1/8', '1/8T', '1/16', '1/16T', '1/32'];
 
 /** How many octaves the chord is repeated over. */
 export type ArpOctaves = 1 | 2 | 3;
@@ -67,11 +68,18 @@ export type ArpGate = 'short' | 'normal' | 'long';
 
 export const ARP_GATES: readonly ArpGate[] = ['short', 'normal', 'long'];
 
+/** How many bars the pattern lasts before it starts again. */
+export type ArpBars = 1 | 2 | 4;
+
+const MOST_BARS = 4;
+
+export const ARP_BARS: readonly ArpBars[] = [1, 2, MOST_BARS];
+
 /** How many of the bar's steps play: all of them, or a number spread evenly over the bar. */
 export type ArpHits = 'all' | number;
 
-const MOST_HITS = 15;
-const MOST_ROTATE = 15;
+const MOST_HITS = 31;
+const MOST_ROTATE = 31;
 
 function isWholeNumberIn(value: unknown, least: number, most: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most;
@@ -94,6 +102,8 @@ export interface ArpSettings {
   readonly hits: ArpHits;
   /** How many steps the pattern moves later. */
   readonly rotate: number;
+  /** How long Invent and the orders run; Random ignores it. */
+  readonly bars: ArpBars;
 }
 
 export const DEFAULT_ARP: ArpSettings = {
@@ -103,11 +113,12 @@ export const DEFAULT_ARP: ArpSettings = {
   gate: 'normal',
   hits: 'all',
   rotate: 0,
+  bars: 1,
 };
 
-/** One arpeggio note; the step is counted within the bar. */
+/** One arpeggio note; the start is counted within the bar. */
 export interface ArpNote {
-  readonly step: Step;
+  readonly start: Position;
   readonly length: Duration;
   readonly note: VoicedNote;
   readonly velocity: Velocity;

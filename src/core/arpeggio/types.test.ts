@@ -13,21 +13,21 @@ describe('isSeeded', () => {
 });
 
 describe('isArpHits', () => {
-  it.each(['all', 1, 15])('accepts %j', (value) => {
+  it.each(['all', 1, 31])('accepts %j', (value) => {
     expect(isArpHits(value)).toBe(true);
   });
 
-  it.each([0, 16, 1.5, '3', null])('rejects %j', (value) => {
+  it.each([0, 32, 1.5, '3', null])('rejects %j', (value) => {
     expect(isArpHits(value)).toBe(false);
   });
 });
 
 describe('isArpRotate', () => {
-  it.each([0, 15])('accepts %j', (value) => {
+  it.each([0, 31])('accepts %j', (value) => {
     expect(isArpRotate(value)).toBe(true);
   });
 
-  it.each([-1, 16, 1.5, '0'])('rejects %j', (value) => {
+  it.each([-1, 32, 1.5, '0'])('rejects %j', (value) => {
     expect(isArpRotate(value)).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
-import { position } from '$core/time';
+import { duration, position } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import PianoRoll from './PianoRoll.svelte';
 import { studioOf } from './views-fixtures';
@@ -37,7 +37,7 @@ test('moves the marks it has when the bars shift', async () => {
   expect(kept.length).toBeGreaterThan(0);
   expect(marks().every((mark, i) => mark === kept[i])).toBe(true);
   expect(marks().map((mark) => [mark.getAttribute('x'), mark.getAttribute('data-pitch')])).toEqual(
-    after.sequence.events.map((event) => [String(event.step), String(event.pitch)]),
+    after.sequence.events.map((event) => [String(event.start), String(event.pitch)]),
   );
 });
 
@@ -158,4 +158,19 @@ test('a loop with no notes has no bar lines', async () => {
   const screen = await render(PianoRoll, { ...props(studio), sequence });
 
   expect(screen.container.querySelectorAll('.bar-line')).toHaveLength(0);
+});
+
+test('the shortest note is still a pixel wide', async () => {
+  const whole = studioOf([1]).sequence;
+  const events = whole.events.slice(0, 1).map((event) => ({ ...event, length: duration(1 / 8) }));
+  const screen = await render(PianoRoll, {
+    ...props(studioOf([1])),
+    sequence: { ...whole, events },
+  });
+
+  screen.container.style.width = '64px';
+
+  await expect
+    .poll(() => rectsOf(screen.container)[0]?.getBoundingClientRect().width)
+    .toBeGreaterThanOrEqual(0.99);
 });

@@ -106,7 +106,7 @@ test('plays the arpeggiator and lights both parts', async ({ page }) => {
 
   await expect(arpCells).toHaveCount(0);
   await onOff(page, 'Arpeggiator').click();
-  await toggle(page, 'Rate', '1/16').click();
+  await field(page, 'Rate').selectOption({ label: '1/16' });
 
   await expect(arpCells.and(page.locator('[data-kind="start"]'))).toHaveCount(SIXTEENTHS_PER_BAR);
   await play(page);
@@ -208,7 +208,7 @@ test('fits a narrow phone with every part sheet and row open', async ({ page }) 
   await onOff(page, 'Arpeggiator').click();
   await toggle(page, 'Octaves', '3').click();
   await field(page, 'More orders').selectOption({ label: 'Invent' });
-  await toggle(page, 'Rate', '1/16').click();
+  await field(page, 'Rate').selectOption({ label: '1/16' });
   await more(page).click();
   await expect(page.getByRole('textbox', { name: 'Seed' })).toBeVisible();
   await field(page, 'Hits').selectOption({ label: SIXTEEN_STEP_HITS });

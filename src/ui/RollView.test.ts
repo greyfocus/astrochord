@@ -1,7 +1,8 @@
 import { render } from 'vitest-browser-svelte';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { Part } from '$core/arrangement';
 import { partSequence } from '$core/readout';
+import { stepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { setup } from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
@@ -24,6 +25,7 @@ function props(part: Part = 'arp') {
   return {
     part,
     studio,
+    cells: stepCount(16),
     conductor,
     reveal,
     status: 'Sound on.',
@@ -33,6 +35,10 @@ function props(part: Part = 'arp') {
 }
 
 type Given = ReturnType<typeof props>;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const mount = (given: Given = props()) => render(RollView, given);
 
@@ -117,11 +123,13 @@ test('has the text list of the part’s bars, and a named area that is not hidde
     partSequence(studio.sequence, 'arp'),
     studio.chords,
     studio.settings.meter,
+    stepCount(16),
   );
-  const items = [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
+  const items = () =>
+    [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
 
   expect(expected).toHaveLength(4);
-  expect(items).toEqual([...expected]);
+  await expect.poll(items).toEqual([...expected]);
 
   const area = screen.getByRole('region', { name: 'Arp notes, drawn' }).element();
 
@@ -152,4 +160,89 @@ test('a status that asks for something shows', async () => {
   await screen.rerender({ ...given, status: 'Sound is paused.', quiet: false });
   await expect.element(screen.getByText('Sound is paused.')).toBeVisible();
   await expect.element(status).not.toHaveClass('visually-hidden');
+});
+
+/** Holds the frames back; what it returns runs those asked for so far. */
+function holdFrames(): () => void {
+  const frames: FrameRequestCallback[] = [];
+
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
+
+  return () => {
+    frames.splice(0).forEach((frame) => {
+      frame(performance.now());
+    });
+  };
+}
+
+// Drawn all at once, a long fast loop holds up the player for longer than it hands over ahead.
+test('opens before its notes are drawn or listed, which come in later tasks', async () => {
+  const nextFrame = holdFrames();
+  const screen = await mount();
+  const drawn = () => screen.container.querySelector('.roll-scroll');
+  const listed = () => screen.container.querySelectorAll('li');
+
+  await expect.element(screen.getByRole('heading', { level: 2, name: 'Arp notes' })).toHaveFocus();
+  expect(drawn()).toBeNull();
+  expect(listed()).toHaveLength(0);
+
+  nextFrame();
+  await expect.poll(drawn).not.toBeNull();
+  expect(listed()).toHaveLength(0);
+
+  await expect
+    .poll(() => {
+      nextFrame();
+
+      return listed().length;
+    })
+    .toBeGreaterThan(0);
+});
+
+test('lists another part’s notes in a later task than it draws them', async () => {
+  const given = props();
+  const screen = await mount(given);
+  const items = () =>
+    [...screen.container.querySelectorAll('li')].map((li) => li.textContent.trim());
+
+  await expect.poll(items).toHaveLength(4);
+
+  const arp = items();
+  const nextFrame = holdFrames();
+
+  await screen.rerender({ ...given, part: 'chords' });
+  await expect.element(screen.getByRole('region', { name: 'Chord notes, drawn' })).toBeVisible();
+  expect(items()).toEqual([]);
+
+  await expect
+    .poll(() => {
+      nextFrame();
+
+      return items();
+    })
+    .toHaveLength(4);
+  expect(items()).not.toEqual(arp);
+});
+
+test('a quick switch to another part and back lists the notes in a later task too', async () => {
+  const given = props();
+  const screen = await mount(given);
+  const listed = () => screen.container.querySelectorAll('li');
+
+  await expect.poll(() => listed().length).toBe(4);
+
+  const nextFrame = holdFrames();
+
+  await screen.rerender({ ...given, part: 'chords' });
+  await screen.rerender({ ...given, part: 'arp' });
+  await expect.element(screen.getByRole('region', { name: 'Arp notes, drawn' })).toBeVisible();
+  expect(listed()).toHaveLength(0);
+
+  await expect
+    .poll(() => {
+      nextFrame();
+
+      return listed().length;
+    })
+    .toBe(4);
 });

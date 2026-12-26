@@ -1,11 +1,13 @@
 export { ManualClock, ManualTicker, TEST_BASS, TEST_SOUND, TEST_SOUND_2 } from './doubles';
 export { FakeSoundEngine } from './fake-engine';
+export type { StruckNote } from './fake-engine';
 export {
   Am,
   C,
   EIGHTHS,
   FIRST_STEP_AT,
   G,
+  handLoop,
   loop,
   loopIn,
   loopWithArp,
@@ -17,4 +19,8 @@ export {
   t,
   tap,
   THIRD_SOUND,
+  tripletLoop,
 } from './fixtures';
+export { doubles, playing, rows, struckAt } from './struck';
+export { Oracle } from './oracle';
+export { TempoMap } from './tempo-map';
