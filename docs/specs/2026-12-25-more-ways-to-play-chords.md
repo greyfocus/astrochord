@@ -1,7 +1,7 @@
 # More ways to play chords
 
 - **Date:** 2026-12-25
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). It extends
   the chord part of the [v1 design](2026-12-13-astrochord-v1-design.md)
   (section 5.4) and its sheet in the
