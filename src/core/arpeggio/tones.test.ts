@@ -4,7 +4,7 @@ import { midi } from '$core/theory';
 import type { MidiRange, ScaleChord } from '$core/theory';
 
 import { chordAt } from './arp-fixtures';
-import { arpTones } from './tones';
+import { arpTones, toneAt } from './tones';
 
 const range: MidiRange = { low: midi(48), high: midi(96) };
 
@@ -57,5 +57,29 @@ describe('arpTones', () => {
     const fSharp = chordAt('F#', 'triad', 5);
 
     expect(arpTones(fSharp, 1, range).map((n) => n.name)).toEqual(['C#', 'E#', 'G#']);
+  });
+});
+
+describe('toneAt', () => {
+  const pitchesAt = (
+    chord: ScaleChord,
+    octaves: 1 | 2 | 3,
+    places: readonly number[],
+    within = range,
+  ) => places.map((place) => toneAt(arpTones(chord, octaves, within), place).pitch);
+
+  it('goes on into the octave above the highest tone', () => {
+    expect(pitchesAt(chordAt('C', 'triad', 1), 1, [0, 2, 3, 4])).toEqual([72, 79, 84, 88]);
+    expect(pitchesAt(chordAt('C', 'seventh', 1), 2, [7, 8])).toEqual([95, 96]);
+  });
+
+  it('counts from the tones there are where top octaves were dropped', () => {
+    const narrow: MidiRange = { low: midi(72), high: midi(95) };
+
+    expect(pitchesAt(chordAt('C', 'triad', 1), 3, [5, 6], narrow)).toEqual([91, 96]);
+  });
+
+  it('throws without tones', () => {
+    expect(() => toneAt([], 0)).toThrow(RangeError);
   });
 });

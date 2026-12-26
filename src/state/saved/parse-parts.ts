@@ -52,6 +52,8 @@ function parseArp(value: unknown): ArpPartSettings {
 
   if (!isRecord(value)) return defaults;
 
+  const bars = oneOf(ARP_BARS, value.bars, defaults.bars);
+
   return {
     on: typeof value.on === 'boolean' ? value.on : defaults.on,
     mode: oneOf(ARP_MODES, value.mode, defaults.mode),
@@ -60,7 +62,9 @@ function parseArp(value: unknown): ArpPartSettings {
     gate: oneOf(ARP_GATES, value.gate, defaults.gate),
     hits: isArpHits(value.hits) ? value.hits : defaults.hits,
     rotate: isArpRotate(value.rotate) ? value.rotate : defaults.rotate,
-    bars: oneOf(ARP_BARS, value.bars, defaults.bars),
+    bars,
+    // A longer arpeggio saved before Lift keeps its sound.
+    lift: typeof value.lift === 'boolean' ? value.lift : bars === 1,
     sound: parseSound(value.sound),
     seed: parseSeed(value.seed, defaults.seed),
   };

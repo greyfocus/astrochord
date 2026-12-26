@@ -70,7 +70,8 @@ const MODES: Record<ArpMode, ModeFn> = {
 
 /**
  * The index of the tone a mode plays for a note. `note` is the note's number among those
- * played in its group of bars, counted from 0, which is not its step once steps may be silent.
+ * played, counted from 0 over its group of bars, or over its bar where Lift is on. It is not its
+ * step once steps may be silent.
  */
 export function toneIndex(
   mode: ArpMode,

@@ -10,8 +10,8 @@ import { stepsPerBar } from '$core/time';
 import { arrangedChords, degree, other, seventh } from './arrange-fixtures';
 import type { Sequence } from '.';
 
-const two: ArpSettings = { ...DEFAULT_ARP, bars: 2 };
-const four: ArpSettings = { ...DEFAULT_ARP, bars: 4 };
+const two: ArpSettings = { ...DEFAULT_ARP, bars: 2, lift: false };
+const four: ArpSettings = { ...DEFAULT_ARP, bars: 4, lift: false };
 
 /** The bars' arpeggio notes as tones of their own chords, counted from the lowest. */
 function tonesOf(
