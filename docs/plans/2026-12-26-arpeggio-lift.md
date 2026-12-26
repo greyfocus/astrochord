@@ -64,6 +64,6 @@ export function liftedNotes(input: LiftInput): readonly VoicedNote[];
 
 **Files:** modify `src/ui/{ArpPartBody.svelte,part-copy.ts}`, `src/ui/ArpPartBody-length.test.ts`, `tests/e2e/longer-arpeggios.test.ts`, `README.md`.
 
-- [ ] **Step 1: Write the failing tests**: Lift shows after Length at 2 and 4 bars for Up, not at 1 bar, nor for Random or Invent; switching it reports `{ lift: false }` and `{ lift: true }`, and `aria-checked` follows; the three hints word for word. Browser: the spec's section 6, switching Lift while it plays; `setUp` and `bars` in the test file take the chords, chip and number of cells (16 at 1/8).
-- [ ] **Step 2: Implement** with `Switch.svelte`, as Voice leading does. README: longer patterns lift, or carry on over the bar line.
-- [ ] **Step 3:** `npm run check` and `npm run test:e2e`. **Commit** `Let Lift be switched off`.
+- [x] **Step 1: Write the failing tests**: Lift shows after Length at 2 and 4 bars for Up, not at 1 bar, nor for Random or Invent; switching it reports `{ lift: false }` and `{ lift: true }`, and `aria-checked` follows; the three hints word for word. Browser: the spec's section 6, switching Lift while it plays; `setUp` and `bars` in the test file take the chords, chip and number of cells (16 at 1/8).
+- [x] **Step 2: Implement** with `Switch.svelte`, as Voice leading does. README: longer patterns lift, or carry on over the bar line.
+- [x] **Step 3:** `npm run check` and `npm run test:e2e`. **Commit** `Let Lift be switched off`.
