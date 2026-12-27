@@ -5,6 +5,8 @@
 <script lang="ts">
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
+  import { barNotes, strumPaces } from '$core/readout';
+  import { canStrum } from '$core/rhythm';
   import type { Level, SoundId, SoundInfo } from '$core/sound';
 
   import type { Actions } from './actions.js';
@@ -22,9 +24,17 @@
   import type { SoundChooser } from './sound-chooser.svelte.js';
   import SoundPicker from './SoundPicker.svelte';
   import StepGrid from './StepGrid.svelte';
+  import StepLines from './StepLines.svelte';
   import Switch from './Switch.svelte';
   import type { Studio } from './studio.svelte.js';
-  import { NOTES_TITLE, PART_CAPTIONS, stepsHint, STEPS_TITLE } from './views-copy.js';
+  import {
+    NOTES_TITLE,
+    PART_CAPTIONS,
+    ringingLine,
+    stepsHint,
+    STEPS_TITLE,
+    strumLine,
+  } from './views-copy.js';
 
   interface Props {
     part: Part;
@@ -46,6 +56,20 @@
   const sound = $derived(studio.soundOf[part]);
   /** Whether there is anything of this part to show as notes. */
   const sounds = $derived(studio.chords.length > 0 && on);
+  const bar = $derived(shownBar(conductor.currentBar, studio.selected, reveal.keptBar));
+  const chordsPart = $derived(studio.parts.chords);
+  /** The strum's line of each bar, for the gaps the squares are too coarse to show. */
+  const strumLines = $derived(
+    part === 'chords' && chordsPart.strum !== 'off' && canStrum(chordsPart.pattern)
+      ? studio.chords.map((_, index) => strumLine(strumPaces(studio.sequence, index, meter)))
+      : null,
+  );
+  /** The ringing notes' line of each bar, where the rhythm has notes the squares leave out. */
+  const ringingLines = $derived(
+    part === 'chords' && chordsPart.pattern === 'tied'
+      ? barNotes(studio.sequence, part, meter).map(ringingLine)
+      : null,
+  );
   let notesOpen = $state(false);
 
   function isLoaded(id: SoundId): boolean {
@@ -61,11 +85,17 @@
       sequence={studio.sequence}
       chords={studio.chords}
       {part}
-      bar={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
+      {bar}
       {meter}
       {cells}
       position={conductor.position}
     />
+    {#if strumLines !== null}
+      <StepLines lines={strumLines} {bar} />
+    {/if}
+    {#if ringingLines !== null}
+      <StepLines lines={ringingLines} {bar} />
+    {/if}
   {/if}
 {/snippet}
 
@@ -130,6 +160,11 @@
         onchange={actions.changeChordPart}
         onroll={actions.rollChordPart}
         {steps}
+        oninvent={actions.inventChords}
+        moreOpen={reveal.moreOpen.chords}
+        onmore={() => {
+          reveal.moreOpen.chords = !reveal.moreOpen.chords;
+        }}
       />
     {:else if part === 'arp'}
       <ArpPartBody

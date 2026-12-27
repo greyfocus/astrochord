@@ -1,22 +1,39 @@
-import type { Velocity } from '$core/sound';
-import type { Meter, Step, StepCount } from '$core/time';
+import type { Meter } from '$core/time';
 
+import { CHORD_SEED, inventHits } from './invent';
 import { PATTERN_TABLE } from './table';
+import type { Hit } from './types';
 
-/** Which notes of the voicing a hit plays: all, the lowest, all but the lowest, or one counted from the lowest (0), wrapping past the top. */
-export type HitVoices = 'all' | 'bass' | 'upper' | { readonly index: number };
+/** The rhythms in the groups the menu shows them in. */
+export const PATTERN_GROUPS = {
+  held: ['block', 'tied', 'ballad'],
+  stabs: ['pulse', 'stabs', 'charleston', 'push', 'backbeat', 'funk'],
+  broken: [
+    'boom-chick',
+    'broken',
+    'rocking',
+    'build-up',
+    'outside-in',
+    'dotted',
+    'anchor',
+    'cascade',
+    'bounce',
+    'run-and-land',
+    'invent',
+  ],
+} as const;
 
-/** One note-on within a bar: when it starts, how long it lasts, how hard and which notes. */
-export interface Hit {
-  readonly step: Step;
-  readonly length: StepCount;
-  readonly velocity: Velocity;
-  readonly voices: HitVoices;
-}
+export type PatternGroup = keyof typeof PATTERN_GROUPS;
 
-export const PATTERN_IDS = ['block', 'pulse', 'stabs', 'boom-chick', 'broken', 'ballad'] as const;
+export type PatternId = (typeof PATTERN_GROUPS)[PatternGroup][number];
 
-export type PatternId = (typeof PATTERN_IDS)[number];
+/** A rhythm with its hits written in the table; Invent makes its own. */
+export type WrittenPatternId = Exclude<PatternId, 'invent'>;
+
+const INVENT_NAME = 'Invent';
+
+/** Every rhythm: the groups in turn, which is the menu's order. */
+export const PATTERN_IDS: readonly PatternId[] = Object.values(PATTERN_GROUPS).flat();
 
 export const DEFAULT_PATTERN: PatternId = 'block';
 
@@ -30,12 +47,12 @@ export interface Pattern {
 
 /** The pattern's name, which does not depend on the meter. */
 export function patternName(id: PatternId): string {
-  return PATTERN_TABLE[id].name;
+  return id === 'invent' ? INVENT_NAME : PATTERN_TABLE[id].name;
 }
 
-/** The curated pattern with this id, written for this meter. */
-export function pattern(id: PatternId, meter: Meter): Pattern {
-  const row = PATTERN_TABLE[id];
+/** The pattern with this id in this meter; only Invent's depends on the seed. */
+export function pattern(id: PatternId, meter: Meter, seed: number = CHORD_SEED): Pattern {
+  const hits = id === 'invent' ? inventHits(seed, meter) : PATTERN_TABLE[id].hits[meter];
 
-  return { id, name: patternName(id), meter, hits: row.hits[meter] };
+  return { id, name: patternName(id), meter, hits };
 }

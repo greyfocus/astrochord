@@ -260,6 +260,12 @@ export class Actions {
     });
   };
 
+  inventChords = (): void => {
+    this.whenChanged(this.studio.inventChords(), () => {
+      this.conductor.partsChanged();
+    });
+  };
+
   rollArpSeed = (): void => {
     this.whenChanged(this.studio.rollArpSeed(), () => {
       this.conductor.partsChanged();

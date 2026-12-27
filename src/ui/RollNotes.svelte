@@ -1,13 +1,14 @@
 <!--
-  The part's notes as bars over rows and time lines, and the playhead. A name is drawn twice at one
-  place, under its note and, clipped by it, inside it, so that it can run on past the note's end.
+  The part's notes as bars over rows and time lines, and the playhead. A note is named where it
+  starts and at each bar line it rings across. A name is drawn twice at one place, under its note
+  and, clipped by it, inside it, so that it can run on past the note's end.
 -->
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
-  import { roomAfter } from '$core/readout';
+  import { barsOf, rollNames } from '$core/readout';
   import { displayName, midi } from '$core/theory';
   import type { MidiRange } from '$core/theory';
-  import { cellsPerCount, stepOf, stepsPerBar } from '$core/time';
+  import { cellsPerCount, stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
   import { afterFrame } from './after-frame.js';
@@ -46,24 +47,37 @@
   const pitches = $derived(
     Array.from({ length: rows.high - rows.low + 1 }, (_, i) => midi(rows.high - i)),
   );
-  const room = $derived(roomAfter(sequence));
+  const places = $derived(rollNames(sequence, meter));
 
   const total = $derived(sequence.events.length);
   /*
-   * The first step in view when drawing begins: not before, as the roll has yet to move to where
+   * The first bar in view when drawing begins: not before, as the roll has yet to move to where
    * it opens when this is made.
    */
-  let firstStep = $state<number | null>(null);
-  /** The note drawing begins with; it goes on from there and round to the start. */
-  const from = $derived(
-    Math.max(
+  let openingBar = $state<number | null>(null);
+  /**
+   * Each note's turn to be drawn: first those ringing into the opening bar, then from the first
+   * note that starts in it or later, on and round to the start.
+   */
+  const turns = $derived.by(() => {
+    const bar = openingBar ?? 0;
+    const bars = sequence.events.map((event) => barsOf(event, stepsPerBar(meter)));
+    const ringing = [...bars.keys()].filter((i) => {
+      const own = bars[i];
+
+      return own !== undefined && own.first < bar && bar <= own.last;
+    });
+    const from = Math.max(
       0,
-      sequence.events.findIndex((event) => stepOf(event.start) >= (firstStep ?? 0)),
-    ),
-  );
+      bars.findIndex(({ first }) => first >= bar),
+    );
+    const onwards = bars.map((_, i) => (from + i) % total);
+
+    return new Map([...new Set([...ringing, ...onwards])].map((index, turn) => [index, turn]));
+  });
   let drawn = $state(0);
 
-  const isDrawn = (index: number): boolean => (index - from + total) % total < drawn;
+  const isDrawn = (index: number): boolean => (turns.get(index) ?? total) < drawn;
 
   // A batch more each frame.
   $effect(() => {
@@ -72,7 +86,7 @@
     const next = Math.min(total, drawn + BATCH);
 
     return afterFrame(() => {
-      firstStep ??= firstBar() * stepsPerBar(meter);
+      openingBar ??= firstBar();
       drawn = next;
     });
   });
@@ -101,6 +115,19 @@
   });
 </script>
 
+{#snippet names(start: Position, own: (typeof places)[number])}
+  {#each own as place, turn (turn)}
+    <div
+      class="place"
+      style:left="{(place.at - start) * stepWidth}px"
+      style:width="{place.room * stepWidth}px"
+      style:height="{rowHeight}px"
+    >
+      <RollName text={displayName(place.name)} />
+    </div>
+  {/each}
+{/snippet}
+
 <div
   class="notes"
   data-part={part}
@@ -123,16 +150,17 @@
   <!-- By index, as in the lanes: an edit then moves the notes there are. -->
   {#each sequence.events as event, index (index)}
     {#if isDrawn(index)}
-      {@const name = displayName(event.name)}
-      {@const nameWidth = (room[index] ?? 0) * stepWidth}
+      {@const own = places[index] ?? []}
+      {@const last = own.at(-1)}
+      {@const slotSteps = last ? last.at + last.room - event.start : 0}
       <div
         class="slot"
         style:left="{event.start * stepWidth}px"
         style:top="{(rows.high - event.pitch) * rowHeight}px"
-        style:width="{nameWidth}px"
+        style:width="{slotSteps * stepWidth}px"
         style:height="{rowHeight}px"
       >
-        <RollName text={name} />
+        {@render names(event.start, own)}
         <div
           class="note"
           data-note
@@ -140,9 +168,7 @@
           data-step={event.start}
           style:width="{event.length * stepWidth - NOTE_GAP}px"
         >
-          <div class="ink" style:width="{nameWidth}px" style:height="{rowHeight}px">
-            <RollName text={name} />
-          </div>
+          <div class="ink">{@render names(event.start, own)}</div>
         </div>
       </div>
     {/if}
@@ -220,7 +246,12 @@
     color: var(--ink);
   }
 
-  /* As high as its row and at its top, a pixel above the note's: just where the name under it is. */
+  .place {
+    position: absolute;
+    top: 0;
+  }
+
+  /* At its row's top, a pixel above the note's: just where the names under it are. */
   .ink {
     position: absolute;
     top: -1px;

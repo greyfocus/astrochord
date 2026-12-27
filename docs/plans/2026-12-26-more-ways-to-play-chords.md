@@ -62,8 +62,8 @@ export const PATTERN_IDS;         // the three groups in turn: the menu's order
 - **The roll:** `rollChordPart` keeps its signature here and becomes one `weightedPick` over every voicing and rhythm pair but the current one, each weighing `1 / size of its rhythm's group`. That is the spec's draw (group, rhythm, voicing, again if nothing changed) without a loop.
 - `chord-copy.ts` has `PATTERN_GROUP_LABELS: Record<PatternGroup, string>`: `Held`, `Stabs and pulses`, `Broken`. The Rhythm menu passes them to `SelectField`'s `groups`.
 
-- [ ] **Step 1: Pin today's notes.** `arrange-chords-pinned.test.ts`, in the way of `arrange-pinned.test.ts`: hashes of start, pitch, length, velocity and name for the six rhythms (written out), three meters, and a triad's then a seventh chord's bar in Close, Open and Spread. It passes on `main`'s code.
-- [ ] **Step 2: Write the failing tests:**
+- [x] **Step 1: Pin today's notes.** `arrange-chords-pinned.test.ts`, in the way of `arrange-pinned.test.ts`: hashes of start, pitch, length, velocity and name for the six rhythms (written out), three meters, and a triad's then a seventh chord's bar in Close, Open and Spread. It passes on `main`'s code.
+- [x] **Step 2: Write the failing tests:**
   - Each new rhythm in each meter gives the spec's rows of sections 3.1 and 3.2: steps, lengths and voices, written out again in the test.
   - `playedBy` for every word with three, four and five notes; `nth` 3 and -4 of a triad give nothing.
   - No two rhythms, Tied aside once Task 3 adds it, give the same starts, lengths and notes, in any meter, with three, four and five notes.
@@ -72,8 +72,8 @@ export const PATTERN_IDS;         // the three groups in turn: the menu's order
   - Triads and sevenths of Build-up: the last note starts by step 9 and all end with the bar. Cascade: each note ends at the next fall or the bar's end.
   - The roll: never the current pair; over 3,000 seeded draws, each from the result of the one before, each group comes up between 30% and 37% of the time, and each voicing too. (Always drawn from the default, Held would come up less, as the current pair is left out.)
   - `ChordsPartBody`: three option groups with the rhythms in the spec's order; each new hint as in the spec.
-- [ ] **Step 3: Run** them; they fail. **Step 4: Implement.**
-- [ ] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Add twelve chord rhythms in three groups`.
+- [x] **Step 3: Run** them; they fail. **Step 4: Implement.**
+- [x] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Add twelve chord rhythms in three groups`.
 
 ### Task 2: Invent
 
@@ -111,7 +111,7 @@ export function rollInvention(settings: ChordPartSettings, random: Random, meter
 - `rollInvention` and the roll landing on Invent use `rollLineSeed` with `sameInvention` in the meter given. Without Invent the roll leaves the seed out.
 - For Invent only, in the spec's order: Invent another after the steps (a `RollRow`), then the roll, then `MoreRow` with `SeedField`, using `reveal.moreOpen.chords`, which exists. The closed row's summary is `summaryOf([seedSummary(seed, CHORD_SEED)])`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `invent.test.ts`, seeds 0 to 1,999 in each meter: each rule of 3.3 as its own test, checked by code that does not import the generator's own checks; those about notes with voicings of three, four and five. More than half of all later starts are on eighths. Seeds 0 to 99 give at least 90 patterns. The same seed gives equal hits twice.
   - `arrange`: every bar has the same steps, lengths and words over a triad and a seventh; the seed alone changes them; 4/4, then 3/4, then 4/4 gives the first notes again.
   - State: a missing, negative, fractional or `'5'` seed loads as `CHORD_SEED`; a saved state from before this work loads unchanged; `rollInvention` differs from the current pattern in 300 rolls per meter, also when `random` always gives 0; two seeds that agree in 4/4 but not in 6/8 (found by the test) are told apart by meter.
@@ -119,8 +119,8 @@ export function rollInvention(settings: ChordPartSettings, random: Random, meter
   - `ChordsPartBody`: `Invent another` with its hint, and More, for Invent only; More names `seed 7` closed and nothing for the default.
   - `Studio`, set to 6/8, with a seed whose next one gives the same pattern in 6/8 but not in 4/4 (the test searches for it) and a `random` that draws that next one: `inventChords` and a roll from Invent to Invent both change the 6/8 pattern.
   - `App`: Invent another changes the grid and the saved seed; typing a seed under More changes the grid at once; Start again resets the seed; Undo brings it back.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let the chords invent a broken rhythm`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let the chords invent a broken rhythm`.
 
 ### Task 3: Tied notes in core
 
@@ -167,13 +167,13 @@ export function rollNames(sequence: Sequence, meter: Meter):
 - In `RollNotes` a note's slot, which clips what is outside it, spans from the note's start to the end of its last place's room, so a tied note is never cut at a bar line. Only the first name is drawn here, in the first place's room; Task 4 draws the others.
 - `player-shown.test.ts` compares a bar's notes with `tied: false` to those started in it, and all of them to those sounding in it.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `tie.test.ts` and `arrange-tied.test.ts`: a key shared by two, three and all bars is one event of 32, 48 and the loop's length; a repeated chord strikes nothing in its bar; one chord gives Block's notes; the last bar's notes end with the loop and bar 1 strikes all, also when the last and first chords share keys; the same name an octave apart is struck; chords that share nothing give Block's events exactly; G♯3 then A♭3 is one event named G♯3 with `ringsOn` A♭3; voice leading on and off; three meters; the arpeggio and bass beside it unchanged.
   - `bars.test.ts`: first and last bar of a struck, a tied and an arpeggio note between steps; a Broken chord note ending at the bar line belongs to one bar.
   - Readouts, for G♯3 tied to A♭3: the grid of bar 2 lists only what is struck and is not `whole`; bar 2's notes have A♭3 with `tied`; `keyNames` counts a tied note once per bar, in that bar's spelling; `rollNames` gives a place at each bar line with room to the next, and for `main`'s loops exactly `roomAfter`'s lengths. In `RollNotes`, a tied note's visible box crosses the bar line.
   - Task 1's pinned notes still pass.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let chords hold the notes they share`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let chords hold the notes they share`.
 
 ### Task 4: Tied notes in the views
 
@@ -196,13 +196,13 @@ export const copyName = (note: BarNote): string;                       // `G3 (t
 - `roll-motion.svelte.ts`: `barOf` gives way to `barsOf`: `notesOf` takes every note the bar names, and `edgesOf` every note with any of its bars in view.
 - `barTexts` uses `notesInBar`: ringing notes first, `E3 G3 still ringing`, then the phrases of the struck ones.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `StepLines`: only the shown bar's line is visible; its height is the same for every bar, at 360 px too with `Still ringing from the bar before: G♯3 B3 D♯4 F♯4 A♯4.`, which stays inside its box; with no lines at all it is still one line tall.
   - `App-tied`: with Tied over C, Am and Am again, Close and with voice leading, the line reads `Still ringing from the bar before: C3 E3.` in bar 2 and `Still ringing from the bar before: C3 E3 A3.` in bar 3; the third bar has held squares only; Notes to copy marks `(tied)`; the stopped keyboard outlines the whole chord in every bar; while playing the third bar its keys are lit; `Roll voicing and pattern` does not move from bar to bar, at 360 px too; the arpeggio's sheet has no line.
   - Large roll: a tied note is one drawn note with a name at each bar line, in each bar's spelling; at a phone's size, a 16-bar loop of one chord opened at bar 12 shows every note and name of that bar after the first batch, and so does a loop built by hand whose bars 1 to 8 strike five notes each, bars 9 to 13 hold one chord and bars 14 to 16 strike others, where the ringing notes are not in the first 24; turning to a bar with only ringing notes scrolls to them; the fades count them.
   - `roll-copy`: `Bar 2, Am: C3 E3 still ringing; A3 at 2.1, 16 steps`; a bar with nothing struck has only its ringing notes and never `no notes`.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Name the notes that ring on in every view`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Name the notes that ring on in every view`.
 
 ### Task 5: Strum in core and state
 
@@ -240,7 +240,7 @@ export function strumPaces(sequence: Sequence, bar: number, meter: Meter): reado
 - `rollChordPart` returns no `strum`.
 - `AGENTS.md`, architecture rule 7, gains: the step grid shows a strum in the square where it starts, and words beside it say how far apart its notes are (ADR 0029).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `strikePace`: Slow kept for 2 notes on 1 step, 3 on 2, 4 on 3 and 5 on 4; Fast for 3 on 1, 4 on 2 and 5 on 3. Fast stays Fast throughout.
   - `strummed`, two to five notes at both paces: exact starts, ends equal to those with Off, velocities equal, lowest first. A 4/4 bar of Push with five notes has both paces: Slow for its hits of 5 steps, Fast for the one of 3.
   - `arrange`: Ballad's low note and upper notes on step 1 are one strike, its other strikes their own; Tied strums only what is struck in each bar, with `ringsOn` kept; Dotted's inner notes are strummed in a seventh and not in a triad; Broken chord, Build-up and Cascade give the same events at every Strum; Off gives Task 1's pinned hashes for the six old rhythms; every event ends inside the loop; arpeggio and bass do not change; `arrangePreview` and `arrangePair` have no `strum`.
@@ -248,8 +248,8 @@ export function strumPaces(sequence: Sequence, bar: number, meter: Meter): reado
   - The grid of a strummed bar equals that of the same bar with Off, for every rhythm, meter and pace. `strumPaces`: both for Push in 4/4 with a Spread seventh, only Slow with a triad, only Fast for Backbeat's triads at Slow, none for Broken chord and none for a Tied bar that strikes one note.
   - `player-shown.test.ts`: the views match what plays with Pulse and with Tied at both paces.
   - State: `strum` missing, `'medium'` or `true` loads as Off; `'slow'` loads; the roll leaves it; Start again resets it and Undo brings it back.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Strum the chords' strikes`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Strum the chords' strikes`.
 
 ### Task 6: Strum on screen
 
@@ -270,14 +270,14 @@ export function strumLine(paces: readonly StrumPace[]): string | null;  // the s
 - `PartSheet` shows a second `StepLines`, above the tied one, in the chord part's sheet only, while Strum is on and `canStrum`.
 - **Text:** in `phrases`, notes with a `strum` go together by `strum.from`, whatever their lengths. A length without Strum is `event.length + (event.start - strum.from)`. One length for all: `C3 E3 G3 at 2.1, strummed a 1/32 note apart, 16 steps`. Several: the names of each length together, longest first, as in `C3 E3 G3 at 1.1, strummed a 1/128 note apart: C3 for 16 steps, E3 G3 for 6 steps`. The gap named is the strike's own pace.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `ChordsPartBody`: three buttons and each hint; hidden for exactly the three rhythms; Slow, then Cascade, then Pulse shows Slow again.
   - `strumLine`: `Strummed: each note starts a 1/128 note after the one below.`, the same with `a 1/32 note`, and `Strummed: each note starts a 1/32 note after the one below, or a 1/128 note on short chords.`
   - `App-strum`: the strum's line alone, the tied one alone, both with the strum's first, and neither; the roll's button stays where it is over bars of Tied with Slow in which one bar strikes nothing; a strummed step's square lights as the strike sounds; with Off no line and no room.
   - `roll-copy`: the spec's phrases for both paces, for Ballad (as above) and for Tied with three lengths; Backbeat's triads at Slow name `a 1/128 note`.
   - Large roll and lanes: strummed notes stand at their exact starts and end together.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Choose a strum and see it in words`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Choose a strum and see it in words`.
 
 ### Task 7: Playback, sound, speed and browsers
 
@@ -287,12 +287,12 @@ export function strumLine(paces: readonly StrumPace[]): string | null;  // the s
 
 - `PartsLoop` gains `chordPattern?: PatternId` and `strum?: Strum`, and the sound fixtures' `Loop` gains `strum?`, `seed?` and `chordDegrees?` (Tied's repeated chord).
 
-- [ ] **Step 1: Playback tests,** against the fake engine:
+- [x] **Step 1: Playback tests,** against the fake engine:
   - Strum: each note handed over at its exact time, once, also in the bar that crosses the loop's end; an edit half way through a Slow strike (another chord sound, another later chord, Strum to Off) neither drops nor repeats a note still to come; 40 tempo changes within one step of a Slow strike, as a dragged slider makes, give the same notes as one change there: those already begun are struck again once at the next step, as today, and none still to come is dropped or doubled. `player-between.test.ts` has the model.
   - Tied: no strike at the bar lines, all of bar 1 struck on the next pass; while a tie sounds, adding, changing, moving and removing a later chord, a tempo change, switching the part off and on, and a late tick: what sounds afterwards is what `soundingAt` says, and nothing hangs.
   - From 4/4 to 6/8 during a tie and during a strike: the notes of the old loop end, and what sounds is the new loop's.
-- [ ] **Step 2: Sound tests.** New loops for `sound-output.test.ts`, all at or under full scale, Spread sevenths, each with the bass spec's arpeggio and bass: Pulse at 200 BPM in Electric piano with Fast and with Slow; Tied on one repeated chord in Soft pad; Cascade, and Invent with `CHORD_SEED`, at 200 BPM in Electric piano. If one fails, stop and tell the planner: the engine is not in this plan.
-- [ ] **Step 3: Browser tests,** all six projects: choose Tied over C and Am, and the large roll shows a note crossing the bar line; choose Charleston and Slow, play, reload, and find both and the same grid; choose Invent, Invent another, reload, and find the same grid; at 360 px nothing overflows sideways.
-- [ ] **Step 4: Measure** as section 5 of `2026-12-24-smooth-edits.md` and section 7 of `2026-12-24-larger-piano-roll.md` say, with Pulse in Spread sevenths over 16 chords and Strum Slow, `main` without Strum beside it. Fix what fails, with a test. The numbers go in the pull request; the script is thrown away.
-- [ ] **Step 5: README.** The line on playing the chords says `in one of twenty rhythms, one of which makes up its own, and strummed if you like`, instead of `in one of six rhythm patterns`.
-- [ ] **Step 6: Run** `npm run check` and `npm run test:e2e`; all six projects pass. **Commit** `Test tied and strummed chords`.
+- [x] **Step 2: Sound tests.** New loops for `sound-output.test.ts`, all at or under full scale, Spread sevenths, each with the bass spec's arpeggio and bass: Pulse at 200 BPM in Electric piano with Fast and with Slow; Tied on one repeated chord in Soft pad; Cascade, and Invent with `CHORD_SEED`, at 200 BPM in Electric piano. If one fails, stop and tell the planner: the engine is not in this plan.
+- [x] **Step 3: Browser tests,** all six projects: choose Tied over C and Am, and the large roll shows a note crossing the bar line; choose Charleston and Slow, play, reload, and find both and the same grid; choose Invent, Invent another, reload, and find the same grid; at 360 px nothing overflows sideways.
+- [x] **Step 4: Measure** as section 5 of `2026-12-24-smooth-edits.md` and section 7 of `2026-12-24-larger-piano-roll.md` say, with Pulse in Spread sevenths over 16 chords and Strum Slow, `main` without Strum beside it. Fix what fails, with a test. The numbers go in the pull request; the script is thrown away.
+- [x] **Step 5: README.** The line on playing the chords says `in one of twenty rhythms, one of which makes up its own, and strummed if you like`, instead of `in one of six rhythm patterns`.
+- [x] **Step 6: Run** `npm run check` and `npm run test:e2e`; all six projects pass. **Commit** `Test tied and strummed chords`.

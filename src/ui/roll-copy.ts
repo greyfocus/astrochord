@@ -1,6 +1,8 @@
 /** The words of the large roll: its titles, its buttons and the list that stands for its drawing. */
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { Chord } from '$core/harmony';
+import { notesInBar } from '$core/readout';
+import type { NoteInBar } from '$core/readout';
 import { displayName } from '$core/theory';
 import {
   cellOf,
@@ -8,11 +10,14 @@ import {
   comparePlaces,
   countAt,
   countLength,
+  duration,
   position,
   stepOf,
   stepsPerBar,
 } from '$core/time';
 import type { Duration, Meter, Position, StepCount } from '$core/time';
+
+import { GAP_NAMES } from './views-copy.js';
 
 const ROLL_TITLES: Readonly<Record<Part, string>> = {
   chords: 'Chord notes',
@@ -89,22 +94,82 @@ function startLabel(at: Position, meter: Meter, cells: StepCount): string {
   return `${place}, triplet ${String(triplet)} of ${String(perCount)}`;
 }
 
-/** Notes that share start and length, as one phrase; the events come in the order of the list. */
-function phrases(events: readonly NoteEvent[], meter: Meter, cells: StepCount): readonly string[] {
-  const together = new Map<string, NoteEvent[]>();
+/** The notes by their key, the groups in the order their first notes come. */
+function groupedBy(
+  notes: readonly NoteEvent[],
+  keyOf: (note: NoteEvent) => string,
+): ReadonlyMap<string, readonly NoteEvent[]> {
+  const groups = new Map<string, NoteEvent[]>();
 
-  for (const event of events) {
-    const key = `${String(event.start)} ${String(event.length)}`;
+  for (const note of notes) {
+    const key = keyOf(note);
 
-    together.set(key, [...(together.get(key) ?? []), event]);
+    groups.set(key, [...(groups.get(key) ?? []), note]);
   }
 
-  return [...together.values()].map((notes) => {
-    const [first] = notes as [NoteEvent];
-    const names = notes.map((note) => displayName(note.name)).join(' ');
+  return groups;
+}
 
-    return `${names} at ${startLabel(first.start, meter, cells)}, ${lengthLabel(first.length)}`;
-  });
+const namesOf = (notes: readonly NoteEvent[]): string =>
+  notes.map((note) => displayName(note.name)).join(' ');
+
+/** A note's length, and for a strummed one the length it would have without Strum. */
+function writtenLength(event: NoteEvent): Duration {
+  const { length, start, strum } = event;
+
+  return strum === undefined ? length : duration(length + (start - strum.from));
+}
+
+/** A strike's length, or where its notes differ, each length with its notes, longest first. */
+function strikeLengths(notes: readonly NoteEvent[]): string {
+  const longestFirst = [...notes].sort((a, b) => comparePlaces(writtenLength(b), writtenLength(a)));
+  const byLength = groupedBy(longestFirst, (note) => lengthLabel(writtenLength(note)));
+  const [only, ...others] = byLength.keys();
+
+  if (others.length === 0) return `, ${String(only)}`;
+
+  const each = [...byLength].map(([length, own]) => `${namesOf(own)} for ${length}`);
+
+  return `: ${each.join(', ')}`;
+}
+
+function phrase(notes: readonly NoteEvent[], meter: Meter, cells: StepCount): string {
+  const [{ start, length, strum }] = notes as [NoteEvent];
+  const at = `${namesOf(notes)} at ${startLabel(strum?.from ?? start, meter, cells)}`;
+
+  if (strum === undefined) return `${at}, ${lengthLabel(length)}`;
+
+  return `${at}, strummed ${GAP_NAMES[strum.pace]} apart${strikeLengths(notes)}`;
+}
+
+/**
+ * A strummed strike as one phrase, and other notes that share start and length as one; the events
+ * come in the order of the list.
+ */
+function phrases(events: readonly NoteEvent[], meter: Meter, cells: StepCount): readonly string[] {
+  const together = groupedBy(events, ({ start, length, strum }) =>
+    strum === undefined ? `${String(start)} ${String(length)}` : String(strum.from),
+  );
+
+  return [...together.values()].map((notes) => phrase(notes, meter, cells));
+}
+
+/** A bar's notes as phrases: first those ringing into it, lowest first, then those struck. */
+function barPhrases(
+  notes: readonly NoteInBar[],
+  meter: Meter,
+  cells: StepCount,
+): readonly string[] {
+  const ringing = notes
+    .filter(({ tied }) => tied)
+    .sort((a, b) => a.event.pitch - b.event.pitch)
+    .map(({ name }) => displayName(name));
+  const struck = notes.filter(({ tied }) => !tied).map(({ event }) => event);
+
+  return [
+    ...(ringing.length === 0 ? [] : [`${ringing.join(' ')} still ringing`]),
+    ...phrases(struck, meter, cells),
+  ];
 }
 
 /**
@@ -120,12 +185,10 @@ export function barTexts(
   const size = stepsPerBar(meter);
 
   return Array.from({ length: sequence.length / size }, (_, bar) => {
-    const within = sequence.events.filter(
-      (event) => Math.floor(stepOf(event.start) / size) === bar,
-    );
+    const within = barPhrases(notesInBar(sequence.events, bar, size), meter, cells);
     const chord = chords[bar];
     const named = chord === undefined ? '' : `, ${displayName(chord.symbol)}`;
-    const notes = within.length === 0 ? 'no notes' : phrases(within, meter, cells).join('; ');
+    const notes = within.length === 0 ? 'no notes' : within.join('; ');
 
     return `Bar ${String(bar + 1)}${named}: ${notes}`;
   });

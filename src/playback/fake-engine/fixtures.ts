@@ -6,6 +6,7 @@ import { midi, noteName, pitchName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
 import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
+import type { PatternId, Strum } from '$core/rhythm';
 import {
   DEFAULT_METER,
   MS_PER_SECOND,
@@ -69,19 +70,23 @@ function voicingOf(pitches: readonly number[]): readonly VoicedNote[] {
   return pitches.map((pitch) => ({ name: noteName(sharpName(pitch)), pitch: midi(pitch) }));
 }
 
-/** What a loop with an arpeggiator is made of; the chord part is `block`, one bar per chord. */
+/** What a loop of one bar per chord is made of; the chord part plays `block` unless told. */
 export interface PartsLoop {
   readonly degrees: readonly Degree[];
   readonly arp: ArpSettings | null;
   readonly chordSound?: SoundInfo;
   readonly arpSound?: SoundInfo;
+  readonly chordPattern?: PatternId;
+  readonly strum?: Strum;
+  /** 4/4 unless told. */
+  readonly meter?: Meter;
   /** The pitches of every bar's voicing, instead of the close voicing. */
   readonly pitches?: readonly number[];
   /** Arranges with no chord part. */
   readonly chordsOff?: boolean;
 }
 
-/** A loop of block chords in `chordSound` with an arpeggio over them in `arpSound`. */
+/** The chord part in `chordSound`, with any arpeggio over it in `arpSound`. */
 export function loopWithArp(options: PartsLoop): Sequence {
   const chords = options.degrees.map(chordOf);
   const custom = options.pitches === undefined ? null : voicingOf(options.pitches);
@@ -89,11 +94,15 @@ export function loopWithArp(options: PartsLoop): Sequence {
   return arrangeProgression({
     chords,
     voicings: custom === null ? voiced(chords) : chords.map(() => custom),
-    meter: DEFAULT_METER,
+    meter: options.meter ?? DEFAULT_METER,
     chordPart:
       options.chordsOff === true
         ? null
-        : { sound: options.chordSound ?? TEST_SOUND, pattern: 'block' },
+        : {
+            sound: options.chordSound ?? TEST_SOUND,
+            pattern: options.chordPattern ?? 'block',
+            strum: options.strum ?? 'off',
+          },
     arp:
       options.arp === null
         ? null

@@ -1,13 +1,16 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
+import type { NoteEvent } from '$core/arrangement';
 import { midi } from '$core/theory';
-import { stepCount, stepsPerBar } from '$core/time';
+import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
-import { everyStep } from './roll-fixtures';
+import { DEFAULT_PARTS } from '$state/parts';
+
+import { box, everyStep } from './roll-fixtures';
 import RollNotes from './RollNotes.svelte';
-import { everyCell } from './views-fixtures';
+import { everyCell, studioOf } from './views-fixtures';
 
 function propsOf(cells: number, meter: Meter = '4/4') {
   return {
@@ -90,3 +93,75 @@ test('draws its notes when scrolled past the start, as Safari’s overscroll doe
 
   await expect.poll(() => container.querySelectorAll('[data-note]').length).toBe(16);
 });
+
+test('draws a tied note on past the bar line, named within its first bar', async () => {
+  const sequence = everyStep(60, 'C');
+  const [first] = sequence.events;
+  const held = { ...first, length: duration(32), ringsOn: [first?.name] } as NoteEvent;
+  const props = {
+    part: 'chords' as const,
+    sequence: { length: stepCount(32), events: [held] },
+    rows: { low: midi(48), high: midi(72) },
+    meter: '4/4' as const,
+    cells: stepCount(16),
+    stepWidth: 20,
+    rowHeight: 20,
+    position: null,
+    firstBar: () => 0,
+  };
+  const { container } = await render(RollNotes, { props });
+  const width = (selector: string) =>
+    container.querySelector(selector)?.getBoundingClientRect().width;
+
+  await expect.poll(() => container.querySelectorAll('[data-note]').length).toBe(1);
+  // The slot clips what is outside it, so it must hold all of the note.
+  expect(width('[data-note]')).toBe(32 * 20 - 1);
+  expect(width('.slot')).toBe(32 * 20);
+  expect(width('.slot > .place > .name-box')).toBe(16 * 20);
+});
+
+test('keeps the elements of its names when an edit shifts the notes’ starts', async () => {
+  const props = { ...propsOf(16), sequence: everyStep(90, 'F#') };
+  const screen = await render(RollNotes, { props });
+  const names = () => [...screen.container.querySelectorAll('.name')];
+
+  await expect.poll(() => names().length).toBe(2 * props.sequence.events.length);
+
+  const before = names();
+  const events = props.sequence.events.map((event) => ({
+    ...event,
+    start: position(event.start + 0.5),
+  }));
+
+  await screen.rerender({ sequence: { ...props.sequence, events } });
+  expect(names().map((name, i) => name === before[i])).not.toContain(false);
+});
+
+test.each(['fast', 'slow'] as const)(
+  'a %s strum is a staircase: each note at its own start, all ending together',
+  async (strum) => {
+    const studio = studioOf([1], {
+      chords: { ...DEFAULT_PARTS.chords, voicing: 'close', strum },
+    });
+    const { container } = await render(RollNotes, {
+      props: {
+        ...propsOf(16),
+        part: 'chords' as const,
+        sequence: studio.sequence,
+        rows: { low: midi(48), high: midi(72) },
+      },
+    });
+    const gap = (strum === 'fast' ? 0.125 : 0.5) * propsOf(16).stepWidth;
+    const notes = () => [...container.querySelectorAll('[data-note]')].map(box);
+
+    await expect.poll(() => notes().length).toBe(3);
+
+    const lefts = notes().map((note) => note.left);
+    const rights = notes().map((note) => note.right);
+
+    expect((lefts[1] ?? 0) - (lefts[0] ?? 0)).toBeCloseTo(gap, 1);
+    expect((lefts[2] ?? 0) - (lefts[1] ?? 0)).toBeCloseTo(gap, 1);
+    expect(rights[1]).toBeCloseTo(rights[0] ?? 0, 1);
+    expect(rights[2]).toBeCloseTo(rights[0] ?? 0, 1);
+  },
+);

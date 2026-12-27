@@ -2,7 +2,7 @@ import { ARP_SEED } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { BASS_SEED } from '$core/bass';
 import type { BassSettings } from '$core/bass';
-import type { PatternId } from '$core/rhythm';
+import type { PatternId, Strum } from '$core/rhythm';
 import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { MIDDLE_C, midi, noteName, pitchName, scaleChords } from '$core/theory';
@@ -13,7 +13,7 @@ import { voiceProgression } from '$core/voicing';
 import type { VoicingStyle } from '$core/voicing';
 
 import { arrangeProgression } from './arrange';
-import type { NoteEvent, Sequence } from './arrange';
+import type { NoteEvent, Sequence } from './events';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
 const sevenths = scaleChords(noteName('C'), 'major', 'seventh');
@@ -78,12 +78,17 @@ interface ArrangedOptions {
   /** Arranges a bass line with these settings, in C major. */
   bass?: BassSettings;
   pattern?: PatternId;
+  strum?: Strum;
   meter?: Meter;
   arp?: ArpSettings;
   arpSound?: SoundInfo;
   seed?: number;
   /** Arranges with no chord part. */
   chordsOff?: boolean;
+}
+
+function chordPartOf({ chordsOff, pattern = 'block', strum = 'off' }: ArrangedOptions) {
+  return chordsOff === true ? null : { sound: wide, pattern, strum };
 }
 
 /** The chords arranged in one bar each, close voiced with voice leading. */
@@ -101,8 +106,7 @@ export function arrangedChords(
     chords,
     voicings,
     meter: options.meter ?? '4/4',
-    chordPart:
-      options.chordsOff === true ? null : { sound: wide, pattern: options.pattern ?? 'block' },
+    chordPart: chordPartOf(options),
     arp:
       options.arp === undefined
         ? null

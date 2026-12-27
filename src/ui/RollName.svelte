@@ -10,7 +10,9 @@
   const { text }: Props = $props();
 </script>
 
-<span class="name-box"><i></i><span class="name">{text}</span></span>
+<span class="name-box">
+  <i></i><span class="name">{text}</span>
+</span>
 
 <style>
   .name-box {

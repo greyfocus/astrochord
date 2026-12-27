@@ -5,8 +5,8 @@ import type { Sequence } from '$core/arrangement';
 import type { PatternId } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
-import { midi, noteName, scaleChords } from '$core/theory';
-import { position, stepCount } from '$core/time';
+import { midi, noteName, pitchName, scaleChords } from '$core/theory';
+import { duration, position, stepCount } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 
 import { barNotes } from '.';
@@ -108,6 +108,30 @@ describe('barNotes', () => {
       [60, 64, 67],
       [62, 72],
     ]);
+  });
+
+  it('lists a ringing note with the struck ones, as its bar spells it', () => {
+    const [struck] = sequenceOf('block').events;
+    const note = (start: number, pitch: number, letter: 'G#' | 'D') => ({
+      ...(struck as NonNullable<typeof struck>),
+      start: position(start),
+      length: duration(16),
+      pitch: midi(pitch),
+      name: pitchName(noteName(letter), midi(pitch)),
+    });
+    const flat = pitchName(noteName('Ab'), midi(68));
+    const events = [
+      { ...note(0, 68, 'G#'), length: duration(32), ringsOn: [flat] },
+      note(16, 62, 'D'),
+    ];
+    const bar = (order: 'lowest-first' | 'as-played') =>
+      barNotes({ events, length: stepCount(32) }, 'chords', '4/4', order)[1];
+
+    expect(bar('lowest-first')).toEqual([
+      { name: 'D3', pitch: 62, tied: false },
+      { name: 'Ab3', pitch: 68, tied: true },
+    ]);
+    expect(bar('as-played')?.map((n) => n.name)).toEqual(['Ab3', 'D3']);
   });
 
   it('gives empty bars for a part that does not play', () => {

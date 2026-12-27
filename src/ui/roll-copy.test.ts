@@ -5,6 +5,8 @@ import type { PitchClass } from '$core/theory';
 import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import { barTexts, barTitle, expandLabel, lengthLabel, rollTitle } from './roll-copy.js';
 import { studioOf } from './views-fixtures';
+import { DEFAULT_PARTS } from '$state/parts';
+import type { PatternId, Strum } from '$core/rhythm';
 
 const [C_AM, E_FLAT] = [studioOf([1, 6]).chords, studioOf([1], {}, { tonic: 3 as PitchClass })];
 
@@ -153,5 +155,92 @@ describe('the text list', () => {
     expect(barTexts(sequence, C_AM.slice(0, 1), '4/4', stepCount(16))).toEqual([
       'Bar 1, C: C♯3 at 1.1, 1 step; E♭3 at 1.1.2, 1 step',
     ]);
+  });
+});
+
+const tiedOf = (degrees: Parameters<typeof studioOf>[0]) =>
+  studioOf(degrees, { chords: { ...DEFAULT_PARTS.chords, voicing: 'close', pattern: 'tied' } });
+
+test('a bar that notes ring into names them first', () => {
+  const studio = tiedOf([1, 6]);
+  const [, second] = barTexts(studio.sequence, studio.chords, '4/4', stepCount(16));
+
+  expect(second).toBe('Bar 2, Am: C3 E3 still ringing; A3 at 2.1, 16 steps');
+});
+
+test('a bar with nothing struck has only its ringing notes', () => {
+  const studio = tiedOf([1, 6, 6]);
+  const [, , third] = barTexts(studio.sequence, studio.chords, '4/4', stepCount(16));
+
+  expect(third).toBe('Bar 3, Am: C3 E3 A3 still ringing');
+});
+
+/** The list of C major triads with these degrees, close voiced, in this rhythm and strum. */
+function strummedTexts(
+  degrees: Parameters<typeof studioOf>[0],
+  pattern: PatternId,
+  strum: Strum,
+): readonly string[] {
+  const studio = studioOf(degrees, {
+    chords: { ...DEFAULT_PARTS.chords, voicing: 'close', pattern, strum },
+  });
+
+  return barTexts(studio.sequence, studio.chords, '4/4', stepCount(16));
+}
+
+describe('a strummed strike', () => {
+  test.each([
+    ['fast', 'a 1/128 note'],
+    ['slow', 'a 1/32 note'],
+  ] as const)('at %s is one phrase at its step, with the lengths without Strum', (strum, gap) => {
+    expect(strummedTexts([1, 1], 'block', strum)[1]).toBe(
+      `Bar 2, C: C3 E3 G3 at 2.1, strummed ${gap} apart, 16 steps`,
+    );
+  });
+
+  test('names the notes of each length where they differ, as in Ballad', () => {
+    expect(strummedTexts([1], 'ballad', 'fast')[0]).toMatch(
+      /^Bar 1, C: C3 E3 G3 at 1\.1, strummed a 1\/128 note apart: C3 for 16 steps, E3 G3 for 6 steps; /,
+    );
+  });
+
+  test('names three lengths, longest first, as in Tied', () => {
+    expect(strummedTexts([1, 6, 4], 'tied', 'fast')[0]).toBe(
+      'Bar 1, C: C3 E3 G3 at 1.1, strummed a 1/128 note apart: C3 for 48 steps, E3 for 32 steps, G3 for 16 steps',
+    );
+  });
+
+  test('names the longest first though a higher note has it', () => {
+    const strum = { from: position(0), pace: 'fast' } as const;
+    const { length, events } = sequenceOf(16, [
+      [0, 2, 48, 'C'],
+      [0.125, 7.875, 64, 'E'],
+    ]);
+    const sequence = { length, events: events.map((event) => ({ ...event, strum })) };
+
+    expect(barTexts(sequence, C_AM.slice(0, 1), '4/4', stepCount(16))).toEqual([
+      'Bar 1, C: C2 E3 at 1.1, strummed a 1/128 note apart: E3 for 8 steps, C2 for 2 steps',
+    ]);
+  });
+
+  test('leaves a ringing note out of the strike’s phrase', () => {
+    const [, second, third] = strummedTexts([1, 4, 4], 'tied', 'slow');
+
+    expect(second).toBe(
+      'Bar 2, F: C3 still ringing; F3 A3 at 2.1, strummed a 1/32 note apart, 32 steps',
+    );
+    expect(third).toBe('Bar 3, F: C3 F3 A3 still ringing');
+  });
+
+  test('leaves a note struck alone as it is, as in Boom-chick', () => {
+    expect(strummedTexts([1], 'boom-chick', 'slow')[0]).toMatch(
+      /^Bar 1, C: C3 at 1\.1, 4 steps; E3 G3 at 1\.2, strummed a 1\/32 note apart, 2 steps; /,
+    );
+  });
+
+  test('names the gap it really has: Backbeat’s triads at Slow take Fast’s', () => {
+    expect(strummedTexts([1], 'backbeat', 'slow')[0]).toBe(
+      'Bar 1, C: C3 E3 G3 at 1.2, strummed a 1/128 note apart, 1 step; C3 E3 G3 at 1.4, strummed a 1/128 note apart, 1 step',
+    );
   });
 });

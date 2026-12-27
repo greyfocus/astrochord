@@ -56,7 +56,7 @@
   const notes = $derived(sequence);
   const barSteps = $derived(stepsPerBar(meter));
   const rows = $derived(rollRows(notes));
-  const names = $derived(keyNames(notes));
+  const names = $derived(keyNames(notes, meter));
   const bars = $derived(notes.length / barSteps);
   const placed = $derived(
     [viewWidth, viewHeight, keysWidth, rulerHeight, line].every((size) => size > 0),

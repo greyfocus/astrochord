@@ -5,7 +5,7 @@ import type { ArpSettings } from '$core/arpeggio';
 import { PARTS, arrangeProgression } from '$core/arrangement';
 import type { Part, Sequence } from '$core/arrangement';
 import { PATTERN_IDS } from '$core/rhythm';
-import type { PatternId } from '$core/rhythm';
+import type { PatternId, Strum } from '$core/rhythm';
 import { barNotes, gridCells, soundingAt } from '$core/readout';
 import type { BarNote } from '$core/readout';
 import type { SoundInfo } from '$core/sound';
@@ -31,7 +31,12 @@ const PROGRESSION = [1, 6, 2, 5].map((degree) => {
   return chord;
 });
 
-function sequenceOf(style: VoicingStyle, pattern: PatternId, arpSound: SoundInfo): Sequence {
+function sequenceOf(
+  style: VoicingStyle,
+  pattern: PatternId,
+  arpSound: SoundInfo,
+  strum: Strum = 'off',
+): Sequence {
   return arrangeProgression({
     chords: PROGRESSION,
     voicings: voiceProgression(PROGRESSION, {
@@ -40,7 +45,7 @@ function sequenceOf(style: VoicingStyle, pattern: PatternId, arpSound: SoundInfo
       range: TEST_SOUND.range,
     }),
     meter: METER,
-    chordPart: { sound: TEST_SOUND, pattern },
+    chordPart: { sound: TEST_SOUND, pattern, strum },
     arp: { sound: arpSound, settings: ARP, seed: ARP_SEED },
   });
 }
@@ -84,14 +89,33 @@ function sorted(pitches: readonly number[]): number[] {
   return [...pitches].sort((a, b) => a - b);
 }
 
+/** The distinct pitches of notes, lowest first. */
+const pitchesOf = (notes: readonly { readonly pitch: number }[]) => [
+  ...new Set(sorted(notes.map((n) => n.pitch))),
+];
+
+/** The square a started note is shown in: where its strike begins, when it was strummed. */
+function squareOf(sequence: Sequence, note: Received): number {
+  const event = sequence.events.find(
+    (e) =>
+      e.part === note.channel && e.pitch === note.pitch && Math.abs(e.start - note.at) < EPSILON,
+  );
+
+  return Math.round(event?.strum?.from ?? note.at);
+}
+
 /** One bar of one part: the note list and every grid cell match what the engine started. */
 function expectBar(sequence: Sequence, part: Part, mine: readonly Received[], bar: number): void {
   const size = stepsPerBar(METER);
-  const inBar = mine.filter((n) => Math.floor(Math.round(n.at) / size) === bar);
+  const inBar = mine.filter((n) => Math.floor(squareOf(sequence, n) / size) === bar);
+  const sounding = mine.filter(
+    (n) => n.at < (bar + 1) * size - EPSILON && n.at + n.length > bar * size + EPSILON,
+  );
   const listed: readonly BarNote[] = barNotes(sequence, part, METER)[bar] ?? [];
   const nameOf = new Map<number, string>(listed.map((n) => [n.pitch, n.name]));
 
-  expect(listed.map((n) => n.pitch)).toEqual([...new Set(sorted(inBar.map((n) => n.pitch)))]);
+  expect(pitchesOf(listed.filter((n) => !n.tied))).toEqual(pitchesOf(inBar));
+  expect(pitchesOf(listed)).toEqual(pitchesOf(sounding));
 
   for (let index = 0; index < size; index += 1) {
     const shown = (
@@ -100,7 +124,7 @@ function expectBar(sequence: Sequence, part: Part, mine: readonly Received[], ba
       .map(String)
       .sort();
     const played = inBar
-      .filter((n) => Math.round(n.at) === bar * size + index)
+      .filter((n) => squareOf(sequence, n) === bar * size + index)
       .map((n) => nameOf.get(n.pitch))
       .sort();
 
@@ -144,6 +168,14 @@ describe('what the views show is what the player plays', () => {
       it(`${style}, ${pattern}, the arpeggio in the chord sound`, () => {
         check(sequenceOf(style, pattern, TEST_SOUND));
       });
+    }
+
+    for (const pattern of ['pulse', 'tied'] as const) {
+      for (const strum of ['fast', 'slow'] as const) {
+        it(`${style}, ${pattern}, strummed ${strum}`, () => {
+          check(sequenceOf(style, pattern, TEST_SOUND_2, strum));
+        });
+      }
     }
   }
 });

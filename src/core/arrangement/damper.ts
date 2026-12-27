@@ -1,6 +1,6 @@
 import { comparePlaces, duration, runsPast } from '$core/time';
 
-import type { NoteEvent } from './arrange';
+import type { NoteEvent } from './events';
 
 /**
  * ADR 0022's damper rule applied to a list of events sorted by start: an event
