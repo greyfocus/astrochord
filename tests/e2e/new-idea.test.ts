@@ -16,6 +16,11 @@ import {
 const UNDO = 'Undo: bring back what was replaced or cleared';
 /** Ideas are drawn at random: how often New idea is tapped again for another key and tempo. */
 const MOST_TAPS = 3;
+/** A seed for the app's randomness, so that the same ideas come every time. */
+const SEED = 1;
+/** More than the ideas it takes to draw both chord kinds and loops of two lengths. */
+const MOST_IDEAS = 20;
+const FEWEST_IDEAS = 6;
 
 watchPage();
 
@@ -127,6 +132,51 @@ test('rolls another idea while one plays, takes it back and keeps that', async (
   await page.reload();
   await expect(progressionChips(page)).toHaveCount(before.chords.length);
   expect(await loopShown(page)).toEqual(before);
+});
+
+test('keeps New idea under the finger, idea after idea', async ({ page }) => {
+  await page.addInitScript((seed) => {
+    crypto.getRandomValues = <T extends ArrayBufferView | null>(array: T): T => {
+      (array as unknown as Uint32Array)[0] = seed;
+
+      return array;
+    };
+  }, SEED);
+  await page.goto('/');
+  await firstIdea(page);
+
+  const buttons = page.locator('#chord-buttons');
+  const idea = buttons.getByRole('button', { name: 'New idea' });
+  const kind = buttons
+    .getByRole('group', { name: 'Chords', exact: true })
+    .getByRole('button', { pressed: true });
+  const kinds = new Set<string>();
+  const lengths = new Set<number>();
+
+  // Clear of the play bar, which lies over the foot of a phone's screen.
+  await idea.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' });
+  });
+
+  const at = await idea.boundingBox();
+
+  if (at === null) throw new Error('New idea is not shown');
+
+  for (let taps = 0; taps < FEWEST_IDEAS || kinds.size < 2 || lengths.size < 2; taps += 1) {
+    expect(taps).toBeLessThan(MOST_IDEAS);
+
+    const lanes = await lanesShown(page);
+    const line = await ideaLine(page).innerText();
+
+    // One spot, as a finger that stays where it is.
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(ideaLine(page)).not.toHaveText(line);
+    // The lanes and the chord buttons are drawn a frame after the chords.
+    await expect.poll(() => lanesShown(page)).not.toEqual(lanes);
+    expect((await idea.boundingBox())?.y).toBeCloseTo(at.y, 0);
+    kinds.add(await kind.innerText());
+    lengths.add(await progressionChips(page).count());
+  }
 });
 
 test('fits a new idea on the narrowest phone', async ({ page }) => {

@@ -336,7 +336,7 @@ export async function showBorrowed(page: Page): Promise<void> {
   if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
 }
 
-/** Rolls new chords with the button under the chord buttons. */
+/** Rolls new chords with the button above the chord buttons. */
 export async function rollChords(page: Page): Promise<void> {
   await page.locator('#chord-buttons').getByRole('button', { name: 'Roll chords' }).click();
 }

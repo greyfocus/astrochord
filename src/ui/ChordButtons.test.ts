@@ -110,11 +110,17 @@ test('a full progression plays the chord as How it is built voices it, and adds 
   expect(sorted(s.engine.played)).toEqual(sorted(studio.tapVoicing(am)));
 });
 
-test('compact: New idea, Presets, Roll chords and Undo under the buttons', async () => {
+test('compact: New idea, Presets, Roll chords and Undo above the chord buttons', async () => {
   const { studio, reveal, button } = await mount();
   const focused = vi.spyOn(reveal, 'focusProgression');
 
   await expect.element(button(UNDO)).toBeDisabled();
+
+  const chord = button('C · I').element();
+
+  expect(button('New idea').element().compareDocumentPosition(chord)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
   await button('Presets').click();
   expect(reveal.detail).toEqual({ kind: 'presets' });
   await expect.element(button('Presets')).toHaveAttribute('aria-expanded', 'true');

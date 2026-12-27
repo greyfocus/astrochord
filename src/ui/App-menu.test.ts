@@ -226,7 +226,7 @@ test('wide: Presets opens in the pane', async () => {
   await expect.element(heading(screen, 'Presets')).toHaveFocus();
 });
 
-test('compact: after Undo under the chords, Space does not roll again', async () => {
+test('compact: after Undo above the chords, Space does not roll again', async () => {
   const { screen } = await mountLoop();
 
   await screen.getByRole('button', { name: 'Roll chords', exact: true }).click();

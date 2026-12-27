@@ -1,5 +1,7 @@
 <!--
-  The chord buttons, and under them New idea, Presets, Roll chords and, on compact screens, Undo.
+  New idea, Presets, Roll chords and, on compact screens, Undo, and under them the chord buttons.
+  The line comes first: an idea changes how many rows the chord buttons take, and above them New
+  idea stays under the finger.
 -->
 <script lang="ts">
   import type { Chord } from '$core/harmony';
@@ -41,13 +43,6 @@
 </script>
 
 <section id="chord-buttons" aria-labelledby="chords-title">
-  <ChordPalette
-    {...buttons.shown}
-    full={isFull(studio.progression)}
-    {wide}
-    onpick={pick}
-    onkind={actions.changeKind}
-  />
   <div class="tools" class:wide>
     <button type="button" class="choice idea" onclick={actions.newIdea}>{NEW_IDEA_LABEL}</button>
     <button
@@ -77,6 +72,13 @@
       </button>
     {/if}
   </div>
+  <ChordPalette
+    {...buttons.shown}
+    full={isFull(studio.progression)}
+    {wide}
+    onpick={pick}
+    onkind={actions.changeKind}
+  />
 </section>
 
 <style>
@@ -101,8 +103,8 @@
   .tools.wide {
     display: grid;
     grid-template-columns: repeat(2, minmax(max-content, 1fr));
-    padding-top: var(--space-m);
-    border-top: var(--control-border);
+    padding-bottom: var(--space-m);
+    border-bottom: var(--control-border);
   }
 
   .wide .idea {

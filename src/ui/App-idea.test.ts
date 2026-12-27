@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { LOOP, lane, memoryStore, mountLoop, progression, renderApp, setup } from './app-fixtures';
@@ -7,6 +8,9 @@ import type { Screen } from './app-fixtures';
 const UNDO = 'Undo: bring back what was replaced or cleared';
 const WIDE = [1280, 800] as const;
 const TOUCH_TARGET = 44;
+/** More than the ideas it takes to draw both chord kinds and loops of two lengths. */
+const MOST_IDEAS = 20;
+const FEWEST_IDEAS = 6;
 
 const stage = (screen: Screen) => screen.getByRole('region', { name: 'Your progression' });
 const line = (screen: Screen) => screen.getByText(/^New idea: .+\.$/).first();
@@ -60,6 +64,48 @@ test.each([
     expect(box.right).toBeLessThanOrEqual(w);
     expect(getComputedStyle(button).whiteSpace).toBe('nowrap');
   }
+});
+
+/** Waits for what is drawn a frame after a tap: the chord buttons of the new key and kind. */
+async function nextFrame(): Promise<void> {
+  // The update that puts the drawing off comes first, so that its frame is asked for before this one.
+  await tick();
+  await new Promise((done) => {
+    requestAnimationFrame(() => setTimeout(done));
+  });
+}
+
+test.each([
+  [320, 640],
+  [390, 844],
+  [1024, 768],
+  [1280, 800],
+])('at %i wide New idea stays where it is, idea after idea', async (width, height) => {
+  const screen = await empty(width, height);
+  const button = () => chordButtons(screen).querySelector('button') as HTMLElement;
+  const kinds = new Set<string>();
+  const lengths = new Set<number>();
+  const tops: number[] = [];
+
+  await stage(screen).getByRole('button', { name: 'New idea' }).click();
+
+  // The seed is fixed, so the same ideas come every time.
+  while (tops.length < FEWEST_IDEAS || kinds.size < 2 || lengths.size < 2) {
+    expect(tops.length).toBeLessThan(MOST_IDEAS);
+    // Not the locator's click, which first scrolls the button into view and hides that it moved.
+    button().click();
+    await nextFrame();
+    tops.push(button().getBoundingClientRect().top);
+    kinds.add(
+      chordButtons(screen)
+        .closest('section')
+        ?.querySelector('.kinds [aria-pressed="true"]')
+        ?.textContent.trim() ?? '',
+    );
+    lengths.add(tiles(screen).length);
+  }
+
+  for (const top of tops) expect(top).toBeCloseTo(tops[0] ?? NaN, 0);
 });
 
 test('wide: New idea takes the whole width, above the other two side by side', async () => {
