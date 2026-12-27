@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isSeed, pick, seededRandom, weightedPick } from './random';
+import { isSeed, pick, randomSeed, seededRandom, weightedPick } from './random';
 
 const SAMPLE = 1000;
 /** Keeps the total above 0 next to a weight of -1, so only the negative weight is wrong. */
@@ -97,5 +97,13 @@ describe('isSeed', () => {
     for (const value of [-1, 1.5, 4294967296, '7', Number.NaN, null]) {
       expect(isSeed(value)).toBe(false);
     }
+  });
+});
+
+describe('randomSeed', () => {
+  it('spreads the draw over the seeds, from 0', () => {
+    expect([0, 0.5, 0.9999999999].map((draw) => randomSeed(() => draw))).toEqual([
+      0, 2147483647, 4294967294,
+    ]);
   });
 });

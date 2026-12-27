@@ -1,0 +1,37 @@
+import { soundId } from '$core/sound';
+import type { SoundFamily, SoundInfo } from '$core/sound';
+import { midi } from '$core/theory';
+import type { MidiRange } from '$core/theory';
+
+import { RECIPES } from './recipes';
+import type { Recipe, RecipeId } from './types';
+
+/** For the tests that do not care how high or low the sound goes. */
+const ANY_RANGE: MidiRange = { low: midi(36), high: midi(84) };
+
+export function sound(id: string, family: SoundFamily, range = ANY_RANGE): SoundInfo {
+  return {
+    id: soundId(id),
+    name: id,
+    character: `The ${id}.`,
+    family,
+    range,
+    articulations: ['sustain'],
+    hasPedal: false,
+    downloadBytes: 0,
+    credit: null,
+  };
+}
+
+/** Two keys sounds, and one of each other family. */
+export const PLAYABLE = [
+  sound('piano', 'keys'),
+  sound('organ', 'keys'),
+  sound('pad', 'pad'),
+  sound('pluck', 'pluck'),
+  sound('bass', 'bass'),
+];
+
+export function recipeOf(id: RecipeId): Recipe {
+  return RECIPES.find((recipe) => recipe.id === id) as Recipe;
+}
