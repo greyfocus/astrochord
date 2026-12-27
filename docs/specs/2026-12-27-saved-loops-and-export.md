@@ -167,6 +167,12 @@ while. Keep a copy in a file.`
 - **`Back up to a file`** gives one file with every loop,
   `astrochord-loops-2026-12-27.json`, with the buttons of section 7. It
   is disabled while there is nothing to back up.
+- **The file is JSON,** indented so that it can be looked into, with a
+  version number for the file and one in each loop. It holds the same
+  record that the browser stores, so nothing is translated and nothing
+  can be lost on the way. Markdown would be nicer to read, but reading
+  it back is fragile, and the picture of section 7 is the form for
+  people.
 - **`Restore from a file`** adds the loops that are not in the list,
   each in its place by the date it was saved, and says how many: `Added
   3 loops. 2 were here already.` It never replaces, renames or removes a
