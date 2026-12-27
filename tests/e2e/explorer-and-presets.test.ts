@@ -34,6 +34,7 @@ const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
 const UNDO = 'Undo: bring back what was replaced or cleared';
 const PAIR_NOTES = 'Stays: G3. Moves away: B3, D4. Arrives: C4, E4.';
 const CHORDS_AFTER_ADD = 3;
+const IN_STYLE = 'Play it in its style';
 
 watchPage();
 
@@ -239,6 +240,11 @@ test('fits a narrow phone with every section open', async ({ page }) => {
   await expectFitsPhone(page);
   await closeDetail(page);
 
+  await tap(page, 'Presets');
+  await expectFitsPhone(page);
+  // Only the chords and scale, so that the sevenths chosen above stay.
+  await onOff(page, IN_STYLE).click();
+  await closeDetail(page);
   await loadPreset(page, 'Pop', 'Canon');
   await expect(progressionChips(page)).toHaveCount(CANON_CHORDS);
   await expect(button(page, UNDO)).toBeVisible();

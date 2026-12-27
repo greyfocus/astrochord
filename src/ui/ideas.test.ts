@@ -1,8 +1,11 @@
 import { expect, test, vi } from 'vitest';
 import type { SoundCatalogue } from '$core/arrangement';
+import { RECIPES } from '$core/ideas';
 import type { Idea } from '$core/ideas';
+import { PRESETS, PRESET_STYLES } from '$core/presets';
 import { seededRandom } from '$core/random';
 import type { SoundId, SoundInfo } from '$core/sound';
+import { noteName, pitchClass } from '$core/theory';
 import { TEST_BASS, TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_STATE } from '$state/saved';
 import { TEST_CATALOGUE, settle } from './app-fixtures';
@@ -84,6 +87,54 @@ test('an idea that changes nothing is the last one too', () => {
   expect(lastOf(made).recipe.id).toBe(lastOf(first.ideas).recipe.id);
 });
 
+const AXIS = PRESETS.find((preset) => preset.id === 'axis') ?? expect.fail('no Axis');
+
+test('a preset in its style is applied, keeps the home note and is the last one', () => {
+  const { studio, ideas: made } = ideas();
+
+  studio.setTonic(pitchClass(noteName('D')));
+
+  expect(made.loadPreset(AXIS)).toBe(true);
+  expect(lastOf(made).recipe.id).toBe('bright-pop');
+  expect(studio.settings).toMatchObject({ tonic: pitchClass(noteName('D')), tempo: 112 });
+  expect(made.loadPreset(AXIS)).toBe(false);
+  expect(lastOf(made).recipe.id).toBe('bright-pop');
+});
+
+test('two ideas in a row differ in style and rhythm also after a preset in its style', () => {
+  const { ideas: made } = ideas();
+  const pairs = Array.from({ length: ROLLS }, () => {
+    made.loadPreset(AXIS);
+
+    const before = lastOf(made);
+
+    expect(before.recipe.id).toBe('bright-pop');
+
+    made.roll();
+
+    return [before, lastOf(made)] as const;
+  });
+
+  pairs.forEach(expectDifferentNeighbours);
+});
+
+test.each(PRESET_STYLES)('%s rolls its two recipes in turn', (style) => {
+  const { studio, ideas: made } = ideas();
+  const drawn = Array.from({ length: ROLLS }, () => {
+    expect(made.rollStyle(style)).toBe(true);
+    expect(studio.progression).toEqual(lastOf(made).progression);
+
+    return lastOf(made).recipe.id;
+  });
+  const own = RECIPES.filter((recipe) => recipe.style === style).map((recipe) => recipe.id);
+
+  expect(own).toHaveLength(2);
+  expect(new Set(drawn)).toEqual(new Set(own));
+  drawn.slice(1).forEach((id, index) => {
+    expect(id).not.toBe(drawn[index]);
+  });
+});
+
 const SPARE_KEYS: SoundInfo = { ...TEST_SOUND_2, family: 'keys' };
 
 /** Two sounds for the recipes' keys, one of them the default. */
@@ -102,6 +153,14 @@ function chordSounds(isLoaded: (sound: SoundInfo) => boolean): Set<SoundId | nul
 test('draws only the sounds that can play without a download', () => {
   expect(chordSounds(() => true)).toContain(SPARE_KEYS.id);
   expect(chordSounds((sound) => sound.id !== SPARE_KEYS.id)).not.toContain(SPARE_KEYS.id);
+});
+
+test('a preset in its style gets only a sound that can play', () => {
+  const { ideas: made } = ideas(TWO_KEYS, { isLoaded: (sound) => sound.id !== TEST_SOUND.id });
+
+  made.loadPreset(AXIS);
+
+  expect(lastOf(made).chords.sound).toBe(SPARE_KEYS.id);
 });
 
 test('does not draw a sound that is still arriving', async () => {

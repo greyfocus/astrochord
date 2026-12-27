@@ -82,6 +82,11 @@ export async function chooseIn(screen: Screen, group: string, name: string): Pro
     .click();
 }
 
+/** In the open presets card: a preset then changes the chords and scale alone. */
+export async function presetsUnstyled(screen: Screen): Promise<void> {
+  await screen.getByRole('switch', { name: 'Play it in its style' }).click();
+}
+
 /** Presses the progression card's Clear, then closes the sheet again. */
 export async function clearProgression(screen: Screen): Promise<void> {
   await screen.getByRole('button', { name: 'Explain the progression' }).click();

@@ -1,5 +1,7 @@
-import { newIdea } from '$core/ideas';
+import { newIdea, presetIdea, styleIdea } from '$core/ideas';
 import type { Idea, IdeaDice, LastIdea } from '$core/ideas';
+import type { Preset, PresetStyle } from '$core/presets';
+import type { SoundInfo } from '$core/sound';
 
 import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
@@ -23,12 +25,26 @@ export class Ideas {
     return this.give(newIdea(this.dice()));
   }
 
+  /** As `roll`, within the style. */
+  rollStyle(style: PresetStyle): boolean {
+    return this.give(styleIdea(style, this.dice()));
+  }
+
+  /** As `roll`, for the preset in its style, in the home note chosen. */
+  loadPreset(preset: Preset): boolean {
+    return this.give(presetIdea(preset, this.studio.settings.tonic, this.playable()));
+  }
+
   private dice(): IdeaDice {
     return {
       random: this.studio.random,
       last: this.remembered(),
-      playable: this.studio.sounds.filter((sound) => this.chooser.isLoaded(sound)),
+      playable: this.playable(),
     };
+  }
+
+  private playable(): readonly SoundInfo[] {
+    return this.studio.sounds.filter((sound) => this.chooser.isLoaded(sound));
   }
 
   private remembered(): LastIdea | null {

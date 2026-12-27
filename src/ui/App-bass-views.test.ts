@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { START_DELAY } from '$playback/player';
 import { displayName } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
-import { BAR, INTO_BAR, chip, openLane, tapChord } from './app-fixtures';
+import { BAR, INTO_BAR, chip, openLane, tapChord, presetsUnstyled } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import {
   BASS_ON,
@@ -212,6 +212,8 @@ const ONE = { degrees: [1], parts: { ...WIDENED, bass: BASS_ON } } as const;
 /** Loads the preset and closes its sheet, so that Undo is beside the keyboard. */
 async function loadFifties(screen: Screen): Promise<void> {
   await chip(screen, 'Presets').click();
+  // The parts stay as they were.
+  await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Fifties/ }).click();
   await chip(screen, 'Close sheet').click();
   await expect.poll(() => firstKey(screen)).toBe(C1 - OCTAVE);

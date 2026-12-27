@@ -13,6 +13,9 @@ function props(style: PresetStyle = 'pop') {
     scale: 'major' as const,
     style,
     current: null,
+    styled: false,
+    onstyled: vi.fn(),
+    onidea: vi.fn(),
     onstyle: vi.fn(),
     onload: vi.fn(),
   };
@@ -81,4 +84,51 @@ test('the row the progression now is shows as pressed, and only that one', async
   const pressed = screen.container.querySelectorAll('li [aria-pressed="true"]');
 
   expect(pressed).toHaveLength(1);
+});
+
+const STYLE_HINT = 'Also sets the tempo, time signature, rhythms and sounds to suit the style.';
+
+test('the switch says what else a preset sets, only while it is on', async () => {
+  const off = props();
+  const screen = await render(PresetsCard, off);
+  const toggle = screen.getByRole('switch', { name: 'Play it in its style' });
+
+  await expect.element(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect.element(screen.getByText(STYLE_HINT)).not.toBeInTheDocument();
+  await toggle.click();
+  expect(off.onstyled).toHaveBeenCalledOnce();
+  await screen.rerender({ styled: true });
+  await expect.element(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect.element(screen.getByText(STYLE_HINT)).toBeVisible();
+});
+
+test('hint, switch, its hint, the styles, the style button and the presets, in order', async () => {
+  const screen = await render(PresetsCard, { ...props(), styled: true });
+  const order = [
+    screen.getByText(/^Loading a preset/),
+    screen.getByRole('switch'),
+    screen.getByText(STYLE_HINT),
+    screen.getByRole('group', { name: 'Style' }),
+    screen.getByRole('button', { name: 'New Pop idea' }),
+    screen.getByRole('list'),
+  ].map((each) => each.element());
+
+  order.slice(1).forEach((element, index) => {
+    expect(order[index]?.compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+test.each([
+  ['pop', 'New Pop idea'],
+  ['rock', 'New Rock idea'],
+  ['jazz', 'New Jazz idea'],
+  ['soul', 'New Soul/R&B idea'],
+  ['lofi', 'New Lo-fi idea'],
+  ['edm', 'New EDM idea'],
+] as const)('for %s the button reads %s', async (style, label) => {
+  const given = props(style);
+  const screen = await render(PresetsCard, given);
+
+  await screen.getByRole('button', { name: label }).click();
+  expect(given.onidea).toHaveBeenCalledOnce();
 });

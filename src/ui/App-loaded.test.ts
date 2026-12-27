@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-import { chooseIn, mountLoop, openKey, openLane, tapChord } from './app-fixtures';
+import { chooseIn, mountLoop, openKey, openLane, presetsUnstyled, tapChord } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const UNDO = 'Undo: bring back what was replaced or cleared';
@@ -15,6 +15,8 @@ async function loaded() {
   const { screen } = await mountLoop();
 
   await button(screen, 'Presets').click();
+  // In its style, a change would take the Undo too.
+  await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
   await button(screen, 'Close sheet').click();
   await expect.element(line(screen)).toBeVisible();

@@ -72,7 +72,7 @@
   const message = $derived(announced ?? (allOff ? ALL_OFF_NOTE : ''));
   /**
    * A short window over a sheet keeps the line in view only beside the presets, after one was
-   * loaded: its line, or the all-off one in its place.
+   * loaded or an idea was rolled there: that line, or the all-off one in its place.
    */
   const aside = $derived(short && covered && reveal.detail?.kind !== 'presets');
   /** Unseen, the line is still read by screen readers. */

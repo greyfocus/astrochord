@@ -6,7 +6,7 @@ import { MAX_CHORDS } from '$state/progression';
 import { holdsParts } from '$state/session';
 import { TEST_SOUND } from '$playback/fake-engine';
 import type { Actions } from './actions.js';
-import { IN_BAR_2, playing, settle } from './app-fixtures';
+import { IN_BAR_2, minorRiff, playing, settle } from './app-fixtures';
 import { BIG_SOUND, chordOn, controls, gatedView, stopped } from './conductor-fixtures';
 import { Reveal } from './reveal.svelte.js';
 
@@ -115,6 +115,23 @@ test('a load that ends after Start again lands on no part', async () => {
   expect(studio.undoPoint !== null && holdsParts(studio.undoPoint)).toBe(true);
 });
 
+test('with the switch off a preset leaves a running download to be applied', async () => {
+  const { s, studio, link, conductor } = choseArpSound();
+  const reveal = new Reveal();
+
+  reveal.presetStyled = false;
+
+  const { actions, chooser } = controls(link, studio, conductor, reveal);
+
+  chooser.choose('arp', BIG_SOUND);
+  await settle();
+  actions.loadPreset(minorRiff());
+  s.engine.gate.finish();
+  await settle();
+
+  expect(studio.parts.arp.sound).toBe(BIG_SOUND.id);
+});
+
 const FULL_TONICS: readonly Degree[] = Array.from({ length: MAX_CHORDS }, () => 1);
 
 test('a chord button on a full progression previews while the loop plays on', async () => {
@@ -204,6 +221,48 @@ test('a new idea, and its Undo, start the loop again from its first bar at its t
   });
   expect(replace).toHaveBeenCalledTimes(2);
   expect(inPlace).not.toHaveBeenCalled();
+});
+
+const WHOLE_LOOPS: readonly [string, (actions: Actions) => void][] = [
+  [
+    'a style’s new idea',
+    (actions) => {
+      actions.newStyleIdea('jazz');
+    },
+  ],
+  [
+    'a preset in its style',
+    (actions) => {
+      actions.loadPreset(minorRiff());
+    },
+  ],
+];
+
+test.each(WHOLE_LOOPS)('%s and its Undo start the loop again', async (_, change) => {
+  const { actions, anew, inPlace } = await watched();
+
+  change(actions);
+  actions.undo();
+  expect(anew).toHaveBeenCalledTimes(2);
+  expect(inPlace).not.toHaveBeenCalled();
+});
+
+test.each(WHOLE_LOOPS)('%s forgets a download of each part', async (_, change) => {
+  const { s, studio, actions, chooser } = choseArpSound();
+
+  for (const part of PARTS) chooser.choose(part, BIG_SOUND);
+
+  await settle();
+  change(actions);
+
+  const { parts } = studio;
+
+  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null });
+
+  for (const gate of s.engine.gates) gate.finish();
+
+  await settle();
+  expect(studio.parts).toBe(parts);
 });
 
 test.each([
