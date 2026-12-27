@@ -9,7 +9,7 @@ import type { Velocity } from '$core/sound';
 import { beatLength, step, stepCount, stepsPerBar } from '$core/time';
 import type { Meter, Step, StepCount } from '$core/time';
 
-import { BASS, FIRST_STRIKE, MOST_NOTES, SECOND, TOP, UPPER } from './hits';
+import { BASS, FIRST_STRIKE, MOST_NOTES, SECOND, TOP, UPPER, OUTER } from './hits';
 import { PATTERN_TABLE } from './table';
 import type { Hit, HitVoices } from './types';
 import { playedBy } from './voices';
@@ -29,7 +29,6 @@ const STRIKE_COUNTS = {
 const EIGHTH_WEIGHT = 3;
 const BETWEEN_WEIGHT = 1;
 
-const OUTER: HitVoices = 'outer';
 const LATER_VOICES: readonly HitVoices[] = [BASS, SECOND, TOP, UPPER, OUTER];
 const SEVERAL: ReadonlySet<HitVoices> = new Set([UPPER, OUTER]);
 

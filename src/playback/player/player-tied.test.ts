@@ -151,8 +151,7 @@ describe.each<[string, Partial<PartsLoop>, number]>([
   it('ends the old loop’s notes and sounds the new loop’s', () => {
     expect(handedBefore.length).toBeGreaterThan(0);
     expect(handedBefore.filter((n) => n.end > t(at) + 1e-9)).toEqual([]);
-    // A strike is complete a step after it begins.
-    expect(wrong(parts, after, [Math.ceil(at) + 1, 2 * after.length])).toEqual([]);
+    expect(wrong(parts, after, [Math.ceil(at), 2 * after.length])).toEqual([]);
     expect(doubles(parts.engine.struck)).toEqual([]);
   });
 });

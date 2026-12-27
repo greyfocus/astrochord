@@ -2,15 +2,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { START_DELAY } from '$playback/player';
 import { SAVE_VERSION } from '$state/saved';
 
-import { BAR, INTO_BAR, chip, memoryStore, openLane, renderApp, setup } from './app-fixtures';
+import { chip, openLane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
-import { box } from './roll-fixtures';
+import { BARS, RINGING, all, diceTop, expectOnePlace, mountBars } from './step-lines-fixtures';
 
 const [C3, E3, G3, A3] = [60, 64, 67, 69];
-const RINGING = 'Still ringing from the bar before:';
 const LINES = ['', `${RINGING} C3 E3.`, `${RINGING} C3 E3 A3.`];
 const CHIPS = ['C · I, chord 1', 'Am · vi, chord 2', 'Am · vi, chord 3'];
 const CHORDS = [
@@ -18,7 +16,6 @@ const CHORDS = [
   [C3, E3, A3],
   [C3, E3, A3],
 ];
-const BARS = [0, 1, 2];
 
 afterEach(async () => {
   await page.viewport(414, 896);
@@ -36,29 +33,6 @@ const RECORD = {
   },
 };
 
-async function mount(width: number, height: number, record: object = RECORD) {
-  await page.viewport(width, height);
-
-  const s = setup();
-  const screen = await renderApp({ connectAudio: s.connectAudio, store: memoryStore(record) });
-  let from = 0;
-
-  /** Plays on until the bar, from 0, is sounding. */
-  const playTo = async (bar: number) => {
-    const time = START_DELAY + bar * BAR + INTO_BAR;
-
-    s.tickThrough(from, time);
-    from = time;
-    await expect.element(screen.getByText(`Chord part, bar ${String(bar + 1)} of 3`)).toBeVisible();
-  };
-
-  return { s, screen, playTo };
-}
-
-const all = (screen: Screen, selector: string) => [
-  ...screen.container.querySelectorAll<HTMLElement>(selector),
-];
-
 /** The line under the grid, as a person sees it. */
 const line = (screen: Screen) => all(screen, '.step-lines')[0]?.innerText.trim();
 
@@ -67,17 +41,8 @@ const pitchesMarked = (screen: Screen, mark: string) =>
 
 const listed = (screen: Screen) => all(screen, '.notes li').map((item) => item.textContent.trim());
 
-/** Where the dice stands within the sheet, which may itself be scrolled. */
-const diceTop = (screen: Screen) =>
-  box(chip(screen, 'Roll voicing and pattern').element()).top -
-  box(all(screen, '.sheet-body')[0] as HTMLElement).top;
-
-function expectOnePlace(tops: readonly number[]): void {
-  for (const top of tops) expect(top).toBeCloseTo(tops[0] ?? 0, 0);
-}
-
 test('wide: the line, the squares, Notes to copy and the outlined keys say what rings', async () => {
-  const { screen } = await mount(1280, 800);
+  const { screen } = await mountBars(1280, 800, RECORD);
 
   // The third bar last, so that the sheet keeps it.
   for (const bar of BARS) {
@@ -99,7 +64,7 @@ test('wide: the line, the squares, Notes to copy and the outlined keys say what 
 });
 
 test('wide, playing: the dice stays put and the third bar lights the notes struck before it', async () => {
-  const { screen, playTo } = await mount(1280, 800);
+  const { screen, playTo } = await mountBars(1280, 800, RECORD);
 
   await openLane(screen, 'chords');
   await chip(screen, 'Play').click();
@@ -118,7 +83,7 @@ test('wide, playing: the dice stays put and the third bar lights the notes struc
 });
 
 test('at 360 px the line follows the loop and the dice does not move', async () => {
-  const { screen, playTo } = await mount(360, 740);
+  const { screen, playTo } = await mountBars(360, 740, RECORD);
 
   await openLane(screen, 'chords');
   await chip(screen, 'Play').click();
@@ -147,7 +112,7 @@ const SHARPS = {
 };
 
 test('at 360 px a line that wraps in one bar alone does not move the dice', async () => {
-  const { screen, playTo } = await mount(360, 740, SHARPS);
+  const { screen, playTo } = await mountBars(360, 740, SHARPS);
 
   await openLane(screen, 'chords');
   await chip(screen, 'Play').click();
@@ -172,7 +137,7 @@ test('at 360 px a line that wraps in one bar alone does not move the dice', asyn
 });
 
 test('the arpeggiator’s sheet has no line, and nor has another rhythm', async () => {
-  const { screen } = await mount(360, 740);
+  const { screen } = await mountBars(360, 740, RECORD);
 
   await openLane(screen, 'arp');
   await expect.element(screen.getByText('Arpeggiator, bar 1 of 3')).toBeVisible();
