@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
-  import { roomAfter } from '$core/readout';
+  import { rollNames } from '$core/readout';
   import { displayName, midi } from '$core/theory';
   import type { MidiRange } from '$core/theory';
   import { cellsPerCount, stepOf, stepsPerBar } from '$core/time';
@@ -46,7 +46,7 @@
   const pitches = $derived(
     Array.from({ length: rows.high - rows.low + 1 }, (_, i) => midi(rows.high - i)),
   );
-  const room = $derived(roomAfter(sequence));
+  const places = $derived(rollNames(sequence, meter));
 
   const total = $derived(sequence.events.length);
   /*
@@ -124,15 +124,18 @@
   {#each sequence.events as event, index (index)}
     {#if isDrawn(index)}
       {@const name = displayName(event.name)}
-      {@const nameWidth = (room[index] ?? 0) * stepWidth}
+      {@const own = places[index] ?? []}
+      {@const nameWidth = (own[0]?.room ?? 0) * stepWidth}
+      {@const last = own.at(-1)}
+      {@const slotSteps = last ? last.at + last.room - event.start : 0}
       <div
         class="slot"
         style:left="{event.start * stepWidth}px"
         style:top="{(rows.high - event.pitch) * rowHeight}px"
-        style:width="{nameWidth}px"
+        style:width="{slotSteps * stepWidth}px"
         style:height="{rowHeight}px"
       >
-        <RollName text={name} />
+        <RollName text={name} room={nameWidth} />
         <div
           class="note"
           data-note

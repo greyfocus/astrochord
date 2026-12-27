@@ -84,14 +84,23 @@ function sorted(pitches: readonly number[]): number[] {
   return [...pitches].sort((a, b) => a - b);
 }
 
+/** The distinct pitches of notes, lowest first. */
+const pitchesOf = (notes: readonly { readonly pitch: number }[]) => [
+  ...new Set(sorted(notes.map((n) => n.pitch))),
+];
+
 /** One bar of one part: the note list and every grid cell match what the engine started. */
 function expectBar(sequence: Sequence, part: Part, mine: readonly Received[], bar: number): void {
   const size = stepsPerBar(METER);
   const inBar = mine.filter((n) => Math.floor(Math.round(n.at) / size) === bar);
+  const sounding = mine.filter(
+    (n) => n.at < (bar + 1) * size - EPSILON && n.at + n.length > bar * size + EPSILON,
+  );
   const listed: readonly BarNote[] = barNotes(sequence, part, METER)[bar] ?? [];
   const nameOf = new Map<number, string>(listed.map((n) => [n.pitch, n.name]));
 
-  expect(listed.map((n) => n.pitch)).toEqual([...new Set(sorted(inBar.map((n) => n.pitch)))]);
+  expect(pitchesOf(listed.filter((n) => !n.tied))).toEqual(pitchesOf(inBar));
+  expect(pitchesOf(listed)).toEqual(pitchesOf(sounding));
 
   for (let index = 0; index < size; index += 1) {
     const shown = (

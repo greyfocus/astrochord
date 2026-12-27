@@ -6,7 +6,7 @@ import type { Hit } from './types';
 
 /** The rhythms in the groups the menu shows them in. */
 export const PATTERN_GROUPS = {
-  held: ['block', 'ballad'],
+  held: ['block', 'tied', 'ballad'],
   stabs: ['pulse', 'stabs', 'charleston', 'push', 'backbeat', 'funk'],
   broken: [
     'boom-chick',

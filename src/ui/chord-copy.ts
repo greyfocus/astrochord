@@ -12,6 +12,7 @@ export const PATTERN_GROUP_LABELS: Readonly<Record<PatternGroup, string>> = {
 
 export const PATTERN_HINTS: Readonly<Record<PatternId, string>> = {
   block: 'The whole chord, held for the bar.',
+  tied: 'Notes that two chords share keep ringing; only the others change. Suits sounds that hold, such as Soft pad.',
   ballad: 'A low note held under soft repeated chords.',
   pulse: 'The chord on every eighth note, stronger on the beat.',
   stabs: 'Short chords between the beats.',

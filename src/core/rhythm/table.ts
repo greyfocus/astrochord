@@ -57,6 +57,8 @@ const BALLAD: PatternRow['hits'] = {
 
 export const PATTERN_TABLE: Readonly<Record<WrittenPatternId, PatternRow>> = {
   block: { name: 'Block', hits: everyMeter(block) },
+  // Block's hits: the chord part joins the notes two bars share.
+  tied: { name: 'Tied', hits: everyMeter(block) },
   ballad: { name: 'Ballad', hits: BALLAD },
   ...STAB_ROWS,
   ...BROKEN_ROWS,

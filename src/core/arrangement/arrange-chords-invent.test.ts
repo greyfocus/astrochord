@@ -7,7 +7,7 @@ import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 
 import { arrangeProgression } from './arrange';
-import type { NoteEvent } from './arrange';
+import type { NoteEvent } from './events';
 import { degree, seventh, wide } from './arrange-fixtures';
 
 const CHORDS = [degree(1), seventh(5)];

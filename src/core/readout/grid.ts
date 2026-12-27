@@ -2,6 +2,8 @@ import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { PitchName } from '$core/theory';
 import { cellOf, comparePlaces, position, runsPast, stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
+
+import { notesInBar } from './bars';
 import { partSequence } from './parts';
 
 /** A note counts as accented from this velocity up. */
@@ -12,7 +14,7 @@ export interface GridCell {
   /** Its place in the bar, from 0. */
   readonly index: number;
   readonly kind: 'start' | 'held' | 'rest';
-  /** The notes starting here, lowest first. */
+  /** The notes struck here, lowest first. */
   readonly names: readonly PitchName[];
   /** Whether those are every note the part plays in the bar. */
   readonly whole: boolean;
@@ -38,7 +40,7 @@ function cellAt(
     index,
     kind: 'start',
     names: [...starting].sort(lowestFirst).map((e) => e.name),
-    whole: starting.length === pitchesInBar,
+    whole: new Set(starting.map((e) => e.pitch)).size === pitchesInBar,
     accent: starting.some((e) => e.velocity >= ACCENTED_FROM),
   };
 }
@@ -52,11 +54,10 @@ export function gridCells(
   const first = bar * cells;
   const events = partSequence(sequence, part).events;
   const placed = events.map((event) => ({ event, cell: cellOf(event.start, size, cells) }));
-  const inBar = placed.filter(({ cell }) => cell >= first && cell < first + cells);
-  const pitchesInBar = new Set(inBar.map(({ event }) => event.pitch)).size;
+  const pitchesInBar = new Set(notesInBar(events, bar, size).map(({ event }) => event.pitch)).size;
 
   return Array.from({ length: cells }, (_, index) => {
-    const starting = inBar.filter(({ cell }) => cell === first + index).map(({ event }) => event);
+    const starting = placed.filter(({ cell }) => cell === first + index).map(({ event }) => event);
     const from = position(((first + index) * size) / cells);
 
     const carried = events.some((e) => comparePlaces(e.start, from) < 0 && runsPast(e, from));

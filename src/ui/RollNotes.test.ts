@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
+import type { NoteEvent } from '$core/arrangement';
 import { midi } from '$core/theory';
-import { stepCount, stepsPerBar } from '$core/time';
+import { duration, stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
 import { everyStep } from './roll-fixtures';
@@ -89,4 +90,30 @@ test('draws its notes when scrolled past the start, as Safari’s overscroll doe
   const { container } = await render(RollNotes, { props });
 
   await expect.poll(() => container.querySelectorAll('[data-note]').length).toBe(16);
+});
+
+test('draws a tied note on past the bar line, named within its first bar', async () => {
+  const sequence = everyStep(60, 'C');
+  const [first] = sequence.events;
+  const held = { ...first, length: duration(32), ringsOn: [first?.name] } as NoteEvent;
+  const props = {
+    part: 'chords' as const,
+    sequence: { length: stepCount(32), events: [held] },
+    rows: { low: midi(48), high: midi(72) },
+    meter: '4/4' as const,
+    cells: stepCount(16),
+    stepWidth: 20,
+    rowHeight: 20,
+    position: null,
+    firstBar: () => 0,
+  };
+  const { container } = await render(RollNotes, { props });
+  const width = (selector: string) =>
+    container.querySelector(selector)?.getBoundingClientRect().width;
+
+  await expect.poll(() => container.querySelectorAll('[data-note]').length).toBe(1);
+  // The slot clips what is outside it, so it must hold all of the note.
+  expect(width('[data-note]')).toBe(32 * 20 - 1);
+  expect(width('.slot')).toBe(32 * 20);
+  expect(width('.slot > .name-box')).toBe(16 * 20);
 });

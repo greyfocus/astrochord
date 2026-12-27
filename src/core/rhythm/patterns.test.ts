@@ -23,7 +23,7 @@ function pulse(steps: number[], accents: number[]): Row[] {
 describe('pattern table', () => {
   it('lists the rhythms in three groups, block by default', () => {
     expect(PATTERN_GROUPS).toEqual({
-      held: ['block', 'ballad'],
+      held: ['block', 'tied', 'ballad'],
       stabs: ['pulse', 'stabs', 'charleston', 'push', 'backbeat', 'funk'],
       broken: [
         'boom-chick',
@@ -53,6 +53,7 @@ describe('pattern table', () => {
   it('names the patterns', () => {
     expect(PATTERN_IDS.map((id) => pattern(id, '4/4').name)).toEqual([
       'Block',
+      'Tied',
       'Ballad',
       'Pulse',
       'Offbeat stabs',
@@ -76,6 +77,10 @@ describe('pattern table', () => {
 
   it.each(METERS)('Block is one held hit in %s', (meter) => {
     expect(rows('block', meter)).toEqual([[0, 'all', stepsPerBar(meter), 0.8]]);
+  });
+
+  it.each(METERS)('Tied has Block’s hit in %s', (meter) => {
+    expect(rows('tied', meter)).toEqual(rows('block', meter));
   });
 
   it('Pulse accents each beat', () => {

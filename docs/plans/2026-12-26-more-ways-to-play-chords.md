@@ -167,13 +167,13 @@ export function rollNames(sequence: Sequence, meter: Meter):
 - In `RollNotes` a note's slot, which clips what is outside it, spans from the note's start to the end of its last place's room, so a tied note is never cut at a bar line. Only the first name is drawn here, in the first place's room; Task 4 draws the others.
 - `player-shown.test.ts` compares a bar's notes with `tied: false` to those started in it, and all of them to those sounding in it.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `tie.test.ts` and `arrange-tied.test.ts`: a key shared by two, three and all bars is one event of 32, 48 and the loop's length; a repeated chord strikes nothing in its bar; one chord gives Block's notes; the last bar's notes end with the loop and bar 1 strikes all, also when the last and first chords share keys; the same name an octave apart is struck; chords that share nothing give Block's events exactly; G♯3 then A♭3 is one event named G♯3 with `ringsOn` A♭3; voice leading on and off; three meters; the arpeggio and bass beside it unchanged.
   - `bars.test.ts`: first and last bar of a struck, a tied and an arpeggio note between steps; a Broken chord note ending at the bar line belongs to one bar.
   - Readouts, for G♯3 tied to A♭3: the grid of bar 2 lists only what is struck and is not `whole`; bar 2's notes have A♭3 with `tied`; `keyNames` counts a tied note once per bar, in that bar's spelling; `rollNames` gives a place at each bar line with room to the next, and for `main`'s loops exactly `roomAfter`'s lengths. In `RollNotes`, a tied note's visible box crosses the bar line.
   - Task 1's pinned notes still pass.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let chords hold the notes they share`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let chords hold the notes they share`.
 
 ### Task 4: Tied notes in the views
 
