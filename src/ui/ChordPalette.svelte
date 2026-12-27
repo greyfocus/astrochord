@@ -9,6 +9,7 @@
 
   import { chordLabel } from './chord-label.js';
   import { FUNCTION_NAMES, FUNCTION_ORDER, FUNCTION_TEXT } from './function-copy.js';
+  import { NEW_IDEA_HINT } from './idea-copy.js';
   import MoreRow from './MoreRow.svelte';
   import { ROLL_PROGRESSION_HINT } from './preset-copy.js';
   import { SCALE_HINTS } from './scale-copy.js';
@@ -63,6 +64,7 @@
   {#if about}
     <p class="hint">{KINDS_HINT}</p>
     <p class="hint">{NUMERALS_HINT}</p>
+    <p class="hint">{NEW_IDEA_HINT}</p>
     <p class="hint">{ROLL_PROGRESSION_HINT}</p>
   {/if}
   <!-- Compact has it beside each scale to choose from. -->

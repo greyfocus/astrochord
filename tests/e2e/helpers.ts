@@ -336,9 +336,9 @@ export async function showBorrowed(page: Page): Promise<void> {
   if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
 }
 
-/** Rolls a progression with the dice under the chord buttons. */
-export async function rollDice(page: Page): Promise<void> {
-  await page.locator('#chord-buttons').getByRole('button', { name: 'Roll dice' }).click();
+/** Rolls new chords with the button under the chord buttons. */
+export async function rollChords(page: Page): Promise<void> {
+  await page.locator('#chord-buttons').getByRole('button', { name: 'Roll chords' }).click();
 }
 
 /** How far the element reaches under the sheet; 0 or less means it is clear of it. */

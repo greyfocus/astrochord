@@ -48,12 +48,14 @@ test('the heading names the key, with a legend that explains each function', asy
   expect(screen.getByText(/^Dominant:/).elements()).toHaveLength(0);
 });
 
-test('About these chords shows the three hints', async () => {
+test('About these chords shows the four hints', async () => {
   const { screen, button } = await mount();
   const hints = [
     'Triads are three-note chords; seventh chords add a fourth note for a richer, jazzier sound.',
     /^Roman numerals count the chord's step in the key/,
-    'Roll dice: four chords that lead into each other and back home, at random.',
+    'New idea: chords with a tempo, rhythms and sounds to match.',
+    'Roll chords: four chords that lead into each other and back home, at random. ' +
+      'The rest stays as it is.',
   ];
 
   for (const hint of hints) expect(screen.getByText(hint).elements()).toHaveLength(0);
@@ -108,7 +110,7 @@ test('a full progression plays the chord as How it is built voices it, and adds 
   expect(sorted(s.engine.played)).toEqual(sorted(studio.tapVoicing(am)));
 });
 
-test('compact: Presets, Roll dice and Undo under the buttons', async () => {
+test('compact: New idea, Presets, Roll chords and Undo under the buttons', async () => {
   const { studio, reveal, button } = await mount();
   const focused = vi.spyOn(reveal, 'focusProgression');
 
@@ -116,7 +118,7 @@ test('compact: Presets, Roll dice and Undo under the buttons', async () => {
   await button('Presets').click();
   expect(reveal.detail).toEqual({ kind: 'presets' });
   await expect.element(button('Presets')).toHaveAttribute('aria-expanded', 'true');
-  await button('Roll dice').click();
+  await button('Roll chords').click();
   expect(studio.chords).toHaveLength(4);
   await button(UNDO).click();
   expect(studio.chords).toHaveLength(2);
@@ -128,6 +130,6 @@ test('wide: Undo is in the top bar, not here', async () => {
   const { screen, button } = await mount([1, 5], true);
 
   await expect.element(button('Presets')).toBeVisible();
-  await expect.element(button('Roll dice')).toBeVisible();
+  await expect.element(button('Roll chords')).toBeVisible();
   expect(screen.getByRole('button', { name: UNDO }).elements()).toHaveLength(0);
 });

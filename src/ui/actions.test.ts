@@ -1,10 +1,12 @@
 import { expect, test, vi } from 'vitest';
+import { PARTS } from '$core/arrangement';
 import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
 import { MAX_CHORDS } from '$state/progression';
 import { holdsParts } from '$state/session';
 import { TEST_SOUND } from '$playback/fake-engine';
-import { playing, settle } from './app-fixtures';
+import type { Actions } from './actions.js';
+import { IN_BAR_2, playing, settle } from './app-fixtures';
 import { BIG_SOUND, chordOn, controls, gatedView, stopped } from './conductor-fixtures';
 import { Reveal } from './reveal.svelte.js';
 
@@ -127,4 +129,101 @@ test('a chord button on a full progression previews while the loop plays on', as
   expect(replaced).not.toHaveBeenCalled();
   expect(s.player.isPlaying()).toBe(true);
   expect(studio.progression).toHaveLength(FULL_TONICS.length);
+});
+
+test('a new idea forgets a download of each part, and one that ends afterwards changes nothing', async () => {
+  const { s, studio, actions, chooser } = choseArpSound();
+
+  for (const part of PARTS) chooser.choose(part, BIG_SOUND);
+
+  await settle();
+  actions.newIdea();
+
+  const { parts } = studio;
+
+  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null });
+
+  for (const gate of s.engine.gates) gate.finish();
+
+  await settle();
+  expect(studio.parts).toBe(parts);
+});
+
+test('a new idea closes an open chord card', async () => {
+  const { studio, link, conductor } = await playing();
+  const reveal = new Reveal();
+  const { actions } = controls(link, studio, conductor, reveal);
+
+  studio.select(1);
+  reveal.open({ kind: 'chord' }, null);
+  actions.newIdea();
+  expect(reveal.detail).toBeNull();
+  expect(studio.selected).toBeNull();
+});
+
+test('a new idea leaves a part’s sheet open', async () => {
+  const { studio, link, conductor } = await playing();
+  const reveal = new Reveal();
+  const { actions } = controls(link, studio, conductor, reveal);
+
+  reveal.open({ kind: 'part', part: 'bass' }, null);
+  actions.newIdea();
+  expect(reveal.detail).toEqual({ kind: 'part', part: 'bass' });
+});
+
+/** C G playing, stopped in bar 2, with the conductor's two ways of changing the loop watched. */
+async function watched() {
+  const { s, studio, link, conductor } = await playing();
+  const { actions } = controls(link, studio, conductor, new Reveal());
+
+  s.tickThrough(0, IN_BAR_2);
+  s.at(IN_BAR_2);
+
+  const anew = vi.spyOn(conductor, 'loopReplaced');
+  const inPlace = vi.spyOn(conductor, 'arrangementChanged');
+
+  return { s, studio, actions, anew, inPlace };
+}
+
+test('a new idea, and its Undo, start the loop again from its first bar at its tempo', async () => {
+  const { s, studio, actions, anew, inPlace } = await watched();
+  const { tempo } = studio.settings;
+  const replace = vi.spyOn(s.player, 'replace');
+
+  actions.newIdea();
+  expect(anew).toHaveBeenCalledOnce();
+  expect(studio.settings.tempo).not.toBe(tempo);
+  await vi.waitFor(() => {
+    expect(replace).toHaveBeenLastCalledWith(studio.sequence, studio.settings.tempo);
+  });
+
+  actions.undo();
+  expect(anew).toHaveBeenCalledTimes(2);
+  await vi.waitFor(() => {
+    expect(replace).toHaveBeenLastCalledWith(studio.sequence, tempo);
+  });
+  expect(replace).toHaveBeenCalledTimes(2);
+  expect(inPlace).not.toHaveBeenCalled();
+});
+
+test.each([
+  [
+    'Roll chords',
+    (actions: Actions) => {
+      actions.rollProgression();
+    },
+  ],
+  [
+    'Clear',
+    (actions: Actions) => {
+      actions.clear();
+    },
+  ],
+])('%s and its Undo change the loop where it stands', async (_, change) => {
+  const { actions, anew, inPlace } = await watched();
+
+  change(actions);
+  actions.undo();
+  expect(inPlace).toHaveBeenCalledTimes(2);
+  expect(anew).not.toHaveBeenCalled();
 });

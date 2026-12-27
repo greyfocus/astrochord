@@ -317,12 +317,12 @@ export const ideaLine = (name: string): string;           // `New idea: Slow bal
 - **Empty progression:** `New idea`, then `Try a preset`. `remove` focuses `START_IDEA_KEY` after the last chord, and the test in `App-cards.test.ts` that expects Try a preset there changes. New idea there moves focus to the progression's heading, as `roll` in `Stage.svelte` does now for Roll dice, which goes from there.
 - **Hints:** both under About these chords, New idea's first, then Roll chords' in place of today's.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `ideas.test.ts`: two rolls in a row differ in style and rhythm, also with an Undo or an edit in between, and after a preset in its style; the playable sounds are those `isLoaded` allows; a sound arriving is not used.
   - `actions.test.ts`: `newIdea` forgets a download of each part, and one that ends afterwards changes nothing; it closes a chord card and leaves a part's sheet open.
   - `App-idea`: the buttons in order at 320, 414 and 1280 px, inside the page, each at least 44 px high and as wide as its words; New idea in the empty progression gives chords and focuses the heading; the last chord removed focuses it; the line and its Undo; a level leaves the line and the Undo, a tempo change takes both away; the key button and the lanes change; the two hints; Undo brings back the tempo and the part switches; an open bass sheet shows the new values.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`. **Commit** `Roll a whole new idea`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`. **Commit** `Roll a whole new idea`.
 
 ### Task 8: Presets in their style
 

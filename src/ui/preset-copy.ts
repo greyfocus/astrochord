@@ -20,8 +20,8 @@ export const STYLE_LABELS: Readonly<Record<PresetStyle, string>> = {
 /** The button that opens the presets. */
 export const PRESETS_LABEL = 'Presets';
 
-/** The button that draws a new progression. */
-export const ROLL_PROGRESSION_LABEL = 'Roll dice';
+/** The button that draws new chords. */
+export const ROLL_PROGRESSION_LABEL = 'Roll chords';
 
 export const UNDO_TEXT = 'Undo';
 
@@ -29,7 +29,8 @@ export const UNDO_TEXT = 'Undo';
 export const UNDO_LABEL = 'Undo: bring back what was replaced or cleared';
 
 export const ROLL_PROGRESSION_HINT =
-  'Roll dice: four chords that lead into each other and back home, at random.';
+  'Roll chords: four chords that lead into each other and back home, at random. ' +
+  'The rest stays as it is.';
 
 /** A preset's chords in its own scale on this home note, then that scale when not the current one. */
 export function presetChords(preset: Preset, tonic: PitchClass, current: ScaleName): string {

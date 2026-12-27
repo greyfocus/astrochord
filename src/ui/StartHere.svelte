@@ -1,21 +1,24 @@
 <!-- What stands where the tiles go while there is no chord: ways to start. -->
 <script lang="ts">
-  import { ROLL_PROGRESSION_LABEL } from './preset-copy.js';
-  import { TRY_PRESET_KEY } from './reveal.svelte.js';
+  import { NEW_IDEA_LABEL } from './idea-copy.js';
+  import { START_IDEA_KEY, TRY_PRESET_KEY } from './reveal.svelte.js';
   import { START_HERE, TRY_PRESET_LABEL } from './stage-copy.js';
 
   interface Props {
     /** Whether the presets are open. */
     choosingPreset: boolean;
     onpreset: (opener: HTMLElement) => void;
-    onroll: () => void;
+    onidea: () => void;
   }
 
-  const { choosingPreset, onpreset, onroll }: Props = $props();
+  const { choosingPreset, onpreset, onidea }: Props = $props();
 </script>
 
 <div class="start">
   <p>{START_HERE}</p>
+  <button type="button" class="choice" data-focus-key={START_IDEA_KEY} onclick={onidea}>
+    {NEW_IDEA_LABEL}
+  </button>
   <button
     type="button"
     class="choice opens"
@@ -27,7 +30,6 @@
   >
     {TRY_PRESET_LABEL}
   </button>
-  <button type="button" class="choice" onclick={onroll}>{ROLL_PROGRESSION_LABEL}</button>
 </div>
 
 <style>

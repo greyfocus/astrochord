@@ -116,10 +116,10 @@ test('loading a preset while the loop plays keeps it playing within the new chip
   expect(current).toHaveLength(1);
 });
 
-test('Roll dice gives four chords from the tonic', async () => {
+test('Roll chords gives four chords from the tonic', async () => {
   const { screen } = await app();
 
-  await screen.getByRole('button', { name: 'Roll dice' }).click();
+  await screen.getByRole('button', { name: 'Roll chords' }).click();
   expect(labels(screen)).toHaveLength(4);
   expect(labels(screen)[0]).toBe('C · I');
 });

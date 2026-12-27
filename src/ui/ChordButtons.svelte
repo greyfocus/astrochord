@@ -1,9 +1,12 @@
-<!-- The chord buttons, and under them Presets, Roll dice and, on compact screens, Undo. -->
+<!--
+  The chord buttons, and under them New idea, Presets, Roll chords and, on compact screens, Undo.
+-->
 <script lang="ts">
   import { isFull } from '$state/progression';
 
   import type { Actions } from './actions.js';
   import ChordPalette from './ChordPalette.svelte';
+  import { NEW_IDEA_LABEL } from './idea-copy.js';
   import { PRESETS_LABEL, ROLL_PROGRESSION_LABEL, UNDO_LABEL, UNDO_TEXT } from './preset-copy.js';
   import { PRESETS_KEY, UNDO_KEY } from './reveal.svelte.js';
   import type { Reveal } from './reveal.svelte.js';
@@ -37,6 +40,7 @@
     onkind={actions.changeKind}
   />
   <div class="tools" class:wide>
+    <button type="button" class="choice idea" onclick={actions.newIdea}>{NEW_IDEA_LABEL}</button>
     <button
       type="button"
       class="choice opens"
@@ -79,11 +83,20 @@
     gap: var(--space-s);
   }
 
+  /* A button wraps to another line sooner than its words do. */
+  .tools button {
+    white-space: nowrap;
+  }
+
   /* As wide as the pane, like the chord buttons, and set apart from them. */
   .tools.wide {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(max-content, 1fr));
     padding-top: var(--space-m);
     border-top: var(--control-border);
+  }
+
+  .wide .idea {
+    grid-column: 1 / -1;
   }
 </style>

@@ -1,19 +1,39 @@
 import { tick } from 'svelte';
 
 import type { Part } from '$core/arrangement';
-import type { Preset, PresetStyle } from '$core/presets';
+import type { PresetStyle } from '$core/presets';
 import type { UndoPoint } from '$state/session';
 import type { Parts } from '$state/parts';
 import type { Settings } from '$state/settings';
 
 export type ChordTab = 'next' | 'built' | 'why';
 
-/** A preset just loaded, with what loading it left: any change replaces one of these. */
+/** The line said after a preset or a new idea, with what it left. */
 export interface Loaded {
-  readonly preset: Preset;
+  readonly text: string;
   readonly point: UndoPoint;
   readonly settings: Settings;
   readonly parts: Parts;
+}
+
+/** Whether the line still holds: until the next change of anything but a level. */
+export function stillHolds(
+  loaded: Loaded,
+  now: {
+    readonly undoPoint: UndoPoint | null;
+    readonly settings: Settings;
+    readonly parts: Parts;
+  },
+): boolean {
+  const { chords, arp, bass } = loaded.parts;
+
+  return (
+    now.undoPoint === loaded.point &&
+    now.settings === loaded.settings &&
+    now.parts.chords === chords &&
+    now.parts.arp === arp &&
+    now.parts.bass === bass
+  );
 }
 
 /** Something that opens in the sheet or the right pane. The chord card shows the selected chord. */
@@ -36,6 +56,9 @@ export const PLAY_KEY = 'play';
 
 /** The `data-focus-key` of a progression's `+` tile. */
 export const PLUS_KEY = 'plus';
+
+/** The `data-focus-key` of the empty progression's New idea. */
+export const START_IDEA_KEY = 'start-idea';
 
 /** The `data-focus-key` of the empty progression's Try a preset. */
 export const TRY_PRESET_KEY = 'try-preset';
