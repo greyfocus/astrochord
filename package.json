@@ -20,7 +20,8 @@
     "test": "vitest run --coverage",
     "check:deps": "node scripts/check-dependencies.ts",
     "check:licences": "node scripts/check-licences.ts",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:deps && npm run check:licences && npm run test",
+    "check:docs": "npm run format:check",
+    "check": "npm run check:docs && npm run lint && npm run typecheck && npm run check:deps && npm run check:licences && npm run test",
     "prepare": "test -e .git && git config core.hooksPath .githooks || true"
   },
   "dependencies": {
