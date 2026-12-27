@@ -84,6 +84,29 @@ describe('randomProgression', () => {
   });
 });
 
+/** What Roll chords gave before the New idea dice: the same random numbers must keep giving it. */
+const PINNED: readonly (readonly [Key, ChordKind, readonly string[]])[] = [
+  [key('C'), 'triad', ['1 3 6 4b', '1 3 6 6b', '1 3 6 4', '1 4b 2 5', '1 6 2 5']],
+  [
+    key('A', 'minor'),
+    'seventh',
+    ['17 27 57 2b7', '17 37 67 4b7', '17 27 57 4b7', '17 2b7 57 47', '17 67 57 47'],
+  ],
+  [key('D', 'dorian'), 'triad', ['1 3 7 5b', '1 3 6 5b', '1 3 5 5b', '1 1b 4 7', '1 6 2 5']],
+];
+
+describe('Roll chords', () => {
+  it.each(PINNED)('keeps its progressions: %o %s', (k, kind, expected) => {
+    const rolls = expected.map((_, i) =>
+      randomProgression(k, kind, seededRandom(i + 1))
+        .map(idOf)
+        .join(' '),
+    );
+
+    expect(rolls).toEqual(expected);
+  });
+});
+
 describe('the way home', () => {
   it.each(cases)('every chord has a strong suggestion home: $scale $kind', ({ scale, kind }) => {
     for (const pc of PITCH_CLASSES) {

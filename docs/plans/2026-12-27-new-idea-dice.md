@@ -73,8 +73,8 @@ export function ideaLoop(key: Key, kind: ChordKind, length: LoopLength, random: 
 - **Starting elsewhere:** four chords only, after the loop is drawn: one time in three, at one of the other three chords, each equally likely.
 - Classify each pair of chords once per call. Tried as throwaway code: it lists 35 to 1,446 loops of four or eight chords for the recipes' scales, the same in every key, no loop has more than 15% of the chance, and the slowest call took 10 ms on this machine, its first run. Build only the drawn loop, not an array for each of the 1,446.
 
-- [ ] **Step 1: Pin Roll chords:** in `dice.test.ts`, `randomProgression` for seeds 1 to 5 in C major triads, A minor sevenths and D Dorian triads equals the progressions written out from `main`. It passes before and after.
-- [ ] **Step 2: Write the failing tests,** seeds 0 to 199 in every key, for each scale, kind and length that a recipe allows (spec section 3; write them out as rows, split with `it.each`):
+- [x] **Step 1: Pin Roll chords:** in `dice.test.ts`, `randomProgression` for seeds 1 to 5 in C major triads, A minor sevenths and D Dorian triads equals the progressions written out from `main`. It passes before and after.
+- [x] **Step 2: Write the failing tests,** seeds 0 to 199 in every key, for each scale, kind and length that a recipe allows (spec section 3; write them out as rows, split with `it.each`):
   - the length asked for; no diminished triad; at most one borrowed chord in each group of four;
   - in the four modes, a chord besides the home chord that is the scale's own and has the note above;
   - four chords, turned back to begin at the home chord: each move has a group, the last one leads home, and the home chord comes once;
@@ -82,8 +82,8 @@ export function ideaLoop(key: Key, kind: ChordKind, length: LoopLength, random: 
   - two chords: the home chord, then an own chord that leads home; Phrygian triads give ♭II and ♭vii and nothing else;
   - over 3,000 seeds in C major, between 30% and 37% of four-chord loops start away from the home chord;
   - the same seed gives the same loop.
-- [ ] **Step 3: Run** them; they fail. **Step 4: Implement.**
-- [ ] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Draw loops by the new idea's rules`.
+- [x] **Step 3: Run** them; they fail. **Step 4: Implement.**
+- [x] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Draw loops by the new idea's rules`.
 
 ### Task 3: Recipes and ideas
 

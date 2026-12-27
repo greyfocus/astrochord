@@ -2,17 +2,12 @@ import { pick, weightedPick } from '$core/random';
 import type { Random } from '$core/random';
 import type { ChordKind, PitchClass } from '$core/theory';
 
-import { MOVE_GROUPS, classify, scaleNotesOf } from './moves';
-import type { Move, MoveGroup } from './moves';
+import { FOUR_CHORDS } from './loops';
+import { GROUP_WEIGHTS, MOVE_GROUPS, classify, scaleNotesOf } from './moves';
+import type { Move } from './moves';
 import { sameChord, suggestionsFrom } from './next';
 import { palette, resolveChord } from './palette';
 import type { Chord, ChordRef, Key } from './types';
-
-/** How many chords a rolled progression has. */
-const PROGRESSION_LENGTH = 4;
-
-/** How likely each group of suggestions is to be drawn, when it has a chord. */
-const GROUP_WEIGHTS: Readonly<Record<MoveGroup, number>> = { strong: 4, smooth: 2, twist: 1 };
 
 /** What every draw of one roll shares: worked out once, since the palette is slow to build. */
 interface Roll {
@@ -56,8 +51,8 @@ export function randomProgression(key: Key, kind: ChordKind, random: Random): re
   const progression = [tonic];
   let from = tonic;
 
-  for (let i = 1; i < PROGRESSION_LENGTH; i += 1) {
-    from = draw(roll, from, i === PROGRESSION_LENGTH - 1 ? homeward : () => true);
+  for (let i = 1; i < FOUR_CHORDS; i += 1) {
+    from = draw(roll, from, i === FOUR_CHORDS - 1 ? homeward : () => true);
     progression.push(from);
   }
 
