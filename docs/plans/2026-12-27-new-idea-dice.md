@@ -348,14 +348,14 @@ export const styleIdeaLabel = (style: PresetStyle): string; // `New Jazz idea`, 
 - `newStyleIdea` is `newIdea` with `rollStyle`. The card stays open, and the button keeps focus.
 - **Tests that load a preset to look at something else** (the tempo kept, the swap in place, Undo after a tempo change) turn the switch off first, or set `reveal.presetStyled = false`. Do not loosen what they check.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - On: Axis sets 112, 4/4, Threes, Push and the rest of section 5 and keeps the home note; Turnaround sets 136 and Walking; while playing it starts from its first bar.
   - Axis tapped again changes nothing and keeps the Undo; after a tempo change it applies the style again, and Undo gives that tempo back; loaded with the switch off, then turned on: nothing changes until the tap.
   - Off: only the chords and scale change, as on `main`, and the loop swaps in place.
   - The switch survives closing the card, and is on after a reload.
   - `New Jazz idea` twice gives Walking trio and Jazz waltz in one order or the other; the card is still open and the button has focus; the label for each style.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`. **Commit** `Play presets in their style`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check` and `npm run test:e2e`. **Commit** `Play presets in their style`.
 
 ### Task 9: Speed, browsers and README
 

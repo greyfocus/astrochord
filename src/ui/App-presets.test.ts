@@ -11,6 +11,7 @@ import {
   progression,
   renderApp,
   setup,
+  presetsUnstyled,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { frames, mountRow, scrollRow, scroller, tile, tileCount } from './page-turn-fixtures';
@@ -102,6 +103,8 @@ test('loading a preset while the loop plays keeps it playing within the new chip
   await expect.element(progression(screen).nth(LATE_BAR)).toHaveAttribute('aria-current', 'true');
 
   await openPresets(screen);
+  // In its style the loop would start over instead of swapping in place.
+  await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
   s.tickThrough(IN_BAR_5, IN_BAR_5 + AFTER_LOAD);
   expect(labels(screen)).toEqual(['C · I', 'G · V', 'Am · vi', 'F · IV']);

@@ -107,6 +107,8 @@ export class Reveal {
   laneTapped = $state(false);
   moreOpen: Record<Part, boolean> = $state({ chords: false, arp: false, bass: false });
   presetStyle: PresetStyle = $state('pop');
+  /** Whether a preset also applies its style. */
+  presetStyled = $state(true);
   loaded: Loaded | null = $state.raw(null);
   /** The bar of the chord card that a part sheet took the place of, while that sheet is open. */
   keptBar: number | null = $state(null);

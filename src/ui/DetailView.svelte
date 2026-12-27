@@ -169,6 +169,13 @@
       onstyle={(style: PresetStyle) => {
         reveal.presetStyle = style;
       }}
+      styled={reveal.presetStyled}
+      onstyled={() => {
+        reveal.presetStyled = !reveal.presetStyled;
+      }}
+      onidea={() => {
+        actions.newStyleIdea(reveal.presetStyle);
+      }}
       onload={actions.loadPreset}
     />
   {:else if view === 'menu'}

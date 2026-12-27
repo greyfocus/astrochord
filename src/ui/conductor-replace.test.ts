@@ -22,10 +22,15 @@ async function playingInBar2() {
   s.tickThrough(0, IN_BAR_2);
   s.at(IN_BAR_2);
 
+  const reveal = new Reveal();
+
+  // In its style a preset starts the loop over, at another tempo.
+  reveal.presetStyled = false;
+
   return {
     s,
     studio,
-    actions: controls(link, studio, conductor, new Reveal()).actions,
+    actions: controls(link, studio, conductor, reveal).actions,
     conductor,
   };
 }

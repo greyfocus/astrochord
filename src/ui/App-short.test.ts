@@ -1,6 +1,15 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { chip, lane, memoryStore, mountLoop, openLane, renderApp, settle } from './app-fixtures';
+import {
+  chip,
+  lane,
+  memoryStore,
+  mountLoop,
+  openLane,
+  renderApp,
+  settle,
+  presetsUnstyled,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { LANE_SWITCH_LABELS } from './part-copy.js';
 import { UNDO_TEXT } from './preset-copy.js';
@@ -220,6 +229,8 @@ test.each([
   await chip(screen, 'Play').click();
   await expect.element(chip(screen, 'Stop')).toBeVisible();
   await chip(screen, 'Presets').click();
+  // In its style the preset would switch the chords on again.
+  await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
   await risen();
 

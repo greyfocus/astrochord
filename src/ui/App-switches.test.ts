@@ -17,6 +17,7 @@ import {
   settle,
   setup,
   tapChord,
+  presetsUnstyled,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { LANE_SWITCH_LABELS } from './part-copy.js';
@@ -150,6 +151,8 @@ test('a loaded preset’s line goes before the all-off line', async () => {
   const { screen } = await mount({ on: NONE });
 
   await chip(screen, 'Presets').click();
+  // In its style the preset would switch parts on.
+  await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
   await chip(screen, 'Close sheet').click();
 
@@ -162,6 +165,8 @@ test('while such a preset plays the all-off line says why it is silent', async (
   const loadedLine = () => screen.getByText(/^Loaded "Axis"\./);
 
   await chip(screen, 'Presets').click();
+  // In its style the preset would switch parts on.
+  await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
   await chip(screen, 'Close sheet').click();
   await play(screen);

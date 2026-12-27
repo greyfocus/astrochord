@@ -4,7 +4,7 @@ import { PARTS } from '$core/arrangement';
 import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Idea } from '$core/ideas';
-import type { Preset } from '$core/presets';
+import type { Preset, PresetStyle } from '$core/presets';
 import type { Level, SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
@@ -26,6 +26,8 @@ interface PartChange {
   readonly on?: boolean;
   readonly sound?: SoundId;
 }
+
+const rolledLine = (idea: Idea): string => ideaLine(idea.recipe.name);
 
 /** What the page's controls do: change the studio, then tell the player. */
 export class Actions {
@@ -243,20 +245,40 @@ export class Actions {
     this.reveal.loaded = point === null ? null : { text, point, settings, parts };
   }
 
-  newIdea = (): void => {
+  /** Applies an idea, which replaces the whole loop, and has the stage say `line` of it. */
+  private applyIdea(apply: () => boolean, line: (idea: Idea) => string): void {
     // A sound still loading must not replace the idea's.
     this.forgetLoads();
-    this.whenChanged(this.ideas.roll(), () => {
-      // Rolling keeps its idea.
-      this.announce(ideaLine((this.ideas.last as Idea).recipe.name));
+    this.whenChanged(apply(), () => {
+      // Applying an idea keeps it.
+      this.announce(line(this.ideas.last as Idea));
       this.conductor.loopReplaced();
     });
     this.followSelection();
+  }
+
+  newIdea = (): void => {
+    this.applyIdea(() => this.ideas.roll(), rolledLine);
+  };
+
+  newStyleIdea = (style: PresetStyle): void => {
+    this.applyIdea(() => this.ideas.rollStyle(style), rolledLine);
   };
 
   loadPreset = (preset: Preset): void => {
+    const line = loadedPreset(preset.name);
+
+    if (this.reveal.presetStyled) {
+      this.applyIdea(
+        () => this.ideas.loadPreset(preset),
+        () => line,
+      );
+
+      return;
+    }
+
     this.whenChanged(this.studio.loadPreset(preset), () => {
-      this.announce(loadedPreset(preset.name));
+      this.announce(line);
       this.conductor.arrangementChanged();
     });
     this.followSelection();
