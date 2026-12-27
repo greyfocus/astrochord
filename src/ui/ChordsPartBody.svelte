@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { PATTERN_GROUPS, PATTERN_IDS, patternName } from '$core/rhythm';
+  import { canStrum, PATTERN_GROUPS, PATTERN_IDS, patternName } from '$core/rhythm';
   import type { PatternGroup } from '$core/rhythm';
   import { VOICING_STYLES } from '$core/voicing';
   import type { ChordPartSettings } from '$state/parts';
@@ -22,6 +22,7 @@
   import RollRow from './RollRow.svelte';
   import SeedField from './SeedField.svelte';
   import SelectField from './SelectField.svelte';
+  import StrumField from './StrumField.svelte';
   import Switch from './Switch.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
@@ -54,6 +55,10 @@
     onchange({ pattern: pick(PATTERN_IDS, index, settings.pattern) });
   }
 
+  function chooseStrum(strum: ChordPartSettings['strum']): void {
+    onchange({ strum });
+  }
+
   function chooseSeed(seed: number): void {
     onchange({ seed });
   }
@@ -82,6 +87,9 @@
   onchange={choosePattern}
 />
 <p class="hint">{PATTERN_HINTS[settings.pattern]}</p>
+{#if canStrum(settings.pattern)}
+  <StrumField strum={settings.strum} onchange={chooseStrum} />
+{/if}
 {@render steps()}
 {#if invented}
   <RollRow label={INVENT_CHORDS_LABEL} hint={INVENT_CHORDS_HINT} onroll={oninvent} />

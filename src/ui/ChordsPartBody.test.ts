@@ -1,6 +1,7 @@
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
+import { PATTERN_IDS } from '$core/rhythm';
 import { DEFAULT_PARTS } from '$state/parts';
 import ChordsPartBody from './ChordsPartBody.svelte';
 
@@ -182,4 +183,61 @@ test('More names a seed that is not the default, and holds the Seed box', async 
   await expect.element(screen.getByRole('button', { name: 'More · seed 7' })).toBeVisible();
   await screen.getByRole('textbox', { name: 'Seed' }).fill('12');
   expect(onchange).toHaveBeenLastCalledWith({ seed: 12 });
+});
+
+const STRUM_HINTS = {
+  off: 'Strum: off, so all the notes of a chord start together.',
+  fast: 'Strum: the notes start one just after another, like a guitar.',
+  slow: 'Strum: the notes roll upwards one by one, like a harp. Short chords use Fast.',
+} as const;
+const STRUM_BUTTONS = { off: 'Off', fast: 'Fast', slow: 'Slow' } as const;
+
+test.each(['off', 'fast', 'slow'] as const)('Strum %s is pressed, with its hint', async (strum) => {
+  const screen = await render(ChordsPartBody, props({ strum }));
+  const group = screen.getByRole('group', { name: 'Strum' });
+
+  await expect.element(screen.getByText(STRUM_HINTS[strum], { exact: true })).toBeVisible();
+
+  for (const [value, name] of Object.entries(STRUM_BUTTONS)) {
+    await expect
+      .element(group.getByRole('button', { name, exact: true }))
+      .toHaveAttribute('aria-pressed', String(value === strum));
+  }
+});
+
+test('each Strum button calls back with its value', async () => {
+  const onchange = vi.fn();
+  const screen = await render(ChordsPartBody, props({ strum: 'fast' }, onchange));
+  const group = screen.getByRole('group', { name: 'Strum' });
+
+  for (const [strum, name] of Object.entries(STRUM_BUTTONS)) {
+    await group.getByRole('button', { name, exact: true }).click();
+    expect(onchange).toHaveBeenLastCalledWith({ strum });
+  }
+});
+
+test('Strum is hidden for exactly the three rhythms that never strike two notes together', async () => {
+  const screen = await render(ChordsPartBody, props());
+  const hidden: string[] = [];
+
+  for (const pattern of PATTERN_IDS) {
+    await screen.rerender(props({ pattern }));
+
+    if (screen.getByRole('group', { name: 'Strum' }).query() === null) hidden.push(pattern);
+  }
+
+  expect(hidden).toEqual(['broken', 'build-up', 'cascade']);
+});
+
+test('a hidden Strum is left as it is and shows again with another rhythm', async () => {
+  const onchange = vi.fn();
+  const screen = await render(ChordsPartBody, props({ strum: 'slow' }, onchange));
+
+  await screen.rerender(props({ strum: 'slow', pattern: 'cascade' }, onchange));
+  await expect.element(screen.getByText(STRUM_HINTS.slow)).not.toBeInTheDocument();
+  await screen.rerender(props({ strum: 'slow', pattern: 'pulse' }, onchange));
+  await expect
+    .element(screen.getByRole('button', { name: 'Slow', exact: true }))
+    .toHaveAttribute('aria-pressed', 'true');
+  expect(onchange).not.toHaveBeenCalled();
 });

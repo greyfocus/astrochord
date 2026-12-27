@@ -270,14 +270,14 @@ export function strumLine(paces: readonly StrumPace[]): string | null;  // the s
 - `PartSheet` shows a second `StepLines`, above the tied one, in the chord part's sheet only, while Strum is on and `canStrum`.
 - **Text:** in `phrases`, notes with a `strum` go together by `strum.from`, whatever their lengths. A length without Strum is `event.length + (event.start - strum.from)`. One length for all: `C3 E3 G3 at 2.1, strummed a 1/32 note apart, 16 steps`. Several: the names of each length together, longest first, as in `C3 E3 G3 at 1.1, strummed a 1/128 note apart: C3 for 16 steps, E3 G3 for 6 steps`. The gap named is the strike's own pace.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `ChordsPartBody`: three buttons and each hint; hidden for exactly the three rhythms; Slow, then Cascade, then Pulse shows Slow again.
   - `strumLine`: `Strummed: each note starts a 1/128 note after the one below.`, the same with `a 1/32 note`, and `Strummed: each note starts a 1/32 note after the one below, or a 1/128 note on short chords.`
   - `App-strum`: the strum's line alone, the tied one alone, both with the strum's first, and neither; the roll's button stays where it is over bars of Tied with Slow in which one bar strikes nothing; a strummed step's square lights as the strike sounds; with Off no line and no room.
   - `roll-copy`: the spec's phrases for both paces, for Ballad (as above) and for Tied with three lengths; Backbeat's triads at Slow name `a 1/128 note`.
   - Large roll and lanes: strummed notes stand at their exact starts and end together.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Choose a strum and see it in words`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Choose a strum and see it in words`.
 
 ### Task 7: Playback, sound, speed and browsers
 

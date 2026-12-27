@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { midi, noteName, pitchName } from '$core/theory';
 import { stepCount } from '$core/time';
-import { copyName, ringingLine, stepsHint } from './views-copy.js';
+import { copyName, ringingLine, stepsHint, strumLine } from './views-copy.js';
 
 const PLAYING = 'The outlined square is playing now.';
 const SIXTEENTHS = `One square per sixteenth note, as on a step sequencer. ${PLAYING}`;
@@ -39,4 +39,19 @@ test('the line names the tied notes alone, and there is none without one', () =>
   );
   expect(ringingLine([struck])).toBeNull();
   expect(ringingLine([])).toBeNull();
+});
+
+test.each([
+  [['fast'], 'Strummed: each note starts a 1/128 note after the one below.'],
+  [['slow'], 'Strummed: each note starts a 1/32 note after the one below.'],
+  [
+    ['slow', 'fast'],
+    'Strummed: each note starts a 1/32 note after the one below, or a 1/128 note on short chords.',
+  ],
+] as const)('the line for the paces %j', (paces, line) => {
+  expect(strumLine(paces)).toBe(line);
+});
+
+test('a bar with no strike of two notes has no strum line', () => {
+  expect(strumLine([])).toBeNull();
 });

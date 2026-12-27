@@ -258,3 +258,19 @@ test('a long notice does not reach under ⤢', async () => {
 
   for (const line of range.getClientRects()) expect(line.right).toBeLessThanOrEqual(own.left);
 });
+
+const right = (rect: Element) =>
+  Number(rect.getAttribute('x')) + Number(rect.getAttribute('width'));
+
+test('strummed notes stand at their exact starts and end together', async () => {
+  const strummed = studioOf([1], {
+    chords: { ...DEFAULT_PARTS.chords, voicing: 'close', strum: 'slow' },
+  });
+  const screen = await mount(props('chords', strummed));
+
+  // The space after a note is the same for all three, so their ends stay together.
+  await expect
+    .poll(() => new Set(rects(screen.container).map((r) => right(r).toFixed(3))).size)
+    .toBe(1);
+  expect(rects(screen.container).map((r) => Number(r.getAttribute('x')))).toEqual([0, 0.5, 1]);
+});

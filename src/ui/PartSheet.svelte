@@ -5,7 +5,8 @@
 <script lang="ts">
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
-  import { barNotes } from '$core/readout';
+  import { barNotes, strumPaces } from '$core/readout';
+  import { canStrum } from '$core/rhythm';
   import type { Level, SoundId, SoundInfo } from '$core/sound';
 
   import type { Actions } from './actions.js';
@@ -26,7 +27,14 @@
   import StepLines from './StepLines.svelte';
   import Switch from './Switch.svelte';
   import type { Studio } from './studio.svelte.js';
-  import { NOTES_TITLE, PART_CAPTIONS, ringingLine, stepsHint, STEPS_TITLE } from './views-copy.js';
+  import {
+    NOTES_TITLE,
+    PART_CAPTIONS,
+    ringingLine,
+    stepsHint,
+    STEPS_TITLE,
+    strumLine,
+  } from './views-copy.js';
 
   interface Props {
     part: Part;
@@ -49,9 +57,16 @@
   /** Whether there is anything of this part to show as notes. */
   const sounds = $derived(studio.chords.length > 0 && on);
   const bar = $derived(shownBar(conductor.currentBar, studio.selected, reveal.keptBar));
-  /** The lines under the chords' steps, where the rhythm has notes the squares leave out. */
-  const lines = $derived(
-    part === 'chords' && studio.parts.chords.pattern === 'tied'
+  const chordsPart = $derived(studio.parts.chords);
+  /** The strum's line of each bar, for the gaps the squares are too coarse to show. */
+  const strumLines = $derived(
+    part === 'chords' && chordsPart.strum !== 'off' && canStrum(chordsPart.pattern)
+      ? studio.chords.map((_, index) => strumLine(strumPaces(studio.sequence, index, meter)))
+      : null,
+  );
+  /** The ringing notes' line of each bar, where the rhythm has notes the squares leave out. */
+  const ringingLines = $derived(
+    part === 'chords' && chordsPart.pattern === 'tied'
       ? barNotes(studio.sequence, part, meter).map(ringingLine)
       : null,
   );
@@ -75,8 +90,11 @@
       {cells}
       position={conductor.position}
     />
-    {#if lines !== null}
-      <StepLines {lines} {bar} />
+    {#if strumLines !== null}
+      <StepLines lines={strumLines} {bar} />
+    {/if}
+    {#if ringingLines !== null}
+      <StepLines lines={ringingLines} {bar} />
     {/if}
   {/if}
 {/snippet}

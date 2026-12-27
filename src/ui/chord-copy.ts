@@ -1,6 +1,6 @@
 /** What the chord part's sheet says. */
 import { CHORD_SEED } from '$core/rhythm';
-import type { PatternGroup, PatternId } from '$core/rhythm';
+import type { PatternGroup, PatternId, Strum } from '$core/rhythm';
 
 import { seedSummary, summaryOf } from './part-copy.js';
 
@@ -32,6 +32,18 @@ export const PATTERN_HINTS: Readonly<Record<PatternId, string>> = {
   bounce: 'The low note and short chords trade places between the beats.',
   'run-and-land': 'A quick run up to the whole chord, which then holds.',
   invent: "Makes up a broken pattern from the chord's notes that repeats every bar.",
+};
+
+export const STRUM_LABELS: Readonly<Record<Strum, string>> = {
+  off: 'Off',
+  fast: 'Fast',
+  slow: 'Slow',
+};
+
+export const STRUM_HINTS: Readonly<Record<Strum, string>> = {
+  off: 'Strum: off, so all the notes of a chord start together.',
+  fast: 'Strum: the notes start one just after another, like a guitar.',
+  slow: 'Strum: the notes roll upwards one by one, like a harp. Short chords use Fast.',
 };
 
 /** The button that draws a new pattern for the rhythm Invent. */
