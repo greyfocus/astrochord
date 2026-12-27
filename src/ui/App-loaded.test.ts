@@ -55,6 +55,14 @@ const CHANGES: readonly [string, (screen: Screen) => Promise<void>][] = [
       await close(screen);
     },
   ],
+  [
+    'chord rhythm',
+    async (screen) => {
+      await openLane(screen, 'chords');
+      await screen.getByRole('combobox', { name: 'Rhythm' }).selectOptions('Pulse');
+      await close(screen);
+    },
+  ],
 ];
 
 test.each(CHANGES)('a %s change ends the Loaded line and keeps Undo', async (_, change) => {

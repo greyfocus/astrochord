@@ -15,8 +15,9 @@
   import Keyboard from './Keyboard.svelte';
   import Lane from './Lane.svelte';
   import MoreRow from './MoreRow.svelte';
-  import { loadedPreset, UNDO_TEXT } from './preset-copy.js';
+  import { UNDO_TEXT } from './preset-copy.js';
   import ProgressionRow from './ProgressionRow.svelte';
+  import { stillHolds } from './reveal.svelte.js';
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
   import { ALL_OFF_NOTE, LANE_HINT, positionLabel, TILE_HINT } from './stage-copy.js';
@@ -58,26 +59,17 @@
 
   /** A loop with bars that nothing plays. */
   const allOff = $derived(bars > 0 && studio.listedPart === null);
-  /** The preset just loaded, until the next change of the progression, settings or parts. */
+  /** The line of a preset just loaded or of a new idea, while it holds. */
   const loaded = $derived(
-    reveal.loaded !== null &&
-      studio.undoPoint === reveal.loaded.point &&
-      studio.settings === reveal.loaded.settings &&
-      studio.parts === reveal.loaded.parts
-      ? reveal.loaded.preset
-      : null,
+    reveal.loaded !== null && stillHolds(reveal.loaded, studio) ? reveal.loaded.text : null,
   );
   /**
-   * The preset whose line and Undo show: they wait while a loop plays with every part off, and
+   * The line that shows with its Undo: both wait while a loop plays with every part off, and
    * the line says instead why nothing sounds.
    */
   const announced = $derived(allOff && conductor.playing ? null : loaded);
-  /** What the message line's status region says: a loaded preset before the parts being off. */
-  const message = $derived.by(() => {
-    if (announced !== null) return loadedPreset(announced.name);
-
-    return allOff ? ALL_OFF_NOTE : '';
-  });
+  /** What the message line's status region says: that line before the parts being off. */
+  const message = $derived(announced ?? (allOff ? ALL_OFF_NOTE : ''));
   /**
    * A short window over a sheet keeps the line in view only beside the presets, after one was
    * loaded: its line, or the all-off one in its place.
@@ -86,8 +78,9 @@
   /** Unseen, the line is still read by screen readers. */
   const unseenLine = $derived(bars === 0 || (covered && (loaded === null || aside)));
   /**
-   * Each hint until what it names is tapped; none over a loaded preset, behind a sheet or with
-   * every part off. While playing on wide, the position leaves room for the first only.
+   * Each hint until what it names is tapped; none over a loaded preset or a new idea, behind a
+   * sheet or with every part off. While playing on wide, the position leaves room for the first
+   * only.
    */
   const hint = $derived.by(() => {
     if (bars === 0 || covered || message !== '') return '';
@@ -115,8 +108,8 @@
     reveal.focusProgression();
   }
 
-  async function roll(): Promise<void> {
-    actions.rollProgression();
+  async function newIdea(): Promise<void> {
+    actions.newIdea();
     await tick();
     reveal.focusProgression();
   }
@@ -160,7 +153,7 @@
         onpreset={(opener: HTMLElement) => {
           actions.toggleDetail({ kind: 'presets' }, opener);
         }}
-        onroll={roll}
+        onidea={newIdea}
         onplus={toChords}
       />
       <!--
@@ -177,7 +170,7 @@
         {:else if hint !== ''}
           <p>{hint}</p>
         {/if}
-        <!-- A loaded preset's line, or the all-off one, leaves it no room at 1024 wide. -->
+        <!-- Such a line, or the all-off one, leaves it no room at 1024 wide. -->
         {#if wide && bars > 0 && message === ''}
           <p class="position">{positionLabel(conductor.currentBar, studio.chords)}</p>
         {/if}

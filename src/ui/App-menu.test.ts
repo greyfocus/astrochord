@@ -15,7 +15,6 @@ import type { Screen } from './app-fixtures';
 
 const WIDE = [1280, 800] as const;
 const UNDO = 'Undo: bring back what was replaced or cleared';
-const ROLLED = 4;
 
 async function empty(width = 414, height = 896) {
   await page.viewport(width, height);
@@ -54,8 +53,8 @@ test('an empty progression shows Start here, the lanes and nothing else in the s
   await expect.element(screen.getByText('Start here')).toBeVisible();
   expect(names()).toEqual([
     'explain',
+    'start-idea',
     'try-preset',
-    'Roll dice',
     'Chords lane',
     'lane-chords',
     'Arp lane',
@@ -82,11 +81,11 @@ test('Start here is as wide as three tiles, the whole row', async () => {
   expect(box(start).width).toBeCloseTo(box(lane(screen, 'chords').element()).width, -1);
 });
 
-test('Roll dice fills the empty row and takes focus to the progression', async () => {
+test('New idea fills the empty row and takes focus to the progression', async () => {
   const { screen } = await empty();
 
-  await stage(screen).getByRole('button', { name: 'Roll dice' }).click();
-  await expect.element(progression(screen)).toHaveLength(ROLLED);
+  await stage(screen).getByRole('button', { name: 'New idea' }).click();
+  await expect.element(progression(screen).first()).toBeVisible();
   await expect.element(screen.getByText('Start here')).not.toBeInTheDocument();
   await expect.element(heading(screen, 'Your progression')).toHaveFocus();
 });
@@ -211,7 +210,7 @@ test('wide: the top bar holds the menu and Undo, and the menu opens in the pane'
   await button(screen, 'Close pane').click();
   await expect.element(header.getByRole('button', { name: 'Menu' })).toHaveFocus();
   await tapChord(screen, 'C · I');
-  await button(screen, 'Roll dice').first().click();
+  await button(screen, 'Roll chords').first().click();
   await header.getByRole('button', { name: UNDO }).click();
   expect(tiles(screen)).toEqual(['C · I']);
   await expect.element(heading(screen, 'Your progression')).toHaveFocus();
@@ -230,7 +229,7 @@ test('wide: Presets opens in the pane', async () => {
 test('compact: after Undo under the chords, Space does not roll again', async () => {
   const { screen } = await mountLoop();
 
-  await screen.getByRole('button', { name: 'Roll dice', exact: true }).click();
+  await screen.getByRole('button', { name: 'Roll chords', exact: true }).click();
   await button(screen, UNDO).click();
   await expect.element(heading(screen, 'Your progression')).toHaveFocus();
   await userEvent.keyboard(' ');

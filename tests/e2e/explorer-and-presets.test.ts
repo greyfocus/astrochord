@@ -12,7 +12,7 @@ import {
   lane,
   MAX_CHORDS,
   NARROW,
-  rollDice,
+  rollChords,
   showBorrowed,
   openChord,
   openExplain,
@@ -27,7 +27,7 @@ import {
   onOff,
 } from './helpers.ts';
 
-/** What Roll dice gives. */
+/** What Roll chords gives. */
 const ROLLED_CHORDS = 4;
 const CANON_CHORDS = 8;
 const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
@@ -97,7 +97,7 @@ test('takes back a cleared progression', async ({ page }) => {
 
 test('rolls a progression and a voicing and pattern', async ({ page }) => {
   await page.goto('/');
-  await rollDice(page);
+  await rollChords(page);
   await expect(progressionChips(page)).toHaveCount(ROLLED_CHORDS);
   await expect(progressionChips(page).first()).toHaveText('C · I');
 

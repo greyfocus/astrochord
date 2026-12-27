@@ -33,7 +33,7 @@ function props(
     explaining: false,
     choosingPreset: false,
     onpreset: vi.fn(),
-    onroll: vi.fn(),
+    onidea: vi.fn(),
     onopen: vi.fn(),
     onexplain: vi.fn(),
     onplus: vi.fn(),
@@ -84,10 +84,10 @@ test('the tile of the open card says it is expanded, the playing one that it is 
   await expect.element(screen.getByRole('listitem').nth(0)).not.toHaveAttribute('aria-current');
 });
 
-test('with no chords it offers a preset and the dice, in place of the tiles', async () => {
+test('with no chords it offers a new idea and a preset, in place of the tiles', async () => {
   const onpreset = vi.fn();
-  const onroll = vi.fn();
-  const screen = await render(ProgressionRow, props({ chords: [], onpreset, onroll }));
+  const onidea = vi.fn();
+  const screen = await render(ProgressionRow, props({ chords: [], onpreset, onidea }));
   const preset = tile(screen, 'Try a preset');
 
   await expect.element(screen.getByRole('heading', { name: 'Your progression' })).toBeVisible();
@@ -96,8 +96,8 @@ test('with no chords it offers a preset and the dice, in place of the tiles', as
   await expect.element(preset).toHaveAttribute('aria-expanded', 'false');
   await preset.click();
   expect(onpreset).toHaveBeenCalledWith(preset.element());
-  await tile(screen, 'Roll dice').click();
-  expect(onroll).toHaveBeenCalledOnce();
+  await tile(screen, 'New idea').click();
+  expect(onidea).toHaveBeenCalledOnce();
   await screen.rerender(props({ chords: [], choosingPreset: true }));
   await expect.element(preset).toHaveAttribute('aria-expanded', 'true');
 });

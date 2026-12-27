@@ -111,7 +111,7 @@ export class Studio {
   );
   private readonly save: (state: SavedState) => void;
   private readonly catalogue: SoundCatalogue;
-  private readonly random: Random;
+  readonly random: Random;
 
   constructor(
     initial: SavedState,

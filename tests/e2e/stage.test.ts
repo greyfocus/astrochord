@@ -22,8 +22,6 @@ import {
   watchPage,
 } from './helpers.ts';
 
-/** What Roll dice gives. */
-const ROLLED_CHORDS = 4;
 const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
 /** The smallest phone the layout is made for. */
 const SMALL = { width: 320, height: 568 };
@@ -54,16 +52,24 @@ test('goes from the first visit to a playing loop in two taps', async ({ page })
   const progression = page.getByRole('region', { name: 'Your progression' });
 
   await expect(progression.getByText('Start here')).toBeVisible();
-  await progression.getByRole('button', { name: 'Roll dice' }).click();
-  await expect(progressionChips(page)).toHaveCount(ROLLED_CHORDS);
+  await progression.getByRole('button', { name: 'New idea' }).click();
+  await expect(progressionChips(page).first()).toBeVisible();
+  // An idea's loop has two, four or eight chords.
+  const bars = await progressionChips(page).count();
+
   await expect(page.getByRole('heading', { name: 'Your progression' })).toBeFocused();
   await play(page);
   await expect(button(page, 'Stop')).toBeVisible();
 
-  // The position stands in the stage on wide screens and in the play bar on compact ones.
-  const place = (await isWide(page)) ? progression : page.locator('.play');
+  // On wide screens the idea's line stands where the position would, so the tile shows the place.
+  if (await isWide(page)) {
+    await expect(progressionChips(page).first()).toHaveAttribute('aria-current', 'true');
+  } else {
+    const position = new RegExp(`^Bar 1 of ${String(bars)} · `);
 
-  await expect(place.getByText(new RegExp(`^Bar 1 of ${String(ROLLED_CHORDS)} · `))).toBeVisible();
+    await expect(page.locator('.play').getByText(position)).toBeVisible();
+  }
+
   await expectSoundOnOnce(page);
 });
 

@@ -26,7 +26,7 @@
     /** Whether the presets are open. */
     choosingPreset: boolean;
     onpreset: (opener: HTMLElement) => void;
-    onroll: () => void;
+    onidea: () => void;
     onopen: (index: number, opener: HTMLElement) => void;
     onexplain: (opener: HTMLElement) => void;
     onplus: () => void;
@@ -40,7 +40,7 @@
     explaining,
     choosingPreset,
     onpreset,
-    onroll,
+    onidea,
     onopen,
     onexplain,
     onplus,
@@ -74,7 +74,7 @@
   {/if}
 </div>
 {#if chords.length === 0}
-  <StartHere {choosingPreset} {onpreset} {onroll} />
+  <StartHere {choosingPreset} {onpreset} {onidea} />
 {:else}
   <ol style:grid-column="1 / span {chords.length}">
     {#each chords as chord, index (index)}

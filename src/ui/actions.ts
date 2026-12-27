@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import { PARTS } from '$core/arrangement';
 import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
+import type { Idea } from '$core/ideas';
 import type { Preset } from '$core/presets';
 import type { Level, SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
@@ -10,10 +11,13 @@ import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
 import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
-import { holdsParts } from '$state/session';
+import { holdsLoop, holdsParts } from '$state/session';
 
 import type { Conductor } from './conductor.svelte.js';
-import { TRY_PRESET_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
+import { ideaLine } from './idea-copy.js';
+import { Ideas } from './ideas.js';
+import { loadedPreset } from './preset-copy.js';
+import { START_IDEA_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
 import type { Detail, Reveal } from './reveal.svelte.js';
 import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
@@ -25,12 +29,16 @@ interface PartChange {
 
 /** What the page's controls do: change the studio, then tell the player. */
 export class Actions {
+  private readonly ideas: Ideas;
+
   constructor(
     private readonly studio: Studio,
     private readonly conductor: Conductor,
     private readonly reveal: Reveal,
     private readonly chooser: SoundChooser,
-  ) {}
+  ) {
+    this.ideas = new Ideas(studio, chooser);
+  }
 
   /** The player hears about a change only when it changed the saved state. */
   private whenChanged(changed: boolean, notify: () => void): void {
@@ -110,7 +118,7 @@ export class Actions {
     const next = Math.min(index, this.studio.progression.length - 1);
 
     void tick().then(() => {
-      this.reveal.focusKey(next < 0 ? TRY_PRESET_KEY : tileKey(next));
+      this.reveal.focusKey(next < 0 ? START_IDEA_KEY : tileKey(next));
     });
   };
 
@@ -228,11 +236,27 @@ export class Actions {
   /** Plays the explored chord, then `to`; returns the two voicings it plays. */
   hearPair = (to: Chord): readonly (readonly VoicedNote[])[] => this.conductor.hearPair(to);
 
+  /** Has the stage say this, for as long as what was just applied stays. */
+  private announce(text: string): void {
+    const { undoPoint: point, settings, parts } = this.studio;
+
+    this.reveal.loaded = point === null ? null : { text, point, settings, parts };
+  }
+
+  newIdea = (): void => {
+    // A sound still loading must not replace the idea's.
+    this.forgetLoads();
+    this.whenChanged(this.ideas.roll(), () => {
+      // Rolling keeps its idea.
+      this.announce(ideaLine((this.ideas.last as Idea).recipe.name));
+      this.conductor.loopReplaced();
+    });
+    this.followSelection();
+  };
+
   loadPreset = (preset: Preset): void => {
     this.whenChanged(this.studio.loadPreset(preset), () => {
-      const { undoPoint: point, settings, parts } = this.studio;
-
-      this.reveal.loaded = point === null ? null : { preset, point, settings, parts };
+      this.announce(loadedPreset(preset.name));
       this.conductor.arrangementChanged();
     });
     this.followSelection();
@@ -285,8 +309,11 @@ export class Actions {
     // An Undo that brings parts back: a sound still loading must not replace theirs.
     if (point !== null && holdsParts(point)) this.forgetLoads();
 
+    const anew = point !== null && holdsLoop(point);
+
     this.whenChanged(this.studio.undo(), () => {
-      this.conductor.arrangementChanged();
+      if (anew) this.conductor.loopReplaced();
+      else this.conductor.arrangementChanged();
     });
     this.followSelection();
   };
