@@ -196,7 +196,9 @@ function busy(): Session {
   } as const;
   const saved = { ...start.saved, settings, progression: [one, six, four, five] };
 
-  return setArp(setChordPart({ ...start, selected: 2, saved }, { voicing: 'open' }), { on: true });
+  const chords = setChordPart({ ...start, selected: 2, saved }, { voicing: 'open', strum: 'slow' });
+
+  return setArp(chords, { on: true });
 }
 
 describe('startAgain', () => {
@@ -218,6 +220,7 @@ describe('startAgain', () => {
     expect(restored.saved.parts).toEqual(before.saved.parts);
     expect(restored.saved.parts.arp.on).toBe(true);
     expect(restored.saved.parts.chords.voicing).toBe('open');
+    expect(restored.saved.parts.chords.strum).toBe('slow');
     expect(restored.selected).toBeNull();
     expect(restored.undo).toBeNull();
   });

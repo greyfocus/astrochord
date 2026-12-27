@@ -3,8 +3,8 @@ import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { BassSettings } from '$core/bass';
-import { CHORD_SEED, DEFAULT_PATTERN } from '$core/rhythm';
-import type { PatternId } from '$core/rhythm';
+import { CHORD_SEED, DEFAULT_PATTERN, DEFAULT_STRUM } from '$core/rhythm';
+import type { PatternId, Strum } from '$core/rhythm';
 import { FULL_LEVEL } from '$core/sound';
 import type { Level, SoundId } from '$core/sound';
 import type { VoicingStyle } from '$core/voicing';
@@ -15,6 +15,7 @@ export interface ChordPartSettings {
   readonly voicing: VoicingStyle;
   readonly voiceLeading: boolean;
   readonly pattern: PatternId;
+  readonly strum: Strum;
   readonly sound: SoundId | null;
   /** The seed of the rhythm Invent. */
   readonly seed: number;
@@ -49,6 +50,7 @@ export const DEFAULT_PARTS: Parts = {
     voicing: 'close',
     voiceLeading: true,
     pattern: DEFAULT_PATTERN,
+    strum: DEFAULT_STRUM,
     sound: null,
     seed: CHORD_SEED,
   },

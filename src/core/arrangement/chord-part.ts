@@ -1,6 +1,6 @@
-/** The chord part of the whole loop: its bars' notes, damped, then tied. */
-import { pattern, playedBy } from '$core/rhythm';
-import type { Pattern, PatternId } from '$core/rhythm';
+/** The chord part of the whole loop: its bars' notes, damped, then tied, then strummed. */
+import { DEFAULT_STRUM, pattern, playedBy } from '$core/rhythm';
+import type { Pattern, PatternId, Strum } from '$core/rhythm';
 import type { SoundInfo } from '$core/sound';
 import { pitchName } from '$core/theory';
 import { duration, position, stepsPerBar } from '$core/time';
@@ -10,6 +10,7 @@ import type { VoicedNote } from '$core/voicing';
 import { damped } from './damper';
 import { ARTICULATION, byStartPartPitch } from './events';
 import type { NoteEvent } from './events';
+import { strummed } from './strummed';
 import { tied } from './tie';
 
 /** What the chord part plays: in which sound, in which rhythm. */
@@ -18,6 +19,8 @@ export interface ChordPartInput {
   readonly pattern: PatternId;
   /** Invent's seed; absent is the default. */
   readonly seed?: number;
+  /** Absent is off. */
+  readonly strum?: Strum;
 }
 
 function chordBar(
@@ -40,7 +43,7 @@ function chordBar(
   );
 }
 
-/** Every bar plays the one pattern over its voicing; Tied then joins the bars. */
+/** Every bar plays the one pattern over its voicing; Tied joins the bars, then Strum spreads the strikes. */
 export function chordPartEvents(
   voicings: readonly (readonly VoicedNote[])[],
   meter: Meter,
@@ -51,5 +54,7 @@ export function chordPartEvents(
     damped([...chordBar(voicing, bar, part.sound, rhythm)].sort(byStartPartPitch)),
   );
 
-  return part.pattern === 'tied' ? tied(bars) : bars.flat();
+  const joined = part.pattern === 'tied' ? tied(bars) : bars.flat();
+
+  return strummed(joined, part.strum ?? DEFAULT_STRUM);
 }

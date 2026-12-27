@@ -293,7 +293,12 @@ export class Studio {
       voicings: this.voicings,
       meter: this.meter,
       chordPart: chords.on
-        ? { sound: this.chordSound, pattern: chords.pattern, seed: chords.seed }
+        ? {
+            sound: this.chordSound,
+            pattern: chords.pattern,
+            seed: chords.seed,
+            strum: chords.strum,
+          }
         : null,
       arp: arp.on ? { sound: this.arpSound, settings: arp, seed: arp.seed } : null,
       bass: bass.on

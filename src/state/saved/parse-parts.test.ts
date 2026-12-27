@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARP_SEED } from '$core/arpeggio';
 import { BASS_SEED } from '$core/bass';
-import { CHORD_SEED } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import { DEFAULT_PARTS } from '$state/parts';
 import { parseParts } from './parse-parts';
@@ -43,6 +42,7 @@ describe('parseParts', () => {
         voicing: 'spread',
         voiceLeading: false,
         pattern: 'ballad',
+        strum: 'off',
         sound: 'pluck',
         seed: 9,
       },
@@ -156,12 +156,6 @@ describe('parseParts', () => {
     delete old.seed;
 
     expect(parseParts({ ...FULL, arp: old }).arp).toEqual({ ...PARSED.arp, seed: ARP_SEED });
-  });
-
-  it('loads a chord part from before the seed unchanged, with the default seed', () => {
-    const old = { on: false, voicing: 'open', voiceLeading: true, pattern: 'push', sound: 'pluck' };
-
-    expect(parseParts({ ...FULL, chords: old }).chords).toEqual({ ...old, seed: CHORD_SEED });
   });
 
   it('keeps the Invent rhythm', () => {

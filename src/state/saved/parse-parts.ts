@@ -9,7 +9,7 @@ import {
 } from '$core/arpeggio';
 import { BASS_PATTERNS, BASS_RHYTHMS } from '$core/bass';
 import { isSeed } from '$core/random';
-import { PATTERN_IDS } from '$core/rhythm';
+import { PATTERN_IDS, STRUMS } from '$core/rhythm';
 import { isLevel, soundId } from '$core/sound';
 import type { Level, SoundId } from '$core/sound';
 import { VOICING_STYLES } from '$core/voicing';
@@ -43,6 +43,7 @@ function parseChords(value: unknown): ChordPartSettings {
     voiceLeading:
       typeof value.voiceLeading === 'boolean' ? value.voiceLeading : defaults.voiceLeading,
     pattern: oneOf(PATTERN_IDS, value.pattern, defaults.pattern),
+    strum: oneOf(STRUMS, value.strum, defaults.strum),
     sound: parseSound(value.sound),
     seed: parseSeed(value.seed, defaults.seed),
   };
