@@ -1,7 +1,7 @@
 # 0034. Saved loops keep settings, not notes
 
 - **Date:** 2026-12-27
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0002 (state may leave the device in a file)
 
 ## Context
