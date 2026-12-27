@@ -235,7 +235,7 @@ replace(time: number, loop: Sequence, tempo: Bpm): void;
 - Until T `currentPosition` is null, as before the first note of a Play.
 - `Oracle.edit` keeps the place in the loop and mutes changed parts, so it cannot say what `replace` does; and an `edit` or a new tempo before T changes the loop that waits.
 
-- [ ] **Step 1: Write the failing tests,** against the fake engine, from a loop at 96 BPM in 4/4 to one at 140 BPM in 6/8 with other sounds:
+- [x] **Step 1: Write the failing tests,** against the fake engine, from a loop at 96 BPM in 4/4 to one at 140 BPM in 6/8 with other sounds:
   - called in the middle of a step in bar 3: the first note of the new loop is on the next step's old time and is its step 0; every later note is at its time by the new tempo; no note of the old loop starts at or after that step, and none sounds past it; nothing is struck twice (`doubles(engine.struck)`, since a cancelled note is rightly handed over again);
   - an arpeggio note of the old loop between now and that step (1/16T) is still struck at its old time;
   - called exactly on a step, that step is the new loop's first;
@@ -245,8 +245,8 @@ replace(time: number, loop: Sequence, tempo: Bpm): void;
   - back again half a bar later, as Undo does: the first loop starts from its first step, at its tempo;
   - stopped it does nothing; an empty sequence stops and releases; one with a sound not loaded stops.
   - `player-replace-random.test.ts`, in the way of `player-between-random.test.ts`: 200 seeds of `replace`, `setSequence` and `setTempo` at random times, often several within a step, over loops with notes between steps: at every tick what sounds is what the oracle gives, nothing is struck twice, and `stop` leaves nothing.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.** If `releaseAll` at a later time and a following `cancelFrom` do not leave the notes released, stop and tell the planner: the engine's interface stays.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Start another loop at the next step`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.** If `releaseAll` at a later time and a following `cancelFrom` do not leave the notes released, stop and tell the planner: the engine's interface stays.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Start another loop at the next step`.
 
 ### Task 6: The conductor takes an idea over
 

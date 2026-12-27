@@ -1,4 +1,4 @@
-import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
+import type { Part, PositionMap, Sequence } from '$core/arrangement';
 import type { Level } from '$core/sound';
 import { position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
@@ -8,6 +8,8 @@ import type { Channel } from './channels';
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
 import { joiningNotes, stepNotes, toNote } from './handover';
 import { changedUnder, playheadAt } from './playhead';
+import { runFrom, tailFrom } from './run';
+import type { Run } from './run';
 import {
   cancelPoint,
   firstStepAtOrAfter,
@@ -29,22 +31,6 @@ export const LOOKAHEAD = seconds(0.1);
 export const START_DELAY = seconds(0.05);
 
 export const TICK_INTERVAL_MS = 25;
-
-interface Run {
-  /** Re-anchored when the sequence or the tempo changes. */
-  timeline: Timeline;
-  sequence: Sequence;
-  byStep: ReadonlyMap<Step, readonly NoteEvent[]>;
-  /** The next step of the timeline to hand over; it never wraps. */
-  nextStep: Step;
-  /**
-   * Each channel's rest of the bar as last joined at a step boundary, so that
-   * a cancel before that step can hand it over again.
-   */
-  joined: readonly SoundNote[];
-  /** When the last tempo change strikes the sounding notes again; null before any. */
-  rejoinAt: Seconds | null;
-}
 
 /** Loops a sequence through a sound engine, a little ahead of the clock. */
 export class Player {
@@ -71,16 +57,7 @@ export class Player {
 
     if (this.run !== null) this.stop();
 
-    const timeline = this.timelineFromNow(tempo);
-
-    this.run = {
-      timeline,
-      sequence,
-      byStep: groupByStep(sequence),
-      nextStep: step(0),
-      joined: [],
-      rejoinAt: null,
-    };
+    this.run = runFrom(sequence, this.timelineFromNow(tempo), []);
     this.ticker.start(() => {
       this.schedule();
     });
@@ -127,7 +104,7 @@ export class Player {
     const changed = changedUnder(run.timeline, now, head, loops);
     const retimed = run.rejoinAt !== null && cancel <= run.rejoinAt;
 
-    this.engine.cancelFrom(cancel);
+    this.cancelAhead(run, now);
     this.engine.releaseAll(now, 'preview');
 
     if (head !== null) {
@@ -141,6 +118,39 @@ export class Player {
     run.byStep = groupByStep(sequence);
     run.nextStep = firstStepAtOrAfter(run.timeline, now);
     this.carryOn(run, { changed, now, retimed });
+    this.schedule();
+  }
+
+  /**
+   * Starts `sequence` at `tempo` from its first step at the next step of the loop playing now, which
+   * keeps its own time until then and is released there. Stopped, it does nothing; with no bars, or a
+   * sound not loaded, it stops.
+   */
+  replace(sequence: Sequence, tempo: Bpm): void {
+    const run = this.run;
+
+    if (run === null) return;
+
+    if (this.refusal(sequence) !== null) {
+      this.stop();
+
+      return;
+    }
+
+    const now = this.clock.now();
+    const carried = this.cancelAhead(run, now);
+
+    this.engine.releaseAll(now, 'preview');
+
+    const next = firstStepAtOrAfter(run.timeline, now);
+
+    run.nextStep = next;
+
+    const tail = [...carried, ...this.handRest(run, now, next)];
+    const timeline = retime(run.timeline, next, secondsPerStep(tempo));
+
+    this.engine.releaseAll(stepTime(timeline, next));
+    this.run = runFrom(sequence, rebaseTimeline(timeline, next, step(0)), tail);
     this.schedule();
   }
 
@@ -159,7 +169,7 @@ export class Player {
     const next = firstStepAtOrAfter(run.timeline, now);
     const rejoinAt = stepTime(run.timeline, next);
 
-    this.engine.cancelFrom(cancelPoint(now));
+    this.cancelAhead(run, now);
     this.engine.releaseAll(rejoinAt);
     run.timeline = retime(run.timeline, next, secondsPerStep(tempo));
     run.nextStep = next;
@@ -243,6 +253,20 @@ export class Player {
   }
 
   /**
+   * Cancels what is still to come at `now`, and hands over again the tail: the notes of the loop
+   * before, which no step of this run would give. Returns those.
+   */
+  private cancelAhead(run: Run, now: Seconds): readonly SoundNote[] {
+    this.engine.cancelFrom(cancelPoint(now));
+
+    const tail = tailFrom(run, now);
+
+    for (const note of tail) this.engine.play(note);
+
+    return tail;
+  }
+
+  /**
    * After the cancel at `now`: the changed parts are released and join at the
    * next step, and the notes still to come in this step are handed over. The
    * other parts get back the rest of the bar joined at a step still ahead,
@@ -282,16 +306,20 @@ export class Player {
   /**
    * Hands over the notes of the step sounding now that are still to come, if the next step to
    * hand over is past it; exactly on a step, `schedule` hands them all over. One that runs past
-   * the step `cut` is given only up to it.
+   * the step `cut` is given only up to it. Returns them.
    */
-  private handRest(run: Run, now: Seconds, cut: Step | null): void {
+  private handRest(run: Run, now: Seconds, cut: Step | null): readonly SoundNote[] {
     const current = stepAt(run.timeline, now);
 
-    if (current === null || current >= run.nextStep) return;
+    if (current === null || current >= run.nextStep) return [];
 
-    for (const note of stepNotes(run, run.timeline, current, cut)) {
-      if (note.time >= cancelPoint(now)) this.engine.play(note);
-    }
+    const rest = stepNotes(run, run.timeline, current, cut).filter(
+      (note) => note.time >= cancelPoint(now),
+    );
+
+    for (const note of rest) this.engine.play(note);
+
+    return rest;
   }
 
   /**
