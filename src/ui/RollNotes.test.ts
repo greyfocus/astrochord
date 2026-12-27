@@ -6,9 +6,11 @@ import { midi } from '$core/theory';
 import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
-import { everyStep } from './roll-fixtures';
+import { DEFAULT_PARTS } from '$state/parts';
+
+import { box, everyStep } from './roll-fixtures';
 import RollNotes from './RollNotes.svelte';
-import { everyCell } from './views-fixtures';
+import { everyCell, studioOf } from './views-fixtures';
 
 function propsOf(cells: number, meter: Meter = '4/4') {
   return {
@@ -134,3 +136,32 @@ test('keeps the elements of its names when an edit shifts the notes’ starts', 
   await screen.rerender({ sequence: { ...props.sequence, events } });
   expect(names().map((name, i) => name === before[i])).not.toContain(false);
 });
+
+test.each(['fast', 'slow'] as const)(
+  'a %s strum is a staircase: each note at its own start, all ending together',
+  async (strum) => {
+    const studio = studioOf([1], {
+      chords: { ...DEFAULT_PARTS.chords, voicing: 'close', strum },
+    });
+    const { container } = await render(RollNotes, {
+      props: {
+        ...propsOf(16),
+        part: 'chords' as const,
+        sequence: studio.sequence,
+        rows: { low: midi(48), high: midi(72) },
+      },
+    });
+    const gap = (strum === 'fast' ? 0.125 : 0.5) * propsOf(16).stepWidth;
+    const notes = () => [...container.querySelectorAll('[data-note]')].map(box);
+
+    await expect.poll(() => notes().length).toBe(3);
+
+    const lefts = notes().map((note) => note.left);
+    const rights = notes().map((note) => note.right);
+
+    expect((lefts[1] ?? 0) - (lefts[0] ?? 0)).toBeCloseTo(gap, 1);
+    expect((lefts[2] ?? 0) - (lefts[1] ?? 0)).toBeCloseTo(gap, 1);
+    expect(rights[1]).toBeCloseTo(rights[0] ?? 0, 1);
+    expect(rights[2]).toBeCloseTo(rights[0] ?? 0, 1);
+  },
+);
