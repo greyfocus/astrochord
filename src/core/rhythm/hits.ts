@@ -11,6 +11,7 @@ export const BASS: HitVoices = 'bass';
 export const UPPER: HitVoices = 'upper';
 export const SECOND: HitVoices = { nth: 1 };
 export const TOP: HitVoices = { nth: -1 };
+export const OUTER: HitVoices = 'outer';
 
 /** The most notes a voicing has: a seventh chord with its root on its own below. */
 export const MOST_NOTES = 5;

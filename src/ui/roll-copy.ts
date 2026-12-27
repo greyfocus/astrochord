@@ -122,7 +122,7 @@ function writtenLength(event: NoteEvent): Duration {
 
 /** A strike's length, or where its notes differ, each length with its notes, longest first. */
 function strikeLengths(notes: readonly NoteEvent[]): string {
-  const longestFirst = [...notes].sort((a, b) => writtenLength(b) - writtenLength(a));
+  const longestFirst = [...notes].sort((a, b) => comparePlaces(writtenLength(b), writtenLength(a)));
   const byLength = groupedBy(longestFirst, (note) => lengthLabel(writtenLength(note)));
   const [only, ...others] = byLength.keys();
 

@@ -6,7 +6,7 @@ import { velocity } from '$core/sound';
 import { step, stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
-import { BASS, TOP, UPPER, accented, at, byStep, everyMeter, strikes } from './hits';
+import { BASS, TOP, UPPER, accented, at, byStep, everyMeter, strikes, OUTER } from './hits';
 import type { Hit, HitVoices, PatternRow } from './types';
 
 const BOOM: Omit<Hit, 'step'> = { length: stepCount(4), velocity: velocity(0.85), voices: BASS };
@@ -80,7 +80,6 @@ const ROCKING: PatternRow['hits'] = {
   '6/8': ROCK_SIX_EIGHT,
 };
 
-const OUTER: HitVoices = 'outer';
 const INNER: HitVoices = 'inner';
 
 const OUTSIDE_IN: PatternRow['hits'] = {

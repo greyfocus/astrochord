@@ -74,7 +74,10 @@ const PIANO_AND_PLUCK = { chords: ELECTRIC_PIANO, arp: PLUCK, ...FAST } as const
 /** The strums and the busiest of the new rhythms (the chord rhythms spec, section 7). */
 const RHYTHMS: readonly Loop[] = [
   { name: 'Pulse with a Fast strum', ...PIANO_AND_PLUCK, strum: 'fast' },
+  // Five notes on hits of two steps are too short for Slow, so this takes Fast's gap and renders as
+  // the loop above; it stays because the spec names it.
   { name: 'Pulse with a Slow strum', ...PIANO_AND_PLUCK, strum: 'slow' },
+  { name: 'Block with a Slow strum', ...PIANO_AND_PLUCK, pattern: 'block', strum: 'slow' },
   {
     name: 'Tied on one repeated chord in Soft pad',
     chords: SOFT_PAD,

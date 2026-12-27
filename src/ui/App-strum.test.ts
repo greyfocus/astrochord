@@ -2,17 +2,14 @@
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { START_DELAY } from '$playback/player';
 import { SAVE_VERSION } from '$state/saved';
 
-import { BAR, INTO_BAR, chip, memoryStore, openLane, renderApp, setup } from './app-fixtures';
+import { chip, openLane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
-import { box } from './roll-fixtures';
+import { BARS, RINGING, all, diceTop, expectOnePlace, mountBars } from './step-lines-fixtures';
 
 const FAST = 'Strummed: each note starts a 1/128 note after the one below.';
 const SLOW = 'Strummed: each note starts a 1/32 note after the one below.';
-const RINGING = 'Still ringing from the bar before:';
-const BARS = [0, 1, 2];
 
 afterEach(async () => {
   await page.viewport(414, 896);
@@ -32,40 +29,15 @@ const record = (pattern: string, strum: string) => ({
 });
 
 async function mount(pattern: string, strum: string) {
-  await page.viewport(360, 740);
+  const mounted = await mountBars(360, 740, record(pattern, strum));
 
-  const s = setup();
-  const screen = await renderApp({
-    connectAudio: s.connectAudio,
-    store: memoryStore(record(pattern, strum)),
-  });
-  let from = 0;
+  await openLane(mounted.screen, 'chords');
 
-  /** Plays on until the bar, from 0, is sounding. */
-  const playTo = async (bar: number) => {
-    const time = START_DELAY + bar * BAR + INTO_BAR;
-
-    s.tickThrough(from, time);
-    from = time;
-    await expect.element(screen.getByText(`Chord part, bar ${String(bar + 1)} of 3`)).toBeVisible();
-  };
-
-  await openLane(screen, 'chords');
-
-  return { screen, playTo };
+  return mounted;
 }
-
-const all = (screen: Screen, selector: string) => [
-  ...screen.container.querySelectorAll<HTMLElement>(selector),
-];
 
 /** The lines under the grid, top first, as a person sees them: empty for one that keeps its room. */
 const lines = (screen: Screen) => all(screen, '.step-lines').map((each) => each.innerText.trim());
-
-/** Where the dice stands within the sheet, which may itself be scrolled. */
-const diceTop = (screen: Screen) =>
-  box(chip(screen, 'Roll voicing and pattern').element()).top -
-  box(all(screen, '.sheet-body')[0] as HTMLElement).top;
 
 const strumButton = (screen: Screen, name: string) =>
   screen.getByRole('group', { name: 'Strum' }).getByRole('button', { name, exact: true });
@@ -116,7 +88,7 @@ test('both lines show, the strum’s first, and the dice stays put from bar to b
     tops.push(diceTop(screen));
   }
 
-  for (const top of tops) expect(top).toBeCloseTo(tops[0] ?? 0, 0);
+  expectOnePlace(tops);
 });
 
 test('the square that holds a strike lights as it sounds', async () => {
