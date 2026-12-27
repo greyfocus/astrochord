@@ -3,8 +3,8 @@
  * with the loop, and which of its edges have notes beyond them.
  */
 import type { NoteEvent, Sequence } from '$core/arrangement';
+import { barsOf, notesInBar } from '$core/readout';
 import type { MidiRange } from '$core/theory';
-import { stepOf } from '$core/time';
 import type { StepCount } from '$core/time';
 
 import { barView, beyond, firstBarOf, scrollFor, shownBarOf } from './roll-place.js';
@@ -28,8 +28,14 @@ export interface RollLayout {
 
 const barWidth = (roll: RollLayout): number => roll.barSteps * roll.stepWidth;
 
-const barOf = (roll: RollLayout, note: NoteEvent): number =>
-  Math.floor(stepOf(note.start) / roll.barSteps);
+/** Whether any bar the note is named in is in view, wholly or in part. */
+function inBarsInView(roll: RollLayout, view: Stretch, note: NoteEvent): boolean {
+  const { first, last } = barsOf(note, roll.barSteps);
+
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i).some(
+    (bar) => barView(view, barWidth(roll), bar) !== 'none',
+  );
+}
 
 /*
  * What shows of the notes, right of the keyboard and under the ruler, by the sizes as last
@@ -55,9 +61,9 @@ const rowOf = (roll: RollLayout, note: NoteEvent): Stretch => {
 const fadeOf = (scroller: HTMLElement): number =>
   Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop);
 
-/** Where this bar's notes stand, from the highest to the lowest. */
+/** Where this bar's notes stand, those ringing into it included. */
 const notesOf = (roll: RollLayout, bar: number): Stretch[] =>
-  roll.sequence.events.filter((note) => barOf(roll, note) === bar).map((note) => rowOf(roll, note));
+  notesInBar(roll.sequence.events, bar, roll.barSteps).map(({ event }) => rowOf(roll, event));
 
 /** Scrolls up or down, by the shortest move, to the notes of this bar. At once, never smoothly. */
 function showNotes(roll: RollLayout, bar: number): void {
@@ -84,9 +90,7 @@ function notesShown(roll: RollLayout, bar: number): boolean {
 /** The edges with notes of the bars in view, wholly or in part, beyond them. */
 function edgesOf(roll: RollLayout) {
   const view = across(roll);
-  const notes = roll.sequence.events.filter(
-    (note) => barView(view, barWidth(roll), barOf(roll, note)) !== 'none',
-  );
+  const notes = roll.sequence.events.filter((note) => inBarsInView(roll, view, note));
 
   return beyond(
     down(roll),

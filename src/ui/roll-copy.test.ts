@@ -5,6 +5,7 @@ import type { PitchClass } from '$core/theory';
 import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import { barTexts, barTitle, expandLabel, lengthLabel, rollTitle } from './roll-copy.js';
 import { studioOf } from './views-fixtures';
+import { DEFAULT_PARTS } from '$state/parts';
 
 const [C_AM, E_FLAT] = [studioOf([1, 6]).chords, studioOf([1], {}, { tonic: 3 as PitchClass })];
 
@@ -154,4 +155,21 @@ describe('the text list', () => {
       'Bar 1, C: C♯3 at 1.1, 1 step; E♭3 at 1.1.2, 1 step',
     ]);
   });
+});
+
+const tiedOf = (degrees: Parameters<typeof studioOf>[0]) =>
+  studioOf(degrees, { chords: { ...DEFAULT_PARTS.chords, voicing: 'close', pattern: 'tied' } });
+
+test('a bar that notes ring into names them first', () => {
+  const studio = tiedOf([1, 6]);
+  const [, second] = barTexts(studio.sequence, studio.chords, '4/4', stepCount(16));
+
+  expect(second).toBe('Bar 2, Am: C3 E3 still ringing; A3 at 2.1, 16 steps');
+});
+
+test('a bar with nothing struck has only its ringing notes', () => {
+  const studio = tiedOf([1, 6, 6]);
+  const [, , third] = barTexts(studio.sequence, studio.chords, '4/4', stepCount(16));
+
+  expect(third).toBe('Bar 3, Am: C3 E3 A3 still ringing');
 });

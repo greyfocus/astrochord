@@ -1,4 +1,6 @@
 import type { Part } from '$core/arrangement';
+import type { BarNote } from '$core/readout';
+import { displayName } from '$core/theory';
 import { STEPS_PER_QUARTER, stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
 
@@ -14,6 +16,17 @@ export const STEPS_TITLE = 'Steps in one bar';
 /** Starts the bass's own line under a chord in Notes to copy. */
 export const BASS_LINE_LABEL = 'Bass';
 export const NOTES_TITLE = 'Notes to copy';
+
+/** A note in Notes to copy, where one ringing on from the bar before is marked in words. */
+export const copyName = (note: BarNote): string =>
+  `${displayName(note.name)}${note.tied ? ' (tied)' : ''}`;
+
+/** The line under a step grid that names the notes its squares leave out; null when it has none. */
+export function ringingLine(notes: readonly BarNote[]): string | null {
+  const names = notes.filter((note) => note.tied).map((note) => displayName(note.name));
+
+  return names.length === 0 ? null : `Still ringing from the bar before: ${names.join(' ')}.`;
+}
 
 export const KEYBOARD_TITLE = 'Keyboard';
 

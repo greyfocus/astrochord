@@ -1,7 +1,10 @@
 /** A long loop's notes come to the drawing over several frames, so that none holds up the sound. */
 import { tick } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
+import type { NoteEvent, Sequence } from '$core/arrangement';
 import { partSequence } from '$core/readout';
+import { midi, noteName, pitchName } from '$core/theory';
+import { duration, position, stepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { ARP, NEAR, mount, propsOf } from './roll-fixtures';
 
@@ -166,6 +169,52 @@ test('switched while the last bar in view plays, draws all the bars in view firs
   await expect.poll(() => roll.all('[data-note]').length).toBe(arp.sequence.events.length);
   expect(barsInView(roll)).toEqual(inView);
   expectInViewFirst(added, inView);
+});
+
+const HELD_FROM = 8;
+const HELD_BARS = 5;
+const FIVE = [
+  ['C', 60],
+  ['D', 62],
+  ['E', 64],
+  ['F', 65],
+  ['G', 67],
+] as const;
+const CHORD = [
+  ['C', 48],
+  ['E', 52],
+  ['G', 55],
+] as const;
+
+/** Bars 1 to 8 strike five notes each, bars 9 to 13 hold one chord, bars 14 to 16 strike others. */
+function heldAfterStrikes(): Sequence {
+  const note = (bar: number, name: string, pitch: number, bars = 1) => ({
+    start: position(bar * STEPS_PER_BAR),
+    length: duration(bars * STEPS_PER_BAR),
+    pitch: midi(pitch),
+    name: pitchName(noteName(name), midi(pitch)),
+    ringsOn: Array.from({ length: bars - 1 }, () => pitchName(noteName(name), midi(pitch))),
+    part: 'arp',
+  });
+  const strikes = (bar: number) => FIVE.map(([name, pitch]) => note(bar, name, pitch));
+  const events = [
+    ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(strikes),
+    ...CHORD.map(([name, pitch]) => note(HELD_FROM, name, pitch, HELD_BARS)),
+    ...[13, 14, LAST_BAR].flatMap(strikes),
+  ];
+
+  return { length: stepCount(BARS * STEPS_PER_BAR), events: events as unknown as NoteEvent[] };
+}
+
+test('draws the notes ringing into the bar it opens at with the first batch', async () => {
+  const added = watchNotes();
+  const roll = await mount({ ...LONG, opensAt: LATE_BAR, sequence: heldAfterStrikes() });
+  const held = (steps: readonly number[]) =>
+    steps.filter((step) => step === HELD_FROM * STEPS_PER_BAR);
+
+  expect(held(added[0] ?? [])).toHaveLength(3);
+  await expect.poll(() => roll.all('[data-note]').length).toBe(roll.props.sequence.events.length);
+  expect(most(added)).toBeLessThanOrEqual(MOST_AT_ONCE);
 });
 
 // In the frame's own task, batches would follow each other with no room for the player's ticks.

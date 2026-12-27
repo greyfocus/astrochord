@@ -1,6 +1,8 @@
 /** The words of the large roll: its titles, its buttons and the list that stands for its drawing. */
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { Chord } from '$core/harmony';
+import { notesInBar } from '$core/readout';
+import type { NoteInBar } from '$core/readout';
 import { displayName } from '$core/theory';
 import {
   cellOf,
@@ -107,6 +109,24 @@ function phrases(events: readonly NoteEvent[], meter: Meter, cells: StepCount): 
   });
 }
 
+/** A bar's notes as phrases: first those ringing into it, lowest first, then those struck. */
+function barPhrases(
+  notes: readonly NoteInBar[],
+  meter: Meter,
+  cells: StepCount,
+): readonly string[] {
+  const ringing = notes
+    .filter(({ tied }) => tied)
+    .sort((a, b) => a.event.pitch - b.event.pitch)
+    .map(({ name }) => displayName(name));
+  const struck = notes.filter(({ tied }) => !tied).map(({ event }) => event);
+
+  return [
+    ...(ringing.length === 0 ? [] : [`${ringing.join(' ')} still ringing`]),
+    ...phrases(struck, meter, cells),
+  ];
+}
+
 /**
  * One line per bar of a part's loop: `Bar 2, Am: A3 C4 E4 at 2.1, 2 steps; …`; `cells` is how
  * many cells the part's views show a bar in.
@@ -120,12 +140,10 @@ export function barTexts(
   const size = stepsPerBar(meter);
 
   return Array.from({ length: sequence.length / size }, (_, bar) => {
-    const within = sequence.events.filter(
-      (event) => Math.floor(stepOf(event.start) / size) === bar,
-    );
+    const within = barPhrases(notesInBar(sequence.events, bar, size), meter, cells);
     const chord = chords[bar];
     const named = chord === undefined ? '' : `, ${displayName(chord.symbol)}`;
-    const notes = within.length === 0 ? 'no notes' : phrases(within, meter, cells).join('; ');
+    const notes = within.length === 0 ? 'no notes' : within.join('; ');
 
     return `Bar ${String(bar + 1)}${named}: ${notes}`;
   });
