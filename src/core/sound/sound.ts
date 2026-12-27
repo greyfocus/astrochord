@@ -10,6 +10,9 @@ export type Velocity = Brand<number, 'Velocity'>;
 /** Ways to play a note (ADR 0022: a closed union). */
 export type Articulation = 'sustain';
 
+/** What a sound is good at; it restricts nothing (ADR 0030). */
+export type SoundFamily = 'keys' | 'pad' | 'pluck' | 'bass';
+
 /** Who made a sound and under what terms it may be used. */
 export interface Credit {
   readonly author: string;
@@ -18,12 +21,13 @@ export interface Credit {
   readonly licence: string;
 }
 
-/** What the app shows and checks about a sound: its character, range, articulations, size and credit. */
+/** What the app shows and checks about a sound: its character, family, range, articulations, size and credit. */
 export interface SoundInfo {
   readonly id: SoundId;
   readonly name: string;
   /** How it feels and what it suits, as one sentence (ADR 0025). */
   readonly character: string;
+  readonly family: SoundFamily;
   readonly range: MidiRange;
   readonly articulations: readonly Articulation[];
   readonly hasPedal: boolean;

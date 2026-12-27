@@ -48,9 +48,9 @@ readonly family: SoundFamily;
 - Electric piano is `keys`, Soft pad `pad`, Pluck `pluck`, Round bass `bass`. `synthSound` takes the family. `TEST_SOUND` is `keys`, `TEST_SOUND_2` `pluck`, `TEST_BASS` `bass`.
 - `AGENTS.md`, layer rule: the catalogue of `SoundInfo` holds `(family, range, articulations, pedal, download size, credit, character, ADR 0025, 0030; …)`.
 
-- [ ] **Step 1: Write the failing test:** the four synth sounds have the families above.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/playback/synth-catalogue`; it fails. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Give every sound a family`.
+- [x] **Step 1: Write the failing test:** the four synth sounds have the families above.
+- [x] **Step 2: Run** `npx vitest run --project unit src/playback/synth-catalogue`; it fails. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Give every sound a family`.
 
 ### Task 2: Loops for ideas
 
