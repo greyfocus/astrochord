@@ -1,7 +1,7 @@
 # New idea: dice for a whole loop
 
 - **Date:** 2026-12-25
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). It needs
   [ADR 0030](../adr/0030-sounds-belong-to-a-family.md) and is built
   after R5, the [longer arpeggios](2026-12-24-longer-arpeggios.md). It
