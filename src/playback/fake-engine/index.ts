@@ -1,6 +1,7 @@
 export { ManualClock, ManualTicker, TEST_BASS, TEST_SOUND, TEST_SOUND_2 } from './doubles';
 export { FakeSoundEngine } from './fake-engine';
 export type { StruckNote } from './fake-engine';
+export type { PartsLoop } from './fixtures';
 export {
   Am,
   C,
