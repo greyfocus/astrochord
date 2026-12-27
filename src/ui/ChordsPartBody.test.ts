@@ -54,17 +54,32 @@ test('calls back with each change', async () => {
   expect(onchange).toHaveBeenLastCalledWith({ pattern: 'pulse' });
 });
 
-test('lists the six rhythms', async () => {
+test('lists the rhythms in three groups', async () => {
   const screen = await render(ChordsPartBody, props());
   const select = screen.getByRole('combobox', { name: 'Rhythm' }).element() as HTMLSelectElement;
+  const groups = Array.from(select.querySelectorAll('optgroup'), (group) => [
+    group.label,
+    Array.from(group.querySelectorAll('option'), (option) => option.text),
+  ]);
 
-  expect(Array.from(select.options, (o) => o.text)).toEqual([
-    'Block',
-    'Pulse',
-    'Offbeat stabs',
-    'Boom-chick',
-    'Broken chord',
-    'Ballad',
+  expect(groups).toEqual([
+    ['Held', ['Block', 'Ballad']],
+    ['Stabs and pulses', ['Pulse', 'Offbeat stabs', 'Charleston', 'Push', 'Backbeat', 'Funk']],
+    [
+      'Broken',
+      [
+        'Boom-chick',
+        'Broken chord',
+        'Rocking',
+        'Build-up',
+        'Outside in',
+        'Dotted',
+        'Anchor',
+        'Cascade',
+        'Bounce',
+        'Run and land',
+      ],
+    ],
   ]);
 });
 
@@ -93,6 +108,19 @@ test('shows the hints, and the hint of the chosen rhythm', async () => {
     'boom-chick': 'The low note on the beat, the rest of the chord after it.',
     broken: "The chord's notes one at a time, from the bottom.",
     ballad: 'A low note held under soft repeated chords.',
+    charleston:
+      'One chord on the first beat, then a short one just ahead of a beat. Common in jazz and lo-fi.',
+    push: "Groups that lean across the beat, as in pop and house. Matches the bass's Push.",
+    backbeat: 'Short chords where the snare usually goes, as in soul and reggae.',
+    funk: 'Short, uneven hits, mostly between the beats.',
+    rocking: 'The low note and the rest of the chord take turns.',
+    'build-up': 'The notes enter one by one, from the bottom, and keep ringing.',
+    'outside-in': 'The lowest and highest notes together, answered by the ones between.',
+    dotted: 'Evenly spaced strikes that drift across the beat.',
+    anchor: 'The low note holds while the others float above it.',
+    cascade: 'The notes fall quickly from the top and keep ringing, twice a bar.',
+    bounce: 'The low note and short chords trade places between the beats.',
+    'run-and-land': 'A quick run up to the whole chord, which then holds.',
   } as const;
 
   for (const [pattern, hint] of Object.entries(hints)) {

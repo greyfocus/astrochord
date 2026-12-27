@@ -1,7 +1,6 @@
 import { ARP_SEED, SEEDED_ARP_MODES, fittedRotate, isSeeded } from '$core/arpeggio';
 import type { ArpBars, ArpGate, ArpMode, SeededArpMode } from '$core/arpeggio';
 import type { Part } from '$core/arrangement';
-import type { PatternId } from '$core/rhythm';
 import type { Level } from '$core/sound';
 import type { StepCount } from '$core/time';
 import type { VoicingStyle } from '$core/voicing';
@@ -65,15 +64,6 @@ export const VOICING_HINT =
 
 export const VOICE_LEADING_HINT =
   'Voice leading: each chord takes the shape nearest the one before, so the notes move as little as possible.';
-
-export const PATTERN_HINTS: Readonly<Record<PatternId, string>> = {
-  block: 'The whole chord, held for the bar.',
-  pulse: 'The chord on every eighth note, stronger on the beat.',
-  stabs: 'Short chords between the beats.',
-  'boom-chick': 'The low note on the beat, the rest of the chord after it.',
-  broken: "The chord's notes one at a time, from the bottom.",
-  ballad: 'A low note held under soft repeated chords.',
-};
 
 export const ARP_MODE_LABELS: Readonly<Record<ArpMode, string>> = {
   up: 'Up',
@@ -167,11 +157,6 @@ export const ARP_GATE_HINT = 'Gate: how long each note is held before the next o
 export function soundNotice(replacement: string): string {
   return `${replacement} is playing instead.`;
 }
-
-/** The button that draws a new voicing and pattern. */
-export const ROLL_CHORD_PART_LABEL = 'Roll voicing and pattern';
-
-export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm pattern at random.';
 
 /** The button that draws new random notes or a new riff. */
 export const ROLL_ARP_LABEL = 'Roll again';

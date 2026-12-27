@@ -1,22 +1,32 @@
-import type { Velocity } from '$core/sound';
-import type { Meter, Step, StepCount } from '$core/time';
+import type { Meter } from '$core/time';
 
 import { PATTERN_TABLE } from './table';
+import type { Hit } from './types';
 
-/** Which notes of the voicing a hit plays: all, the lowest, all but the lowest, or one counted from the lowest (0), wrapping past the top. */
-export type HitVoices = 'all' | 'bass' | 'upper' | { readonly index: number };
+/** The rhythms in the groups the menu shows them in. */
+export const PATTERN_GROUPS = {
+  held: ['block', 'ballad'],
+  stabs: ['pulse', 'stabs', 'charleston', 'push', 'backbeat', 'funk'],
+  broken: [
+    'boom-chick',
+    'broken',
+    'rocking',
+    'build-up',
+    'outside-in',
+    'dotted',
+    'anchor',
+    'cascade',
+    'bounce',
+    'run-and-land',
+  ],
+} as const;
 
-/** One note-on within a bar: when it starts, how long it lasts, how hard and which notes. */
-export interface Hit {
-  readonly step: Step;
-  readonly length: StepCount;
-  readonly velocity: Velocity;
-  readonly voices: HitVoices;
-}
+export type PatternGroup = keyof typeof PATTERN_GROUPS;
 
-export const PATTERN_IDS = ['block', 'pulse', 'stabs', 'boom-chick', 'broken', 'ballad'] as const;
+export type PatternId = (typeof PATTERN_GROUPS)[PatternGroup][number];
 
-export type PatternId = (typeof PATTERN_IDS)[number];
+/** Every rhythm: the groups in turn, which is the menu's order. */
+export const PATTERN_IDS: readonly PatternId[] = Object.values(PATTERN_GROUPS).flat();
 
 export const DEFAULT_PATTERN: PatternId = 'block';
 

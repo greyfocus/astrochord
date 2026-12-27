@@ -4,8 +4,8 @@ import { bassLine } from '$core/bass';
 import type { BassNote, BassSettings } from '$core/bass';
 import type { Key } from '$core/harmony';
 import { seededRandom } from '$core/random';
-import { BLOCK_VELOCITY, pattern } from '$core/rhythm';
-import type { HitVoices, Pattern, PatternId } from '$core/rhythm';
+import { BLOCK_VELOCITY, pattern, playedBy } from '$core/rhythm';
+import type { Pattern, PatternId } from '$core/rhythm';
 import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
 import { pitchName } from '$core/theory';
 import type { Midi, PitchName } from '$core/theory';
@@ -81,19 +81,6 @@ function byStartPartPitch(a: NoteEvent, b: NoteEvent): number {
   );
 }
 
-/** The notes of a voicing (lowest first) that a hit plays; an index wraps past the top. */
-function notesOf(voicing: readonly VoicedNote[], voices: HitVoices): readonly VoicedNote[] {
-  if (voices === 'all') return voicing;
-
-  if (voices === 'bass') return voicing.slice(0, 1);
-
-  if (voices === 'upper') return voicing.slice(1);
-
-  const note = voicing[voices.index % voicing.length];
-
-  return note === undefined ? [] : [note];
-}
-
 function chordBar(
   voicing: readonly VoicedNote[],
   bar: number,
@@ -101,7 +88,7 @@ function chordBar(
   rhythm: Pattern,
 ): readonly NoteEvent[] {
   return rhythm.hits.flatMap((hit) =>
-    notesOf(voicing, hit.voices).map((note) => ({
+    playedBy(voicing, hit.voices).map((note) => ({
       start: position(bar * stepsPerBar(rhythm.meter) + hit.step),
       length: duration(hit.length),
       pitch: note.pitch,
