@@ -80,20 +80,22 @@ test('at 1024 what a failed start says stays inside the top bar, clear of the la
 test.each([
   [1024, 768],
   [1440, 900],
-])('at %i by %i the panes are apart and their headings level', async (width, height) => {
+])('at %i by %i the panes are apart, New idea level with their headings', async (width, height) => {
   const { screen } = await mount(width, height);
 
-  const middle = (name: string) => {
-    const box = screen
-      .getByRole('heading', { name, exact: true })
-      .element()
-      .getBoundingClientRect();
+  const middle = (element: Element | null) => {
+    const box = element?.getBoundingClientRect();
 
-    return (box.top + box.bottom) / 2;
+    return ((box?.top ?? NaN) + (box?.bottom ?? NaN)) / 2;
   };
 
-  expect(middle('Your progression')).toBeCloseTo(middle('Chords in C major'), 0);
-  expect(middle('Explain my progression')).toBeCloseTo(middle('Chords in C major'), 0);
+  const heading = (name: string) =>
+    middle(screen.getByRole('heading', { name, exact: true }).element());
+  // The left pane begins with New idea, on the line the other panes' headings stand on.
+  const idea = middle(pane(screen, 'left').querySelector('button'));
+
+  expect(heading('Your progression')).toBeCloseTo(idea, 0);
+  expect(heading('Explain my progression')).toBeCloseTo(idea, 0);
 
   const boxes = ['left', 'middle', 'right'].map((name) =>
     pane(screen, name).getBoundingClientRect(),
