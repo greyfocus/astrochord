@@ -5,6 +5,8 @@ export { palette, resolveChord } from './palette';
 export { sameRef, sameRefs } from './refs';
 export type { Chord, ChordRef, HarmonicFunction, Key } from './types';
 export { randomProgression } from './dice';
+export { EIGHT_CHORDS, FOUR_CHORDS, ideaLoop } from './loops';
+export type { LoopLength } from './loops';
 export { MOVE_GROUPS, describeMove } from './moves';
 export type { Cadence, Move, MoveGroup, MoveKind } from './moves';
 export { explainProgression, whereNext } from './next';

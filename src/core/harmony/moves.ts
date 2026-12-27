@@ -7,6 +7,13 @@ export type MoveGroup = 'strong' | 'smooth' | 'twist';
 
 export const MOVE_GROUPS: readonly MoveGroup[] = ['strong', 'smooth', 'twist'];
 
+/** How likely the dice are to draw each group of suggestions, when it has a chord. */
+export const GROUP_WEIGHTS: Readonly<Record<MoveGroup, number>> = {
+  strong: 4,
+  smooth: 2,
+  twist: 1,
+};
+
 export type MoveKind =
   'same' | 'borrowed' | 'deceptive' | 'home' | 'falling-fifth' | 'shared' | 'step' | 'leap';
 
