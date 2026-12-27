@@ -1,4 +1,5 @@
 /** The note events every part is arranged into, and their order. */
+import type { StrumPace } from '$core/rhythm';
 import type { Articulation, SoundId, Velocity } from '$core/sound';
 import type { Midi, PitchName } from '$core/theory';
 import { comparePlaces } from '$core/time';
@@ -17,6 +18,8 @@ export interface NoteEvent {
   readonly name: PitchName;
   /** For a tied note, its name in each later bar it rings through, as that bar's chord spells it. */
   readonly ringsOn?: readonly PitchName[];
+  /** The strike it was strummed in: where that begins, and the pace it took. */
+  readonly strum?: { readonly from: Position; readonly pace: StrumPace };
   readonly velocity: Velocity;
   readonly articulation: Articulation;
   readonly sound: SoundId;

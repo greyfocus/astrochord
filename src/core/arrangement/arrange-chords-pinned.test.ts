@@ -30,7 +30,7 @@ function hash(text: string): string {
 }
 
 function played(pattern: PatternId, meter: Meter, style: VoicingStyle): string {
-  return arrangedChords(CHORDS, { pattern, meter, style })
+  return arrangedChords(CHORDS, { pattern, meter, style, strum: 'off' })
     .events.map((e) => [e.start, e.pitch, e.length, e.velocity, e.name].join(' '))
     .join(',');
 }

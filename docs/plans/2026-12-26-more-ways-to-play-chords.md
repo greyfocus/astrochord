@@ -240,7 +240,7 @@ export function strumPaces(sequence: Sequence, bar: number, meter: Meter): reado
 - `rollChordPart` returns no `strum`.
 - `AGENTS.md`, architecture rule 7, gains: the step grid shows a strum in the square where it starts, and words beside it say how far apart its notes are (ADR 0029).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `strikePace`: Slow kept for 2 notes on 1 step, 3 on 2, 4 on 3 and 5 on 4; Fast for 3 on 1, 4 on 2 and 5 on 3. Fast stays Fast throughout.
   - `strummed`, two to five notes at both paces: exact starts, ends equal to those with Off, velocities equal, lowest first. A 4/4 bar of Push with five notes has both paces: Slow for its hits of 5 steps, Fast for the one of 3.
   - `arrange`: Ballad's low note and upper notes on step 1 are one strike, its other strikes their own; Tied strums only what is struck in each bar, with `ringsOn` kept; Dotted's inner notes are strummed in a seventh and not in a triad; Broken chord, Build-up and Cascade give the same events at every Strum; Off gives Task 1's pinned hashes for the six old rhythms; every event ends inside the loop; arpeggio and bass do not change; `arrangePreview` and `arrangePair` have no `strum`.
@@ -248,8 +248,8 @@ export function strumPaces(sequence: Sequence, bar: number, meter: Meter): reado
   - The grid of a strummed bar equals that of the same bar with Off, for every rhythm, meter and pace. `strumPaces`: both for Push in 4/4 with a Spread seventh, only Slow with a triad, only Fast for Backbeat's triads at Slow, none for Broken chord and none for a Tied bar that strikes one note.
   - `player-shown.test.ts`: the views match what plays with Pulse and with Tied at both paces.
   - State: `strum` missing, `'medium'` or `true` loads as Off; `'slow'` loads; the roll leaves it; Start again resets it and Undo brings it back.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Strum the chords' strikes`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Strum the chords' strikes`.
 
 ### Task 6: Strum on screen
 

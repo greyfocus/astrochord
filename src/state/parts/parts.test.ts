@@ -11,6 +11,7 @@ it('starts with a close block voicing, voice leading and the arpeggiator off', (
       voicing: 'close',
       voiceLeading: true,
       pattern: 'block',
+      strum: 'off',
       sound: null,
       seed: CHORD_SEED,
     },
