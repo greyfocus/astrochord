@@ -1,7 +1,7 @@
 # Saved loops and export
 
 - **Date:** 2026-12-27
-- **Status:** Proposed
+- **Status:** Accepted
 - **Note:** Frozen once approved, like every spec (ADR 0001). Answers
   [issue 22](https://github.com/greyfocus/astrochord/issues/22), R6 of
   the [UI redesign](2026-12-21-ui-redesign.md). It needs

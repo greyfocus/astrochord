@@ -1,7 +1,7 @@
 # 0033. Export a page to print
 
 - **Date:** 2026-12-27
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0011 (no file export), ADR 0003 (exports are out of
   scope), ADR 0026 (a set of colours that is not a theme) and ADR 0002
   (a loop may stand in an address)
