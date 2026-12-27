@@ -21,23 +21,26 @@ export class SoundLoader {
 
   /**
    * Loads what the loop needs, and again whatever is asked for meanwhile, until
-   * nothing new is wanted. False, with the player untouched, when a load fails or does not take.
+   * nothing new is wanted. False, with the player untouched, when a load does not take, or
+   * fails while what is wanted is still what was asked for.
    */
   async loaded(rig: AudioRig, also?: SoundInfo): Promise<boolean> {
     let tried = '';
 
-    try {
-      for (;;) {
-        const ids = this.neededSounds(also);
-        const key = ids.join();
+    for (;;) {
+      const ids = this.neededSounds(also);
+      const key = ids.join();
 
-        if (key === tried) return this.ready(rig, also);
+      if (key === tried) return this.ready(rig, also);
 
-        tried = key;
+      tried = key;
+
+      try {
         await Promise.all(ids.map((id) => this.link.load(rig, id)));
+      } catch {
+        // The failed sound may be one nothing wants any more: then what is wanted now is asked for.
+        if (this.neededSounds(also).join() === tried) return false;
       }
-    } catch {
-      return false;
     }
   }
 

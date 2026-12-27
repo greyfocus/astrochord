@@ -269,7 +269,7 @@ loopReplaced(): void;
 - `loopReplaced` also counts up `latestTap` and `latestPair`, so that a tapped chord or a pair still waiting for its sound neither strikes nor stops the new loop; and `latestPlay` when the progression is empty, as `arrangementChanged` does.
 - In `previewChange`, a tap that something overtook no longer needs the tapped chord's own sound: when that load fails and the ticket is stale, the loop's own sounds decide, not the lost one.
 
-- [ ] **Step 1: Write the failing tests** with `studio.applyIdea` and the fake rig:
+- [x] **Step 1: Write the failing tests** with `studio.applyIdea` and the fake rig:
   - playing with every sound loaded: `replace` is called once, `setSequence` and `setTempo` never, and `conductor.currentBar` is 0 after the next step;
   - stopped: nothing starts;
   - with a sound that waits (`deferLoadOf`): the old loop's notes go on at the old tempo, `position` is null, and on arrival `replace` is called once;
@@ -280,8 +280,8 @@ loopReplaced(): void;
   - the sound fails: the player stops, as after any failed load today;
   - a Play still waiting plays the idea, at its tempo;
   - the Undo of an idea calls `replace` with the first loop and its tempo; to an empty progression it stops.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Hand a whole new loop to the player`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Hand a whole new loop to the player`.
 
 ### Task 7: New idea and Roll chords
 
