@@ -16,6 +16,9 @@ import { SYNTH_CATALOGUE, SYNTH_SOUNDS } from '.';
 const RANDOM_LOOPS = 50;
 const LOOP_LENGTH = 8;
 
+/** For the tests that go through every key or setting: slow with coverage on CI. */
+const EXHAUSTIVE_TIMEOUT_MS = 30_000;
+
 function soundOf(id: SoundId): SoundInfo {
   const found = SYNTH_SOUNDS.find((sound) => sound.id === id);
 
@@ -80,13 +83,17 @@ function above(key: Key, chords: readonly Chord[]): string[] {
 }
 
 describe('below the chords', () => {
-  it.each(SCALE_NAMES)('with the default sounds, in every %s key', (scale) => {
-    const found = keysOf(scale).flatMap((key) =>
-      loopsIn(key).flatMap((chords) => above(key, chords)),
-    );
+  it.each(SCALE_NAMES)(
+    'with the default sounds, in every %s key',
+    (scale) => {
+      const found = keysOf(scale).flatMap((key) =>
+        loopsIn(key).flatMap((chords) => above(key, chords)),
+      );
 
-    expect(found).toEqual([]);
-  });
+      expect(found).toEqual([]);
+    },
+    EXHAUSTIVE_TIMEOUT_MS,
+  );
 });
 
 /** Every pattern in every rhythm; Walking once, as it has a rhythm of its own. */
@@ -119,15 +126,19 @@ function everyLine(sound: SoundInfo): readonly BassNote[] {
 }
 
 describe('in every sound', () => {
-  it.each(SYNTH_SOUNDS)('$name has the whole line within its range', (sound) => {
-    const pitches = everyLine(sound).map((bass) => bass.note.pitch);
+  it.each(SYNTH_SOUNDS)(
+    '$name has the whole line within its range',
+    (sound) => {
+      const pitches = everyLine(sound).map((bass) => bass.note.pitch);
 
-    // Not spread into Math.min: there are too many notes for one call's arguments.
-    expect(pitches.reduce<number>((a, b) => Math.min(a, b), Infinity)).toBeGreaterThanOrEqual(
-      sound.range.low,
-    );
-    expect(pitches.reduce<number>((a, b) => Math.max(a, b), -Infinity)).toBeLessThanOrEqual(
-      sound.range.high,
-    );
-  });
+      // Not spread into Math.min: there are too many notes for one call's arguments.
+      expect(pitches.reduce<number>((a, b) => Math.min(a, b), Infinity)).toBeGreaterThanOrEqual(
+        sound.range.low,
+      );
+      expect(pitches.reduce<number>((a, b) => Math.max(a, b), -Infinity)).toBeLessThanOrEqual(
+        sound.range.high,
+      );
+    },
+    EXHAUSTIVE_TIMEOUT_MS,
+  );
 });
