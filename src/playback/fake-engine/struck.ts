@@ -34,6 +34,49 @@ export function struckAt(notes: readonly StruckNote[], time: number): readonly S
   return notes.filter((n) => Math.abs(n.time - time) < SAME_TIME);
 }
 
+const soundRow = (time: number, sound: string, pitch: number, end: number): string =>
+  `${time.toFixed(DECIMALS)} ${sound} ${String(pitch)} ${end.toFixed(DECIMALS)}`;
+
+/** Steps of one length on the clock, from the time of the first. */
+interface Span {
+  readonly from: number;
+  readonly length: number;
+  readonly steps: number;
+}
+
+/** Time, sound, pitch and end of each note starting within `span`, as `loopRows` has them. */
+export function struckFrom(
+  notes: readonly StruckNote[],
+  { from, length, steps }: Span,
+): readonly string[] {
+  return notes
+    .filter((n) => n.time > from - SAME_TIME && n.time < from + steps * length - SAME_TIME)
+    .map((n) => soundRow(n.time, n.sound, n.pitch, n.end))
+    .sort();
+}
+
+/** The notes of `loop` from its step 0 at the start of `span`, round and round. */
+export function loopRows(loop: Sequence, { from, length, steps }: Span): readonly string[] {
+  const passes = Array.from({ length: Math.ceil(steps / loop.length) }, (_, i) => i * loop.length);
+
+  return passes
+    .flatMap((pass) =>
+      loop.events
+        .filter((e) => pass + e.start < steps)
+        .map((e) => {
+          const start = pass + e.start;
+
+          return soundRow(
+            from + start * length,
+            e.sound,
+            e.pitch,
+            from + (start + e.length) * length,
+          );
+        }),
+    )
+    .sort();
+}
+
 /** A player looping `sequence`, ticked up to `steps` steps in. */
 export function playing(sequence: Sequence, steps = 1) {
   const parts = started();
