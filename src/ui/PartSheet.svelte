@@ -130,6 +130,11 @@
         onchange={actions.changeChordPart}
         onroll={actions.rollChordPart}
         {steps}
+        oninvent={actions.inventChords}
+        moreOpen={reveal.moreOpen.chords}
+        onmore={() => {
+          reveal.moreOpen.chords = !reveal.moreOpen.chords;
+        }}
       />
     {:else if part === 'arp'}
       <ArpPartBody

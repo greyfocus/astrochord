@@ -6,7 +6,7 @@ import type { Meter } from '$core/time';
 import { BROKEN_ROWS } from './broken';
 import { RUN_ROWS } from './broken-runs';
 import { ALL, BASS, UPPER, everyMeter } from './hits';
-import type { PatternId } from './patterns';
+import type { WrittenPatternId } from './patterns';
 import { STAB_ROWS } from './stabs';
 import type { Hit, PatternRow } from './types';
 
@@ -55,7 +55,7 @@ const BALLAD: PatternRow['hits'] = {
   '6/8': [bassHeld('6/8'), PAD, { ...PAD, step: step(6), velocity: BALLAD_FALL_SIX_EIGHT }],
 };
 
-export const PATTERN_TABLE: Readonly<Record<PatternId, PatternRow>> = {
+export const PATTERN_TABLE: Readonly<Record<WrittenPatternId, PatternRow>> = {
   block: { name: 'Block', hits: everyMeter(block) },
   ballad: { name: 'Ballad', hits: BALLAD },
   ...STAB_ROWS,

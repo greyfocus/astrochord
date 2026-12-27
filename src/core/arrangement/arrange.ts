@@ -44,6 +44,8 @@ export type PositionMap = (position: Step) => Step | null;
 export interface ChordPartInput {
   readonly sound: SoundInfo;
   readonly pattern: PatternId;
+  /** Invent's seed; absent is the default. */
+  readonly seed?: number;
 }
 
 /** What the arpeggiator plays: in which sound, with which settings. */
@@ -179,16 +181,15 @@ function bassEvents(input: ArrangementInput): readonly NoteEvent[] {
   return bars.flatMap((notes, bar) => bassBar(notes, bar, meter, sound));
 }
 
-function chordEvents(
-  input: ArrangementInput,
-  voicing: readonly VoicedNote[],
-  bar: number,
-): readonly NoteEvent[] {
-  const { meter, chordPart } = input;
+/** The chord part of the whole loop: every bar plays the one pattern. */
+function chordEvents(input: ArrangementInput): readonly NoteEvent[] {
+  const { voicings, meter, chordPart } = input;
 
   if (chordPart === null) return [];
 
-  return chordBar(voicing, bar, chordPart.sound, pattern(chordPart.pattern, meter));
+  const rhythm = pattern(chordPart.pattern, meter, chordPart.seed);
+
+  return voicings.flatMap((voicing, bar) => chordBar(voicing, bar, chordPart.sound, rhythm));
 }
 
 /**
@@ -203,11 +204,11 @@ export function arrangeProgression(input: ArrangementInput): Sequence {
     throw new RangeError(`${String(chords.length)} chords but ${String(voicings.length)} voicings`);
   }
 
-  const barEvents = chords.flatMap((chord, bar) => [
-    ...chordEvents(input, voicings[bar] ?? [], bar),
-    ...arpEvents(input, chord, bar),
-  ]);
-  const events = [...barEvents, ...bassEvents(input)];
+  const events = [
+    ...chordEvents(input),
+    ...chords.flatMap((chord, bar) => arpEvents(input, chord, bar)),
+    ...bassEvents(input),
+  ];
 
   return {
     events: damped(events.sort(byStartPartPitch)),

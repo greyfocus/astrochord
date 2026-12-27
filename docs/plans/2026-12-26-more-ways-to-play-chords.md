@@ -111,7 +111,7 @@ export function rollInvention(settings: ChordPartSettings, random: Random, meter
 - `rollInvention` and the roll landing on Invent use `rollLineSeed` with `sameInvention` in the meter given. Without Invent the roll leaves the seed out.
 - For Invent only, in the spec's order: Invent another after the steps (a `RollRow`), then the roll, then `MoreRow` with `SeedField`, using `reveal.moreOpen.chords`, which exists. The closed row's summary is `summaryOf([seedSummary(seed, CHORD_SEED)])`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `invent.test.ts`, seeds 0 to 1,999 in each meter: each rule of 3.3 as its own test, checked by code that does not import the generator's own checks; those about notes with voicings of three, four and five. More than half of all later starts are on eighths. Seeds 0 to 99 give at least 90 patterns. The same seed gives equal hits twice.
   - `arrange`: every bar has the same steps, lengths and words over a triad and a seventh; the seed alone changes them; 4/4, then 3/4, then 4/4 gives the first notes again.
   - State: a missing, negative, fractional or `'5'` seed loads as `CHORD_SEED`; a saved state from before this work loads unchanged; `rollInvention` differs from the current pattern in 300 rolls per meter, also when `random` always gives 0; two seeds that agree in 4/4 but not in 6/8 (found by the test) are told apart by meter.
@@ -119,8 +119,8 @@ export function rollInvention(settings: ChordPartSettings, random: Random, meter
   - `ChordsPartBody`: `Invent another` with its hint, and More, for Invent only; More names `seed 7` closed and nothing for the default.
   - `Studio`, set to 6/8, with a seed whose next one gives the same pattern in 6/8 but not in 4/4 (the test searches for it) and a `random` that draws that next one: `inventChords` and a roll from Invent to Invent both change the 6/8 pattern.
   - `App`: Invent another changes the grid and the saved seed; typing a seed under More changes the grid at once; Start again resets the seed; Undo brings it back.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let the chords invent a broken rhythm`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let the chords invent a broken rhythm`.
 
 ### Task 3: Tied notes in core
 

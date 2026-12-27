@@ -3,7 +3,7 @@ import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { BassSettings } from '$core/bass';
-import { DEFAULT_PATTERN } from '$core/rhythm';
+import { CHORD_SEED, DEFAULT_PATTERN } from '$core/rhythm';
 import type { PatternId } from '$core/rhythm';
 import { FULL_LEVEL } from '$core/sound';
 import type { Level, SoundId } from '$core/sound';
@@ -16,6 +16,8 @@ export interface ChordPartSettings {
   readonly voiceLeading: boolean;
   readonly pattern: PatternId;
   readonly sound: SoundId | null;
+  /** The seed of the rhythm Invent. */
+  readonly seed: number;
 }
 
 /** The arpeggiator: its own settings, whether it plays, its sound and the seed of its random notes and its riff. */
@@ -42,7 +44,14 @@ export interface Parts {
 }
 
 export const DEFAULT_PARTS: Parts = {
-  chords: { on: true, voicing: 'close', voiceLeading: true, pattern: DEFAULT_PATTERN, sound: null },
+  chords: {
+    on: true,
+    voicing: 'close',
+    voiceLeading: true,
+    pattern: DEFAULT_PATTERN,
+    sound: null,
+    seed: CHORD_SEED,
+  },
   arp: { ...DEFAULT_ARP, on: false, sound: null, seed: ARP_SEED },
   bass: { ...DEFAULT_BASS, on: false, sound: null, seed: BASS_SEED },
   levels: { chords: FULL_LEVEL, arp: FULL_LEVEL, bass: FULL_LEVEL },

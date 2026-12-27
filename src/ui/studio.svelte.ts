@@ -17,7 +17,7 @@ import type { Level, SoundId, SoundInfo } from '$core/sound';
 import type { Bpm, Meter } from '$core/time';
 import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
-import { rollBassRhythm, rollChordPart, rollLineSeed, rollSeed } from '$state/parts';
+import { rollBassRhythm, rollChordPart, rollInvention, rollLineSeed, rollSeed } from '$state/parts';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
 import * as transitions from '$state/session';
 import type { Session, UndoPoint } from '$state/session';
@@ -236,7 +236,11 @@ export class Studio {
   }
 
   rollChordPart(): boolean {
-    return this.setChordPart(rollChordPart(this.parts.chords, this.random));
+    return this.setChordPart(rollChordPart(this.parts.chords, this.random, this.meter));
+  }
+
+  inventChords(): boolean {
+    return this.setChordPart(rollInvention(this.parts.chords, this.random, this.meter));
   }
 
   rollArpSeed(): boolean {
@@ -288,7 +292,9 @@ export class Studio {
       chords: this.chords,
       voicings: this.voicings,
       meter: this.meter,
-      chordPart: chords.on ? { sound: this.chordSound, pattern: chords.pattern } : null,
+      chordPart: chords.on
+        ? { sound: this.chordSound, pattern: chords.pattern, seed: chords.seed }
+        : null,
       arp: arp.on ? { sound: this.arpSound, settings: arp, seed: arp.seed } : null,
       bass: bass.on
         ? { sound: this.bassSound, settings: bass, seed: bass.seed, key: this.key }

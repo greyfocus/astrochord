@@ -44,6 +44,7 @@ function parseChords(value: unknown): ChordPartSettings {
       typeof value.voiceLeading === 'boolean' ? value.voiceLeading : defaults.voiceLeading,
     pattern: oneOf(PATTERN_IDS, value.pattern, defaults.pattern),
     sound: parseSound(value.sound),
+    seed: parseSeed(value.seed, defaults.seed),
   };
 }
 

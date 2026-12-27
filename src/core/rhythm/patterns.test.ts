@@ -36,6 +36,7 @@ describe('pattern table', () => {
         'cascade',
         'bounce',
         'run-and-land',
+        'invent',
       ],
     });
     expect(PATTERN_IDS).toEqual(Object.values(PATTERN_GROUPS).flat());
@@ -69,6 +70,7 @@ describe('pattern table', () => {
       'Cascade',
       'Bounce',
       'Run and land',
+      'Invent',
     ]);
   });
 

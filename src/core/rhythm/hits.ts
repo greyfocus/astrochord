@@ -9,7 +9,11 @@ import type { Hit, HitVoices } from './types';
 export const ALL: HitVoices = 'all';
 export const BASS: HitVoices = 'bass';
 export const UPPER: HitVoices = 'upper';
+export const SECOND: HitVoices = { nth: 1 };
 export const TOP: HitVoices = { nth: -1 };
+
+/** The most notes a voicing has: a seventh chord with its root on its own below. */
+export const MOST_NOTES = 5;
 
 /** How hard a bar's first strike is, and its later ones, unless a rhythm says otherwise. */
 export const FIRST_STRIKE = velocity(0.8);
