@@ -189,15 +189,15 @@ applyIdea(idea: Idea): boolean;
 - `undo` spreads the point over the current settings and parts.
 - `actions.undo` uses `holdsParts`, and so does the assertion in `actions.test.ts` that `parts` is not null, which could no longer fail.
 
-- [ ] **Step 1: Write the failing tests** in `idea.test.ts`, starting from a session with every setting and part different from the idea's:
+- [x] **Step 1: Write the failing tests** in `idea.test.ts`, starting from a session with every setting and part different from the idea's:
   - every value of the idea lands; an arpeggio left off keeps its settings, sound and seed with `on` false; the levels stay;
   - Undo gives back every value of section 7, `saved` equal to the one before; a level changed in between is kept;
   - a table over every setter: `setTonic`, `setScale`, `setMeter`, `setTempo`, `setChordKind`, `setChordPart`, `setArp`, `setBass`, `add`, `insert`, `remove`, `move` drop an idea's Undo; `setLevel`, `setKeyboardOpen` and `select` keep it; a setter given the current value keeps it;
   - the same table after `replaceProgression`, `clear` and `startAgain` gives what `main` gives, with `setLevel` dropping only Start again's;
   - the idea applied twice returns the same session the second time; with one part changed in between, it applies and Undo gives the change back;
   - a chord sound the catalogue lacks is replaced by the idea's, and one on a part left off stays saved.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.** `session.test.ts` passes unchanged but for the points' shape.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let one Undo hold a whole idea`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.** `session.test.ts` passes unchanged but for the points' shape.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Let one Undo hold a whole idea`.
 
 ### Task 5: The player starts another loop
 

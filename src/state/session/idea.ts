@@ -1,0 +1,53 @@
+/** A new idea in the saved state, in one transition with one undo point. */
+import type { Idea } from '$core/ideas';
+import { sameRefs } from '$core/harmony';
+import { DEFAULT_PARTS } from '$state/parts';
+import type { Parts } from '$state/parts';
+import type { Settings } from '$state/settings';
+
+import { differs } from './session';
+import type { Session } from './session';
+
+/** The idea's parts over the current ones. */
+function partsOf(idea: Idea, current: Parts): Parts {
+  const { arp, bass } = idea;
+
+  return {
+    chords: { ...DEFAULT_PARTS.chords, ...idea.chords, on: true },
+    // A part the idea leaves off is only switched off.
+    arp: arp === null ? { ...current.arp, on: false } : { ...DEFAULT_PARTS.arp, ...arp, on: true },
+    bass:
+      bass === null ? { ...current.bass, on: false } : { ...DEFAULT_PARTS.bass, ...bass, on: true },
+    levels: current.levels,
+  };
+}
+
+/**
+ * Replaces the chords, the settings and the parts with the idea's, keeping the levels and one
+ * undo point; the same session when they are all equal already.
+ */
+export function applyIdea(session: Session, idea: Idea): Session {
+  const { saved } = session;
+  const { tonic, scale, meter, tempo, chordKind, progression } = idea;
+  const settings: Settings = { tonic, scale, meter, tempo, chordKind };
+  const parts = partsOf(idea, saved.parts);
+  const { chords, arp, bass } = saved.parts;
+  const same =
+    sameRefs(progression, saved.progression) &&
+    !differs(saved.settings, settings) &&
+    !differs(chords, parts.chords) &&
+    !differs(arp, parts.arp) &&
+    !differs(bass, parts.bass);
+
+  if (same) return session;
+
+  return {
+    saved: { ...saved, progression: progression.map((ref) => ({ ...ref })), settings, parts },
+    selected: null,
+    undo: {
+      progression: saved.progression,
+      settings: saved.settings,
+      parts: { chords, arp, bass },
+    },
+  };
+}

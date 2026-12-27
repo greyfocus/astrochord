@@ -10,6 +10,7 @@ import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
 import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
+import { holdsParts } from '$state/session';
 
 import type { Conductor } from './conductor.svelte.js';
 import { TRY_PRESET_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
@@ -279,8 +280,10 @@ export class Actions {
   };
 
   undo = (): void => {
-    // Undo of Start again brings the parts back: a sound still loading must not replace theirs.
-    if ((this.studio.undoPoint?.parts ?? null) !== null) this.forgetLoads();
+    const point = this.studio.undoPoint;
+
+    // An Undo that brings parts back: a sound still loading must not replace theirs.
+    if (point !== null && holdsParts(point)) this.forgetLoads();
 
     this.whenChanged(this.studio.undo(), () => {
       this.conductor.arrangementChanged();

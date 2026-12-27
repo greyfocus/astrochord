@@ -1,3 +1,4 @@
+export { applyIdea } from './idea';
 export {
   add,
   clear,
@@ -20,4 +21,6 @@ export {
   startAgain,
   undo,
 } from './session';
-export type { Session, UndoPoint } from './session';
+export type { Session } from './session';
+export { holdsLoop, holdsParts } from './undo';
+export type { UndoPoint } from './undo';
