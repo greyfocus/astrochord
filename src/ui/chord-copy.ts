@@ -1,5 +1,8 @@
 /** What the chord part's sheet says. */
+import { CHORD_SEED } from '$core/rhythm';
 import type { PatternGroup, PatternId } from '$core/rhythm';
+
+import { seedSummary, summaryOf } from './part-copy.js';
 
 export const PATTERN_GROUP_LABELS: Readonly<Record<PatternGroup, string>> = {
   held: 'Held',
@@ -27,9 +30,20 @@ export const PATTERN_HINTS: Readonly<Record<PatternId, string>> = {
   cascade: 'The notes fall quickly from the top and keep ringing, twice a bar.',
   bounce: 'The low note and short chords trade places between the beats.',
   'run-and-land': 'A quick run up to the whole chord, which then holds.',
+  invent: "Makes up a broken pattern from the chord's notes that repeats every bar.",
 };
+
+/** The button that draws a new pattern for the rhythm Invent. */
+export const INVENT_CHORDS_LABEL = 'Invent another';
+
+export const INVENT_CHORDS_HINT = 'Makes up a different pattern; it then repeats every bar.';
 
 /** The button that draws a new voicing and pattern. */
 export const ROLL_CHORD_PART_LABEL = 'Roll voicing and pattern';
 
 export const ROLL_CHORD_PART_HINT = 'Picks a different voicing and rhythm pattern at random.';
+
+/** What the chord part's More row says after its name. */
+export function chordsMoreSummary(seed: number): string {
+  return summaryOf([seedSummary(seed, CHORD_SEED)]);
+}

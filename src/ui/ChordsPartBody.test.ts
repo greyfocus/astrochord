@@ -12,6 +12,9 @@ function props(overrides: Partial<typeof SETTINGS> = {}, onchange = vi.fn()) {
     settings: { ...SETTINGS, ...overrides },
     onchange,
     onroll: vi.fn(),
+    oninvent: vi.fn(),
+    moreOpen: false,
+    onmore: vi.fn(),
     steps,
   };
 }
@@ -78,6 +81,7 @@ test('lists the rhythms in three groups', async () => {
         'Cascade',
         'Bounce',
         'Run and land',
+        'Invent',
       ],
     ],
   ]);
@@ -121,6 +125,7 @@ test('shows the hints, and the hint of the chosen rhythm', async () => {
     cascade: 'The notes fall quickly from the top and keep ringing, twice a bar.',
     bounce: 'The low note and short chords trade places between the beats.',
     'run-and-land': 'A quick run up to the whole chord, which then holds.',
+    invent: "Makes up a broken pattern from the chord's notes that repeats every bar.",
   } as const;
 
   for (const [pattern, hint] of Object.entries(hints)) {
@@ -145,4 +150,36 @@ test('the dice button rolls, with its hint', async () => {
     .toBeVisible();
   await screen.getByRole('button', { name: 'Roll voicing and pattern' }).click();
   expect(onroll).toHaveBeenCalledTimes(1);
+});
+
+test('Invent another, with its hint, and More are shown for Invent only', async () => {
+  const oninvent = vi.fn();
+  const screen = await render(ChordsPartBody, { ...props({ pattern: 'invent' }), oninvent });
+  const invent = screen.getByRole('button', { name: 'Invent another' });
+
+  await expect
+    .element(screen.getByText('Makes up a different pattern; it then repeats every bar.'))
+    .toBeVisible();
+  await invent.click();
+  expect(oninvent).toHaveBeenCalledTimes(1);
+  await expect.element(screen.getByRole('button', { name: 'More' })).toBeVisible();
+  await screen.rerender(props({ pattern: 'broken' }));
+  await expect.element(invent).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('button', { name: 'More' })).not.toBeInTheDocument();
+});
+
+test('More names a seed that is not the default, and holds the Seed box', async () => {
+  const onmore = vi.fn();
+  const screen = await render(ChordsPartBody, { ...props({ pattern: 'invent' }), onmore });
+
+  await expect.element(screen.getByRole('button', { name: 'More' })).not.toHaveTextContent('seed');
+  await screen.getByRole('button', { name: 'More' }).click();
+  expect(onmore).toHaveBeenCalledTimes(1);
+
+  const onchange = vi.fn();
+
+  await screen.rerender({ ...props({ pattern: 'invent', seed: 7 }, onchange), moreOpen: true });
+  await expect.element(screen.getByRole('button', { name: 'More · seed 7' })).toBeVisible();
+  await screen.getByRole('textbox', { name: 'Seed' }).fill('12');
+  expect(onchange).toHaveBeenLastCalledWith({ seed: 12 });
 });

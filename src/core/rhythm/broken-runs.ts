@@ -8,6 +8,8 @@ import {
   BASS,
   FIRST_STRIKE,
   LATER_STRIKE,
+  MOST_NOTES,
+  SECOND,
   TOP,
   UPPER,
   accented,
@@ -15,12 +17,7 @@ import {
   everyMeter,
   strikes,
 } from './hits';
-import type { Hit, HitVoices, PatternRow } from './types';
-
-const SECOND: HitVoices = { nth: 1 };
-
-/** The most notes a voicing has: a seventh chord with its root on its own below. */
-const MOST_NOTES = 5;
+import type { Hit, PatternRow } from './types';
 
 /** One hit for each note a voicing may have. */
 const perNote = (make: (n: number) => Omit<Hit, 'velocity'>): readonly Hit[] =>

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ARP_SEED } from '$core/arpeggio';
 import { BASS_SEED } from '$core/bass';
+import { CHORD_SEED } from '$core/rhythm';
 import { soundId } from '$core/sound';
 import { DEFAULT_PARTS } from '$state/parts';
 import { parseParts } from './parse-parts';
 
 const FULL = {
-  chords: { voicing: 'spread', voiceLeading: false, pattern: 'ballad', sound: 'pluck' },
+  chords: { voicing: 'spread', voiceLeading: false, pattern: 'ballad', sound: 'pluck', seed: 9 },
   arp: {
     on: true,
     mode: 'alberti',
@@ -43,6 +44,7 @@ describe('parseParts', () => {
         voiceLeading: false,
         pattern: 'ballad',
         sound: 'pluck',
+        seed: 9,
       },
       arp: {
         on: true,
@@ -118,6 +120,10 @@ describe('parseParts', () => {
     ['chords', 'voicing', 'wide'],
     ['chords', 'voiceLeading', 'yes'],
     ['chords', 'pattern', 'samba'],
+    ['chords', 'seed', -1],
+    ['chords', 'seed', 1.5],
+    ['chords', 'seed', 2 ** 32],
+    ['chords', 'seed', '5'],
     ['arp', 'on', 1],
     ['arp', 'mode', 'chaos'],
     ['arp', 'rate', '1/64'],
@@ -150,6 +156,18 @@ describe('parseParts', () => {
     delete old.seed;
 
     expect(parseParts({ ...FULL, arp: old }).arp).toEqual({ ...PARSED.arp, seed: ARP_SEED });
+  });
+
+  it('loads a chord part from before the seed unchanged, with the default seed', () => {
+    const old = { on: false, voicing: 'open', voiceLeading: true, pattern: 'push', sound: 'pluck' };
+
+    expect(parseParts({ ...FULL, chords: old }).chords).toEqual({ ...old, seed: CHORD_SEED });
+  });
+
+  it('keeps the Invent rhythm', () => {
+    const chords = { ...FULL.chords, pattern: 'invent' };
+
+    expect(parseParts({ ...FULL, chords }).chords.pattern).toBe('invent');
   });
 
   it('loads a state from before Hits and Rotate as All and 0', () => {
