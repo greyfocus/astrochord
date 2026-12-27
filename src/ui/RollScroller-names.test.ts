@@ -8,7 +8,7 @@ afterEach(() => {
 describe('note names', () => {
   /** Each note's name under it, with the box that holds it. */
   const names = (roll: Awaited<ReturnType<typeof mount>>) =>
-    roll.all('.slot > .name-box').map((frame) => ({
+    roll.all('.slot > .place > .name-box').map((frame) => ({
       frame,
       label: frame.querySelector('.name') as HTMLElement,
     }));
@@ -33,7 +33,7 @@ describe('note names', () => {
   /** Each note's name under it beside the one inside it. */
   const pairs = (roll: Awaited<ReturnType<typeof mount>>) =>
     roll.all('.slot').map((slot) => ({
-      under: box(slot.querySelector(':scope > .name-box .name') as Element),
+      under: box(slot.querySelector(':scope > .place .name') as Element),
       ink: box(slot.querySelector('[data-note] .name') as Element),
     }));
 

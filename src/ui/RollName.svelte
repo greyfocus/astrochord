@@ -5,14 +5,12 @@
 <script lang="ts">
   interface Props {
     text: string;
-    /** The room it has, in pixels; all of its box when not given. */
-    room?: number | undefined;
   }
 
-  const { text, room }: Props = $props();
+  const { text }: Props = $props();
 </script>
 
-<span class="name-box" style:width={room === undefined ? undefined : `${String(room)}px`}>
+<span class="name-box">
   <i></i><span class="name">{text}</span>
 </span>
 

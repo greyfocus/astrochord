@@ -2,11 +2,10 @@
   import type { Part, Sequence } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
   import { barNotes } from '$core/readout';
-  import { displayName } from '$core/theory';
   import type { Meter } from '$core/time';
 
   import { chordLabel } from './chord-label.js';
-  import { BASS_LINE_LABEL, NOTES_HINT, NOTES_TITLE } from './views-copy.js';
+  import { BASS_LINE_LABEL, copyName, NOTES_HINT, NOTES_TITLE } from './views-copy.js';
 
   interface Props {
     sequence: Sequence;
@@ -39,9 +38,7 @@
   function listed(of: Part): readonly string[] {
     const order = of === 'bass' && walking ? 'as-played' : 'lowest-first';
 
-    return barNotes(sequence, of, meter, order).map((bar) =>
-      bar.map((n) => displayName(n.name)).join(' '),
-    );
+    return barNotes(sequence, of, meter, order).map((bar) => bar.map(copyName).join(' '));
   }
 
   const notes = $derived(part === null ? null : listed(part));

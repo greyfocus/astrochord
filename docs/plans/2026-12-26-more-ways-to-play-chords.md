@@ -196,13 +196,13 @@ export const copyName = (note: BarNote): string;                       // `G3 (t
 - `roll-motion.svelte.ts`: `barOf` gives way to `barsOf`: `notesOf` takes every note the bar names, and `edgesOf` every note with any of its bars in view.
 - `barTexts` uses `notesInBar`: ringing notes first, `E3 G3 still ringing`, then the phrases of the struck ones.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `StepLines`: only the shown bar's line is visible; its height is the same for every bar, at 360 px too with `Still ringing from the bar before: G♯3 B3 D♯4 F♯4 A♯4.`, which stays inside its box; with no lines at all it is still one line tall.
   - `App-tied`: with Tied over C, Am and Am again, Close and with voice leading, the line reads `Still ringing from the bar before: C3 E3.` in bar 2 and `Still ringing from the bar before: C3 E3 A3.` in bar 3; the third bar has held squares only; Notes to copy marks `(tied)`; the stopped keyboard outlines the whole chord in every bar; while playing the third bar its keys are lit; `Roll voicing and pattern` does not move from bar to bar, at 360 px too; the arpeggio's sheet has no line.
   - Large roll: a tied note is one drawn note with a name at each bar line, in each bar's spelling; at a phone's size, a 16-bar loop of one chord opened at bar 12 shows every note and name of that bar after the first batch, and so does a loop built by hand whose bars 1 to 8 strike five notes each, bars 9 to 13 hold one chord and bars 14 to 16 strike others, where the ringing notes are not in the first 24; turning to a bar with only ringing notes scrolls to them; the fades count them.
   - `roll-copy`: `Bar 2, Am: C3 E3 still ringing; A3 at 2.1, 16 steps`; a bar with nothing struck has only its ringing notes and never `no notes`.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Name the notes that ring on in every view`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Name the notes that ring on in every view`.
 
 ### Task 5: Strum in core and state
 

@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 
 import type { NoteEvent } from '$core/arrangement';
 import { midi } from '$core/theory';
-import { duration, stepCount, stepsPerBar } from '$core/time';
+import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
 import { everyStep } from './roll-fixtures';
@@ -115,5 +115,22 @@ test('draws a tied note on past the bar line, named within its first bar', async
   // The slot clips what is outside it, so it must hold all of the note.
   expect(width('[data-note]')).toBe(32 * 20 - 1);
   expect(width('.slot')).toBe(32 * 20);
-  expect(width('.slot > .name-box')).toBe(16 * 20);
+  expect(width('.slot > .place > .name-box')).toBe(16 * 20);
+});
+
+test('keeps the elements of its names when an edit shifts the notes’ starts', async () => {
+  const props = { ...propsOf(16), sequence: everyStep(90, 'F#') };
+  const screen = await render(RollNotes, { props });
+  const names = () => [...screen.container.querySelectorAll('.name')];
+
+  await expect.poll(() => names().length).toBe(2 * props.sequence.events.length);
+
+  const before = names();
+  const events = props.sequence.events.map((event) => ({
+    ...event,
+    start: position(event.start + 0.5),
+  }));
+
+  await screen.rerender({ sequence: { ...props.sequence, events } });
+  expect(names().map((name, i) => name === before[i])).not.toContain(false);
 });
