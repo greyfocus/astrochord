@@ -8,6 +8,7 @@ import type { VoicedNote } from '$core/voicing';
 import { followInsert } from '$state/progression';
 
 import type { AudioLink, AudioRig } from './audio-link.svelte.js';
+import { LoopSwap } from './loop-swap.js';
 import { SoundLoader } from './sound-loader.js';
 import type { Studio } from './studio.svelte.js';
 
@@ -15,17 +16,6 @@ import type { Studio } from './studio.svelte.js';
 interface Preview {
   readonly notes: readonly VoicedNote[];
   readonly sound: SoundInfo;
-}
-
-/** Applies `first`, then `second`; a step either one drops stays dropped (the player then keeps its position, modulo the new length). */
-function composeFollow(first?: PositionMap, second?: PositionMap): PositionMap | undefined {
-  if (first === undefined || second === undefined) return first ?? second;
-
-  return (step) => {
-    const moved = first(step);
-
-    return moved === null ? null : second(moved);
-  };
 }
 
 /**
@@ -44,8 +34,7 @@ export class Conductor {
   private latestTap = 0;
   private latestPlay = 0;
   private latestPair = 0;
-  private swapTicket = 0;
-  private queuedFollow: PositionMap | undefined;
+  private readonly loop: LoopSwap;
   /** A pair was handed to the player and may still sound. */
   private pairSounding = false;
 
@@ -53,6 +42,14 @@ export class Conductor {
     this.link = link;
     this.studio = studio;
     this.sounds = new SoundLoader(link, () => studio.sequence);
+    this.loop = new LoopSwap(studio, this.sounds, {
+      handedOver: (rig) => {
+        this.refreshPlaying(rig.player.isPlaying());
+      },
+      failed: (rig) => {
+        this.stopPlayer(rig);
+      },
+    });
   }
 
   /** Adds a chord to a progression with room for it, and previews it. */
@@ -154,6 +151,9 @@ export class Conductor {
       if (!ready || ticket !== this.latestPlay || rig !== this.link.rig) return;
 
       this.stopPair(rig);
+      // A loop still to be replaced is let go here, not on Stop: only a Play starts the player
+      // again, and the replacement's load ending later must not start this one over.
+      this.loop.drop();
       // Here, so that a rig connected just now has them before its first note.
       PARTS.forEach((part) => {
         rig.player.setLevel(part, this.studio.parts.levels[part]);
@@ -171,7 +171,23 @@ export class Conductor {
 
     if (rig === null) return;
 
-    this.swap(rig, follow);
+    this.loop.swap(rig, follow);
+    this.refreshPlaying(rig.player.isPlaying());
+  }
+
+  /** The whole loop was replaced, tempo and all: it starts from its first bar once its sounds are ready. */
+  loopReplaced(): void {
+    // A tapped chord or a pair still waiting for its sound neither strikes nor stops the new loop.
+    this.latestTap += 1;
+    this.latestPair += 1;
+
+    if (this.studio.progression.length === 0) this.latestPlay += 1;
+
+    const rig = this.link.rig;
+
+    if (rig === null) return;
+
+    this.loop.replace(rig);
     this.refreshPlaying(rig.player.isPlaying());
   }
 
@@ -181,7 +197,7 @@ export class Conductor {
 
     if (rig === null) return;
 
-    this.swap(rig);
+    this.loop.swap(rig);
   }
 
   /** A level needs no new sequence: it goes to the part's channel, sounding notes included. */
@@ -190,13 +206,17 @@ export class Conductor {
   }
 
   tempoChanged(): void {
+    // A waiting loop brings its tempo with it; the old one keeps its own until then.
+    if (this.loop.pending) return;
+
     this.link.rig?.player.setTempo(this.studio.settings.tempo);
   }
 
   /** Reads the playhead; called every frame while playing. */
   poll(): void {
     const player = this.link.rig?.player;
-    const position = player?.currentPosition() ?? null;
+    // The views already show a waiting loop, so the old one's place is not theirs.
+    const position = this.loop.pending ? null : (player?.currentPosition() ?? null);
 
     // One clock read, so the bar and the position cannot fall either side of a bar line.
     this.currentBar =
@@ -230,7 +250,10 @@ export class Conductor {
     void pending.then(async (rig) => {
       if (rig === null) return;
 
-      const ready = await this.sounds.loaded(rig, preview?.sound);
+      let ready = await this.sounds.loaded(rig, preview?.sound);
+
+      // A tap something overtook no longer needs its own sound: the loop's sounds decide.
+      if (!ready && ticket !== this.latestTap) ready = await this.sounds.loaded(rig);
 
       if (rig !== this.link.rig) return;
 
@@ -241,7 +264,7 @@ export class Conductor {
       }
 
       // setSequence cancels notes not yet started, so it comes before the preview.
-      this.swap(rig);
+      this.loop.swap(rig);
 
       if (ticket === this.latestTap && preview !== null) this.preview(rig, preview);
 
@@ -271,46 +294,6 @@ export class Conductor {
     this.pairSounding = false;
 
     if (!rig.player.isPlaying()) rig.player.stop();
-  }
-
-  /**
-   * Hands a playing loop the studio's sequence. A sound still loading makes it wait
-   * (the player would stop on it): one swap stays pending, the latest call finishes it,
-   * and the `follow` maps queued meanwhile are composed. A failed load stops the player,
-   * so nothing plays that the views do not show.
-   */
-  private swap(rig: AudioRig, follow?: PositionMap): void {
-    this.swapTicket += 1;
-
-    const ticket = this.swapTicket;
-    const queued = composeFollow(this.queuedFollow, follow);
-
-    this.queuedFollow = undefined;
-
-    if (!rig.player.isPlaying()) return;
-
-    if (this.sounds.ready(rig)) {
-      rig.player.setSequence(this.studio.sequence, queued);
-
-      return;
-    }
-
-    this.queuedFollow = queued;
-    void this.sounds.loaded(rig).then((ready) => {
-      if (ticket !== this.swapTicket) return;
-
-      this.queuedFollow = undefined;
-      this.finishSwap(rig, ready, queued);
-    });
-  }
-
-  private finishSwap(rig: AudioRig, ready: boolean, follow: PositionMap | undefined): void {
-    if (!rig.player.isPlaying()) return;
-
-    if (ready) {
-      rig.player.setSequence(this.studio.sequence, follow);
-      this.refreshPlaying(rig.player.isPlaying());
-    } else this.stopPlayer(rig);
   }
 
   /**
