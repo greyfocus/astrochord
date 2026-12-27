@@ -5,7 +5,7 @@
 - **Note:** Frozen once approved, like every spec (ADR 0001). Answers
   [issue 22](https://github.com/greyfocus/astrochord/issues/22), R6 of
   the [UI redesign](2026-12-21-ui-redesign.md). It needs
-  [ADR 0033](../adr/0033-export-a-picture-to-copy-from.md) and
+  [ADR 0033](../adr/0033-export-a-page-to-print.md) and
   [ADR 0034](../adr/0034-saved-loops-keep-settings.md), and is built
   after the [new idea dice](2026-12-25-new-idea-dice.md). It replaces
   these rules of the redesign:
@@ -27,7 +27,7 @@ part at a time.
   back to it any day.
 - Have a copy of all kept loops that does not depend on the browser.
 - Take a loop away in a form that people can read, with every part on
-  one page, to enter it in a DAW by hand.
+  paper or in a PDF, to enter it in a DAW by hand.
 - What is exported is exactly what plays.
 
 **Non-goals:** a MIDI file and sheet music (section 10); importing
@@ -55,11 +55,14 @@ loops at once.
 
 **Export to read**
 
-1. **A picture of the piano roll (chosen).** Looks like the editor the
-   notes go into, and needs no package.
+1. **A page to print, with the piano rolls (chosen).** Looks like the
+   editor the notes go into. The browser prints it or saves it as a PDF,
+   so it needs no package.
 2. **Sheet music.** Needs a notation package, and has to be translated
    into a piano roll while entering it.
-3. **Text.** Compact, but slow to turn into notes on a grid.
+3. **A picture file.** One tap, but print is blurred or tiny, and a long
+   loop makes a very tall picture.
+4. **Text.** Compact, but slow to turn into notes on a grid.
 
 ## 3. What a saved loop is
 
@@ -165,14 +168,18 @@ days of using Safari. Under the list stands:
 while. Keep a copy in a file.`
 
 - **`Back up to a file`** gives one file with every loop,
-  `astrochord-loops-2026-12-27.json`, with the buttons of section 7. It
-  is disabled while there is nothing to back up.
+  `astrochord-loops-2026-12-27.json`. It downloads. On a phone or tablet
+  whose browser can share that file, it opens the share sheet, which is
+  meant to lead to AirDrop and Files; closing that without sharing says
+  nothing, and any other failure downloads instead. A phone or tablet is
+  known by its main pointer being a finger, not by the browser's name.
+  If the download cannot be made either, `Couldn't make the file. Try
+  again.` The button is disabled while there is nothing to back up.
 - **The file is JSON,** indented so that it can be looked into, with a
   version number for the file and one in each loop. It holds the same
-  record that the browser stores, so nothing is translated and nothing
-  can be lost on the way. Markdown would be nicer to read, but reading
-  it back is fragile, and the picture of section 7 is the form for
-  people.
+  record that the browser stores, so a loop in it loses nothing on the
+  way. Markdown would be nicer to read, but reading it back is fragile,
+  and the page of section 7 is the form for people.
 - **`Restore from a file`** adds the loops that are not in the list,
   each in its place by the date it was saved, and says how many: `Added
   3 loops. 2 were here already.` It never replaces, renames or removes a
@@ -191,7 +198,8 @@ gets its default, and so does a level of any other value. A sound that
 is not in the catalogue is replaced when the loop is opened. In the
 list, a loop that cannot be read is not shown, but `1 loop can't be read
 by this version.` stands under the others. It stays in the storage and
-is not put in the backup, which says so.
+is not put in the backup, which then says `Backed up 4 loops. 1 can't be
+read by this version and is not in the file.`
 
 **When something fails**
 
@@ -212,43 +220,52 @@ that neither can damage the other.
 
 ## 7. Export
 
-`Export` opens a card for the working loop: a small view of the picture,
-the hint `Every note, to read and enter in your DAW by hand.`, and the
-buttons.
+`Export` opens a card for the working loop with one row, `Page to
+print`, the hint `Every note, to read and enter in your DAW by hand.
+Print it, or save it as a PDF.`, and a button, `Open the page`.
 
-- **`Download`,** and before it **`Share`** where the browser can share
-  that very file, which it is asked. On an iPhone or iPad, Share is
-  meant to lead to AirDrop, Photos, Files and other apps.
-- The file is made when the card opens, so that it is ready before a
-  tap: browsers only let a page share right after one. It is made again
-  once changes to the loop have settled, not at every step of a slider,
-  and a drawing that is out of date is dropped. Until it is ready, the
-  buttons wait.
-- Closing the share sheet without sharing says nothing. Any other
-  failure says `Couldn't share. Try Download.` A picture that cannot be
-  made says `Couldn't make the picture.`, with `Try again`.
-- The file is named after the loop: its saved name if it is saved, else
-  the name Save would suggest. `♭` and `♯` become `b` and `#`, and
-  characters that file systems refuse become spaces.
-- With every part off there is no picture, only `Every part is off.`
-- The loop plays on without a gap: as in [Smooth
-  edits](2026-12-24-smooth-edits.md), no task takes over 100 ms.
+- The button is a link that opens the page beside the app, in a tab of
+  its own, so that no browser takes it for a pop-up. The page shows the
+  loop as it was at the tap; later changes need a new page.
+- Opening it neither stops nor changes the loop. A browser may pause a
+  tab in the background, as it may today.
+- With every part off, the button is disabled, with `Every part is off.`
 
-**The picture** is made from the sequence the player and the views use.
-A part that is off is not in it. A part at level 0 is, as it is on its
-lane.
+**The page** has nothing of the app but the rolls and, on screen only, a
+bar with a link back to Astrochord and `Print or save as PDF`, which
+opens the browser's print window, with the hint `For a PDF, choose Save
+as PDF there. On an iPhone or iPad, use its Share button.` In an app
+opened from an iPhone's Home Screen, where printing may do nothing, the
+button is `Copy the address` instead, and the hint is `Paste it in
+Safari to print the page.` The page makes no sound.
 
-- A PNG on a light background, for paper and screen alike.
-- **At the top,** the name, key, tempo and time signature.
-- **Four bars to a line.** Over each bar, its number and chord, `2 · F`.
-  Under them, each part that is on has its own roll, in the order of the
-  lanes. A part has the same rows on every line.
+Its address carries the loop (ADR 0033): a version, the name and the
+settings of section 3, but no date or identity. So a reload shows the
+same, and a changed address shows its own loop at once. An address that
+cannot be read, or whose loop has no chords or no part that is on, shows
+`This page has no loop to show.` One from a newer version shows `This
+page is from a newer Astrochord. Reload it and try again.` The page's
+title is the loop's name, which browsers suggest as the PDF's: its saved
+name if it is saved, else the name Save would suggest.
+
+**What is on it** is made from the sequence the player and the views
+use. A part that is off is not there. A part at level 0 is, as it is on
+its lane.
+
+- Dark on white, on screen and on paper, the same whatever theme the app
+  has (ADR 0033). Nothing depends on the print window's setting for
+  backgrounds.
+- **At the top,** the name, key, tempo and time signature. At the end,
+  `C3 is middle C`.
+- **Four bars to a line.** Each part that is on has its own roll there,
+  in the order of the lanes, with the same rows on every line. Over
+  every roll stand the part's name and each bar's number and chord, `2 ·
+  F`, so that it can be read alone.
 - **A roll** has a row per semitone, the rows of black keys shaded, and
   at the left the names of the keys that part plays, spelled as the
   large roll spells them. Its upright lines are those of the part's own
   views: bars, beats, and sixteenths, or the arpeggio's own notes when
-  they are triplets or 1/32. The counts are numbered over the first roll
-  of a line.
+  they are triplets or 1/32.
 - **Beside a part's name** stands what is hard to see: `Arp · 1/16T,
   Short`, with the rate in effect, or `Chords · strummed, a 1/32 note
   apart, or a 1/128 note on short chords`, naming the gaps that occur as
@@ -256,33 +273,36 @@ lane.
 - **A note** is drawn where it sounds, as in the app's rolls. One that
   rings over the end of a line goes on in the next. The shortest still
   shows as a mark.
-- `C3 is middle C` stands at the foot.
-- **Size:** twice 1600 pixels wide if the whole stays under 16.7 million
-  pixels, which Safari on a phone is known to allow; else as large as
-  fits under that, in every browser. Nothing is cut off.
-- Its colours are a set of their own (ADR 0033), the same whatever theme
-  the page has.
+- **Paper:** made for A4 and US Letter, upright, and readable on either
+  sideways. A roll takes the page's width, or less where it would else
+  be higher than the page. So none is ever split between two pages, but
+  the rolls of a line may be. On upright paper no text is under 7
+  points.
+- **On a screen** narrower than the rolls can be read at, they keep a
+  readable width and scroll sideways.
 
 ## 8. Tried
 
-A throwaway script made the picture from the app's own sequences: a
-strummed ballad, eight bars with an arpeggio in 1/16 triplets, and 16
-bars with 1/32 notes over three octaves. All could be read down to the
-shortest notes, but the triplets could not be placed against lines of
-sixteenths, hence the rule on lines. Sixteen bars of three parts came to
-1600 by 7,270 pixels. The widest roll found for each part over 4,000
-random loops would together make 16 bars 8,230 pixels high, 13.2 million
-pixels in all.
+A throwaway script made the page from the app's own sequences and saved
+it as a PDF with Chromium, on A4 and US Letter: a strummed ballad (one
+page), eight bars with an arpeggio in 1/16 triplets (two), and 16 bars
+of three parts with 1/32 notes over three octaves (six and seven). All
+could be read down to the shortest notes, and no roll was split.
+Sideways, a second trial found that the tallest rolls would be, hence
+the rule on their width.
 
-Not tried: sharing on a real iPhone, and entering a loop from a printed
-picture. Section 9 has the owner do both.
+Not tried: printing from Safari, on a Mac or an iPhone; copying the
+address there; and whether an iPhone keeps the loop playing behind the
+page. Two reports from other projects say that printing does nothing in
+a Home Screen app, and that opening the page in Safari works. Section 9
+has the owner try it.
 
 ## 9. Tests
 
-- **Core,** test-first: the picture's layout for 1, 4, 5 and 16 bars,
-  each time signature and rate, a part off, strums, a note over the end
-  of a line, and the size; every event of the sequence is in it, at its
-  place; suggested names and file names.
+- **Core,** test-first: the page's layout for 1, 4, 5 and 16 bars, each
+  time signature and rate, a part off, strums, a note over the end of a
+  line; every event of the sequence is in it, at its place; suggested
+  names.
 - **Kept notes** (ADR 0034): a few saved loops give the notes stored
   with them.
 - **State:** save, rename, delete and its Undo; a loop saved already;
@@ -301,23 +321,27 @@ picture. Section 9 has the owner do both.
   with other levels, and with a sound that has to load first.
 - **Component:** the menu, the list at 320px with long names, renaming
   by keyboard, focus after each action, each message, the last chord
-  removed while a card is open, the export card with and without Share,
-  a cancelled share, the picture drawn in Chromium, the contrast of its
-  colours.
-- **Speed:** the tasks measured as in Smooth edits while the picture of
-  16 bars with three parts is made and a loop plays.
+  removed while a card is open; a backup shared, cancelled and
+  downloaded; the export card with every part off; the page at 320px and
+  as in a Home Screen app, the contrast of its colours, and an address
+  that is cut short, changed by hand, from a newer version, or whose
+  name has accents, emoji or markup; that the page reads no storage and
+  makes no sound.
 - **Browser,** in all six projects: save a loop, change it, reload, open
-  the saved one, undo; back up, clear the storage, restore; download the
-  picture and check that it is a PNG.
+  the saved one, undo; back up, clear the storage, restore; open the
+  page, reload it and find the same loop, and the app still in play when
+  it is in front again. In Chromium also a PDF on A4 and US Letter,
+  upright and sideways, with the tallest roll the ranges allow, none
+  split.
 
 **To accept it,** the owner saves a loop on the phone and restores it on
-the computer from a backup, shares a picture from the phone, and enters
-a loop in a DAW from it.
+the computer from a backup, prints the page or saves it as a PDF from
+the phone and from the computer, and enters a loop in a DAW from it.
 
 ## 10. Order, and what comes later
 
 Saved loops and export are built as one package, with one plan and one
-pull request. They share the names and the handing over of files.
+pull request. They share the names and the stored record.
 
 **A MIDI file** comes next, with a short spec. It joins the Export card
 as a second row. A trial wrote one from the app's sequences without a
@@ -325,11 +349,11 @@ package. At 480 ticks to a quarter note, every start and end that the
 parts can give fell on a whole tick, in 83,538 loops across the time
 signatures, rhythms, strums, rates and gates.
 
-**Sheet music** gets its own spec if it is still wanted then. It needs a
-notation package, which the owner must approve (ADR 0013), and rules for
-what the app plays but notation writes otherwise: strums, notes shorter
-than their place, voices within a part, ties, clefs, and keys for the
-six scales.
+**Sheet music** is not important for now, says the owner. It would get
+its own spec. It needs a notation package, which the owner must approve
+(ADR 0013), and rules for what the app plays but notation writes
+otherwise: strums, notes shorter than their place, voices within a part,
+ties, clefs, and keys for the six scales.
 
 [Sound shaping](https://github.com/greyfocus/astrochord/issues/24) adds
 a setting to each part. Whichever is built second makes sure that saved
@@ -337,6 +361,6 @@ loops and their Undo hold it.
 
 ## 11. Left to the builder
 
-Names of types and modules; the stored record's shape; the picture's
-exact measures and colours; how a file is handed to the browser; where
-hints sit in a row.
+Names of types and modules; the stored record's shape; how the record is
+written in the address; the page's exact measures and colours; how a
+file is handed to the browser; where hints sit in a row.
