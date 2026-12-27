@@ -15,6 +15,14 @@ export function isSeed(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < SEED_LIMIT;
 }
 
+/**
+ * A seed drawn at random. The largest one is never drawn, which lets a caller skip one seed by
+ * counting the draws above it one higher.
+ */
+export function randomSeed(random: Random): number {
+  return Math.floor(random() * (SEED_LIMIT - 1));
+}
+
 /** Mulberry32: the same seed always gives the same numbers. */
 export function seededRandom(seed: number): Random {
   if (!Number.isInteger(seed)) {

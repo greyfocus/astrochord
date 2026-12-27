@@ -153,13 +153,13 @@ export function presetIdea(preset: Preset, tonic: PitchClass, playable: readonly
 - `presetIdea` takes chords, scale and chord kind from the preset (each preset's chords are all of one kind), the first value of every cell, the first playable sound of the family, `ARP_SEED` and `BASS_SEED`.
 - Walking has a rhythm of its own, so its cell holds `DEFAULT_BASS.rhythm`. The lint allows `bpm(…)` and plain numbers as object properties, but not inside an array: the lengths 4 and 8 get names in `loops.ts`, beside `LoopLength`, exported through `$core/harmony`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `recipes.test.ts`: the whole table of spec section 3, written out as rows of the test; two recipes a style; at least eight left after any recipe, by style and rhythm; the main recipes and tempos of section 5, each tempo inside its recipe's range; any two main recipes differ in at least two of chord rhythm, voicing, chord sound family, arpeggio (off, or its settings) and bass.
   - `idea.test.ts`: the same seed gives equal ideas; 2,000 ideas in a row never repeat the style or the pattern of the one before; the tempo is even and in range, and both ends come up; every scale, length, mode and home note comes up; `styleIdea` takes turns between two recipes and draws either when `last` is of another style; a recipe with two patterns, made in the test, never gives the last one (test the draw through an unexported-from-`index` function that takes the table); `presetIdea` for one preset per style equals the values of section 5 written out; Gospel gives triads in Slow groove.
   - Sounds: with two `keys` sounds playable both are drawn, and `presetIdea` takes the first; with none the sound is null.
   - `arranged.test.ts`: every recipe, in every key, scale and length it allows, is voiced and arranged without error with ranges written out as numbers (core may not import playback), and every part that is on has notes. Split with `it.each`; give it 30 seconds, as `catalogue.test.ts` does.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Write the recipes ideas are made from`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Write the recipes ideas are made from`.
 
 ### Task 4: Ideas and Undo in the session
 

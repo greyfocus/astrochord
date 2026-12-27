@@ -1,6 +1,6 @@
 import { BASS_RHYTHMS } from '$core/bass';
 import type { BassRhythm } from '$core/bass';
-import { SEED_LIMIT, pick, weightedPick } from '$core/random';
+import { SEED_LIMIT, pick, randomSeed, weightedPick } from '$core/random';
 import type { Random } from '$core/random';
 import { PATTERN_GROUPS, sameInvention } from '$core/rhythm';
 import type { Meter } from '$core/time';
@@ -57,7 +57,7 @@ export function rollBassRhythm(current: BassRhythm, random: Random): BassRhythm 
 
 /** A new seed for a part's random notes: an integer in range, never the current one. */
 export function rollSeed(seed: number, random: Random): number {
-  const drawn = Math.floor(random() * (SEED_LIMIT - 1));
+  const drawn = randomSeed(random);
 
   return drawn >= seed ? drawn + 1 : drawn;
 }
