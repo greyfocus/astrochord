@@ -9,7 +9,7 @@ import type { VoicedChord, VoicedNote } from '$core/voicing';
 
 import type { Spot } from './hits';
 import { BASS_REGISTER, rootPitch } from './register';
-import { barScale, keyScale, spelled } from './scale';
+import { barScale, spelled } from './scale';
 import type { SpellingContext } from './scale';
 
 const TWO_STEPS = stepCount(2);
@@ -58,6 +58,8 @@ export interface WalkingInput {
   readonly next: VoicedChord;
   readonly meter: Meter;
   readonly outsideNotes: boolean;
+  /** The names of the key's scale. */
+  readonly ofKey: readonly NoteName[];
 }
 
 /** The notes that may end the bar, leading into the next chord's root. */
@@ -93,9 +95,8 @@ function mayFollow(before: VoicedNote | undefined, note: VoicedNote): boolean {
 
 /** What each note of the bar may be: root, scale note, chord note (in bars of four), approach. */
 function slotsOf(input: WalkingInput): readonly (readonly VoicedNote[])[] {
-  const { key, chord, meter } = input;
+  const { key, chord, meter, ofKey } = input;
   const [root] = chord.notes;
-  const ofKey = keyScale(key);
   const scale = barScale(key, chord, ofKey);
   const notes = registerNotes(scale);
   const chordNotes = notes.filter((note) => chord.notes.includes(note.name));

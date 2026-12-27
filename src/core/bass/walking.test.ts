@@ -6,6 +6,7 @@ import { noteName } from '$core/theory';
 import type { VoicedNote } from '$core/voicing';
 
 import { chordNamed } from './bass-fixtures';
+import { keyScale } from './scale';
 import { drawLine, walkingLines } from './walking';
 
 const C_MAJOR: Key = { tonic: noteName('C'), scale: 'major' };
@@ -22,6 +23,7 @@ describe('walkingLines', () => {
   test('off, with nothing within a step, the last note is the next scale note above', () => {
     const lines = walkingLines({
       key: AB_MAJOR,
+      ofKey: keyScale(AB_MAJOR),
       chord: chordNamed(AB_MAJOR, 'Dbm'),
       next: chordNamed(AB_MAJOR, 'Fb'),
       meter: '4/4',
@@ -38,6 +40,7 @@ describe('drawLine', () => {
   test('small moves are likelier', () => {
     const lines = walkingLines({
       key: C_MAJOR,
+      ofKey: keyScale(C_MAJOR),
       chord: chordNamed(C_MAJOR, 'Dm'),
       next: chordNamed(C_MAJOR, 'G'),
       meter: '4/4',

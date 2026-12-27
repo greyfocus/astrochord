@@ -2,10 +2,12 @@
   The chord buttons, and under them New idea, Presets, Roll chords and, on compact screens, Undo.
 -->
 <script lang="ts">
+  import type { Chord } from '$core/harmony';
   import { isFull } from '$state/progression';
 
   import type { Actions } from './actions.js';
   import ChordPalette from './ChordPalette.svelte';
+  import { HeldView } from './held-view.svelte.js';
   import { NEW_IDEA_LABEL } from './idea-copy.js';
   import { PRESETS_LABEL, ROLL_PROGRESSION_LABEL, UNDO_LABEL, UNDO_TEXT } from './preset-copy.js';
   import { PRESETS_KEY, UNDO_KEY } from './reveal.svelte.js';
@@ -21,6 +23,16 @@
 
   const { studio, actions, reveal, wide }: Props = $props();
 
+  const buttons = new HeldView(
+    () => studio.progression,
+    () => ({ key: studio.key, chordKind: studio.settings.chordKind, ...studio.palette }),
+  );
+
+  /** For a frame the buttons may still name chords of the key and kind before: a tap adds none. */
+  function pick(chord: Chord): void {
+    if (!buttons.holding) actions.tap(chord);
+  }
+
   /** Undo disables its own button: the progression it brought back takes focus. */
   function undo(): void {
     actions.undo();
@@ -30,13 +42,10 @@
 
 <section id="chord-buttons" aria-labelledby="chords-title">
   <ChordPalette
-    key={studio.key}
-    diatonic={studio.palette.diatonic}
-    borrowed={studio.palette.borrowed}
-    chordKind={studio.settings.chordKind}
+    {...buttons.shown}
     full={isFull(studio.progression)}
     {wide}
-    onpick={actions.tap}
+    onpick={pick}
     onkind={actions.changeKind}
   />
   <div class="tools" class:wide>

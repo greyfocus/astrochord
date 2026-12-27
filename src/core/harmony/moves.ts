@@ -118,9 +118,19 @@ export function scaleNotesOf(key: Key): readonly PitchClass[] {
   return scaleChords(key.tonic, key.scale, 'triad').map(({ notes }) => pitchClass(notes[0]));
 }
 
+const ruleOf = (from: Chord, to: Chord): Rule =>
+  RULES.find(([test]) => test(from, to)) ?? LEAP_RULE;
+
+/** The group of a move alone: far less work than all that `classify` says of it. */
+export function groupOf(from: Chord, to: Chord): MoveGroup | null {
+  const [, , group] = ruleOf(from, to);
+
+  return group;
+}
+
 /** Classifies a move with the key's scale notes already worked out. */
 export function classify(scaleNotes: readonly PitchClass[], from: Chord, to: Chord): Move {
-  const [, kind, group] = RULES.find(([test]) => test(from, to)) ?? LEAP_RULE;
+  const [, kind, group] = ruleOf(from, to);
   const fromClasses = classes(from);
   const toClasses = classes(to);
   const inFrom = (note: NoteName): boolean => fromClasses.includes(pitchClass(note));

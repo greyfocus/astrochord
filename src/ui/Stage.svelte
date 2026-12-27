@@ -12,6 +12,7 @@
   import type { Actions } from './actions.js';
   import { chordLabel } from './chord-label.js';
   import type { Conductor } from './conductor.svelte.js';
+  import { HeldView } from './held-view.svelte.js';
   import Keyboard from './Keyboard.svelte';
   import Lane from './Lane.svelte';
   import MoreRow from './MoreRow.svelte';
@@ -42,6 +43,10 @@
   /** The columns of an empty stage: three tiles' width for what to start from. */
   const START_TILES = 3;
 
+  const lanes = new HeldView(
+    () => studio.progression,
+    () => ({ sequence: studio.sequence, meter: studio.settings.meter }),
+  );
   const bars = $derived(studio.chords.length);
   const full = $derived(isFull(studio.progression));
   const columns = $derived(
@@ -178,8 +183,9 @@
       {#each PARTS as part (part)}
         <Lane
           {part}
-          sequence={studio.sequence}
-          meter={studio.settings.meter}
+          {bars}
+          sequence={lanes.shown.sequence}
+          meter={lanes.shown.meter}
           position={lanePosition}
           on={studio.partsOn[part]}
           notice={studio.soundNoticeOf[part]}

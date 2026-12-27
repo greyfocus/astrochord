@@ -111,10 +111,11 @@ test('rolls another idea while one plays, takes it back and keeps that', async (
     line = await ideaLine(page).innerText();
     await tap(page, 'New idea');
     taps += 1;
+    // The lanes are drawn a frame after the chords.
+    await expect.poll(() => lanesShown(page)).not.toEqual(before.lanes);
   } while (taps < MOST_TAPS && (await keyShown(page)) === before.key);
 
   expect(await keyShown(page)).not.toBe(before.key);
-  expect(await lanesShown(page)).not.toEqual(before.lanes);
   // Never the same style twice running, so the line always differs.
   await expect(ideaLine(page)).not.toHaveText(line);
   await expectMovesOnFromBarOne(page);

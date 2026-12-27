@@ -16,6 +16,7 @@ const empty = studioOf([]);
 function props(part: Part, from = studio) {
   return {
     part,
+    bars: from.chords.length,
     sequence: from.sequence,
     meter: from.settings.meter,
     position: null as Position | null,

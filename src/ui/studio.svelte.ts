@@ -4,7 +4,7 @@ import {
   explainProgression,
   palette,
   randomProgression,
-  resolveChord,
+  resolveChords,
   whereNext,
 } from '$core/harmony';
 import type { Chord, ChordRef } from '$core/harmony';
@@ -44,7 +44,7 @@ export class Studio {
   private readonly scale = $derived(this.settings.scale);
   readonly key = $derived(keyOf({ tonic: this.tonic, scale: this.scale }));
   readonly palette = $derived(palette(this.key, this.settings.chordKind));
-  readonly chords = $derived(this.progression.map((ref) => resolveChord(this.key, ref)));
+  readonly chords = $derived(resolveChords(this.key, this.progression));
   readonly parts = $derived(this.session.saved.parts);
   /** Each part's settings on their own: a new level leaves them the same, so nothing is rebuilt. */
   private readonly chordPart = $derived(this.parts.chords);
