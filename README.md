@@ -18,7 +18,7 @@ What you can try now:
 - See what plays: a lane per part under the progression, showing its notes over the loop, and a keyboard that lights the notes sounding now. Tap a lane for that part's settings, its steps in one bar and its notes to copy. Tap ⤢ on a lane to see its notes full screen, with names, a keyboard and bar and count numbers, to copy into a DAW.
 - Ask where a chord can go next: strong, smooth or twist moves, each with a reason that names the notes, and a button to hear the pair.
 - See how a chord is built from intervals, and read your whole progression explained chord by chord.
-- Start from one of thirty presets in six styles, roll a random progression that stays musically sensible, roll a random voicing and pattern, or roll the arpeggiator's random notes or invented riff, or the chords' invented rhythm, again, and note down or type a seed to get a riff or rhythm back; Undo brings back a replaced or cleared progression, and Start again in the menu clears the chords and resets the parts, with Undo too.
+- Tap New idea for a whole loop, with chords, tempo, rhythms and sounds that suit each other. Start from one of thirty presets in six styles, which play in their style or change only the chords and scale. Roll chords changes only the chords. Roll a random voicing and pattern, or roll the arpeggiator's random notes or invented riff, or the chords' invented rhythm, again, and note down or type a seed to get a riff or rhythm back. Undo brings back what New idea, a preset or Roll chords replaced, or a cleared progression, and Start again in the menu clears the chords and resets the parts, with Undo too.
 - Close the page and find it all again on your next visit.
 
 Run it locally: `sh scripts/setup.sh`, then `npm run dev` (Node 24).
