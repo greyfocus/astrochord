@@ -77,6 +77,15 @@ describe('SYNTH_SOUNDS', () => {
     }
   });
 
+  it('puts each sound in the family it is good at', () => {
+    expect(SYNTH_SOUNDS.map((s) => [s.id, s.family])).toEqual([
+      ['electric-piano', 'keys'],
+      ['soft-pad', 'pad'],
+      ['pluck', 'pluck'],
+      ['round-bass', 'bass'],
+    ]);
+  });
+
   it('says what the round bass is for', () => {
     expect(SYNTH_SOUNDS.at(-1)?.character).toBe('Round and warm, for bass lines.');
   });

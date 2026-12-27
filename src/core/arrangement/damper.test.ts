@@ -21,6 +21,7 @@ const sound: SoundInfo = {
   hasPedal: false,
   downloadBytes: 0,
   character: 'For tests.',
+  family: 'keys',
   credit: null,
 };
 
