@@ -8,6 +8,7 @@ import type { Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
 
 import { HARD_NAME, KEYS, chordsOf } from './bass-fixtures';
+import { keyScale as productScale } from './scale';
 import { walkingLines } from './walking';
 
 /** E0, the lowest root; roots lie in the octave from it, other notes up to D♯2. */
@@ -177,9 +178,11 @@ function faultsOfPair({ key, chord, scale, keyScale, next, outsideNotes }: Pair)
   const endings = endingsOf(scale, root, outsideNotes);
   const fewest = outsideNotes ? FEWEST_LINES_OUTSIDE : FEWEST_LINES_INSIDE;
 
+  const ofKey = productScale(key);
+
   return BARS.flatMap(({ meter, notes }) => {
     const bar: Bar = { chord, next: root, notes, outsideNotes, scale, keyScale, endings };
-    const lines = walkingLines({ key, chord, next, meter, outsideNotes });
+    const lines = walkingLines({ key, chord, next, meter, outsideNotes, ofKey });
     const broken = lines.filter((line) => !keepsRules(line, bar)).map(written);
 
     const distinct = new Set(lines.map(written)).size;

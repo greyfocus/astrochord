@@ -10,6 +10,7 @@ import type { VoicedChord, VoicedNote } from '$core/voicing';
 import { bassHits } from './hits';
 import type { BassTone, Spot } from './hits';
 import { rootPitch, shiftIntoRange } from './register';
+import { keyScale } from './scale';
 import type { BassNote, BassSettings } from './types';
 import { WALKING_SPOTS, drawLine, walkingLines } from './walking';
 
@@ -53,10 +54,11 @@ function walkingBars(input: BassLineInput): readonly (readonly BassNote[])[] {
   const { key, chords, meter, settings, range, seed } = input;
   const { outsideNotes } = settings;
   const shift = shiftIntoRange(range);
+  const ofKey = keyScale(key);
 
   return chords.map((chord, bar) => {
     const next = chords[(bar + 1) % chords.length] as VoicedChord;
-    const lines = walkingLines({ key, chord, next, meter, outsideNotes });
+    const lines = walkingLines({ key, chord, next, meter, outsideNotes, ofKey });
     // The seed belongs to the bar's place, so a change elsewhere leaves this line alone.
     const line = drawLine(lines, seededRandom(seed + bar));
 

@@ -3,10 +3,10 @@ import type { Random } from '$core/random';
 import { SEMITONES_PER_OCTAVE, pitchClass } from '$core/theory';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 
-import { GROUP_WEIGHTS, MOVE_GROUPS, classify, scaleNotesOf } from './moves';
-import type { Move } from './moves';
-import { sameChord, suggestionsFrom } from './next';
-import { palette, resolveChord } from './palette';
+import { GROUP_WEIGHTS, MOVE_GROUPS, groupOf } from './moves';
+import type { MoveGroup } from './moves';
+import { sameChord } from './next';
+import { palette } from './palette';
 import type { Chord, ChordRef, Key } from './types';
 
 export type LoopLength = 2 | 4 | 8;
@@ -25,13 +25,27 @@ const MODE_NOTES: Readonly<Partial<Record<ScaleName, number>>> = {
   phrygian: 1,
 };
 
-/** The moves the loops of one key and kind are made of, each classified once. */
+/** A chord that may come next, with the chance today's dice give it among the others that may. */
+interface Choice {
+  readonly chord: Chord;
+  readonly group: MoveGroup;
+  readonly chance: number;
+}
+
+/** A chord that may end a loop, with the choices there are in its place. */
+interface Ending extends Choice {
+  readonly others: readonly Choice[];
+}
+
+/** The moves the loops of one key and kind are made of, each worked out once. */
 interface Moves {
   readonly home: Chord;
+  /** Every other chord a loop may have. */
+  readonly chords: readonly Chord[];
   /** The suggestions after a chord, never the home chord or a diminished triad. */
-  readonly after: (from: Chord) => readonly Move[];
+  readonly after: (from: Chord) => readonly Choice[];
   /** Those of them that lead home strongly, so that a loop can end there. */
-  readonly closing: (from: Chord) => readonly Move[];
+  readonly closing: (from: Chord) => readonly Ending[];
   /** The scale's own chords that lead home strongly. */
   readonly ownClosing: readonly Chord[];
 }
@@ -43,68 +57,80 @@ interface Loop {
   readonly chance: number;
 }
 
-function movesOf(key: Key, kind: ChordKind): Moves {
-  const scaleNotes = scaleNotesOf(key);
-  const { diatonic, borrowed } = palette(key, kind);
-  const home = resolveChord(key, { degree: 1, borrowed: false, seventh: kind === 'seventh' });
-  const usable = [...diatonic, ...borrowed].filter(
-    (chord) => !sameChord(chord, home) && chord.quality !== 'diminished',
-  );
-  const leadsHome = new Set(
-    usable.filter((chord) => classify(scaleNotes, chord, home).group === 'strong'),
-  );
-  const suggestions = new Map(
-    [home, ...usable].map((from) => [from, suggestionsFrom(scaleNotes, usable, from)]),
-  );
-  const after = (from: Chord): readonly Move[] => suggestions.get(from) ?? [];
-
-  return {
-    home,
-    after,
-    closing: (from) => after(from).filter((move) => leadsHome.has(move.to)),
-    ownClosing: [...leadsHome].filter((chord) => !chord.ref.borrowed),
-  };
-}
-
-/** The chance today's dice give each of these moves: a group by its weight, then one of its chords. */
-function chances(moves: readonly Move[]): readonly { chord: Chord; chance: number }[] {
+/** The choices with the chances today's dice give them: a group by its weight, then one of its chords. */
+function weighed(choices: readonly Omit<Choice, 'chance'>[]): readonly Choice[] {
   const groups = MOVE_GROUPS.map((group) => ({
     weight: GROUP_WEIGHTS[group],
-    members: moves.filter((move) => move.group === group),
+    members: choices.filter((choice) => choice.group === group),
   })).filter(({ members }) => members.length > 0);
   const total = groups.reduce((sum, { weight }) => sum + weight, 0);
 
   return groups.flatMap(({ weight, members }) =>
-    members.map((move) => ({ chord: move.to, chance: weight / total / members.length })),
+    members.map(({ chord, group }) => ({ chord, group, chance: weight / total / members.length })),
   );
+}
+
+/** Weighed here, once: many fours share their last two chords. */
+const endingsOf = (lasts: readonly Choice[]): readonly Ending[] =>
+  weighed(lasts).map((last) => ({
+    ...last,
+    others: weighed(lasts.filter(({ chord }) => chord !== last.chord)),
+  }));
+
+function movesOf(key: Key, kind: ChordKind): Moves {
+  const { diatonic, borrowed } = palette(key, kind);
+  const [home, ...others] = diatonic as readonly [Chord, ...Chord[]];
+  const usable = [...others, ...borrowed].filter((chord) => chord.quality !== 'diminished');
+  const leadsHome = new Set(usable.filter((chord) => groupOf(chord, home) === 'strong'));
+  const suggestions = (from: Chord) =>
+    usable.flatMap((chord) => {
+      const group = sameChord(chord, from) ? null : groupOf(from, chord);
+
+      return group === null ? [] : [{ chord, group }];
+    });
+  const after = new Map([home, ...usable].map((from) => [from, weighed(suggestions(from))]));
+  const closing = new Map(
+    [...after].map(([from, choices]) => {
+      const lasts = choices.filter(({ chord }) => leadsHome.has(chord));
+
+      return [from, endingsOf(lasts)];
+    }),
+  );
+
+  return {
+    home,
+    chords: usable,
+    after: (from) => after.get(from) ?? [],
+    closing: (from) => closing.get(from) ?? [],
+    ownClosing: [...leadsHome].filter((chord) => !chord.ref.borrowed),
+  };
 }
 
 /** Whether a group of four has at most one borrowed chord, so the scale is still heard. */
 const staysInScale = (four: readonly Chord[]): boolean =>
   four.filter((chord) => chord.ref.borrowed).length <= 1;
 
-function fourLoops(moves: Moves): readonly Loop[] {
-  return chances(moves.after(moves.home))
-    .flatMap((second) =>
-      chances(moves.after(second.chord)).flatMap((third) =>
-        chances(moves.closing(third.chord)).map((last) => ({
-          four: [moves.home, second.chord, third.chord, last.chord],
+function fourLoops({ home, after, closing }: Moves): readonly (Loop & Pick<Ending, 'others'>)[] {
+  return after(home).flatMap((second) =>
+    after(second.chord).flatMap((third) =>
+      closing(third.chord)
+        .map((last) => ({
+          four: [home, second.chord, third.chord, last.chord],
           chance: second.chance * third.chance * last.chance,
-        })),
-      ),
-    )
-    .filter(({ four }) => staysInScale(four));
+          others: last.others,
+        }))
+        .filter(({ four }) => staysInScale(four)),
+    ),
+  );
 }
 
 /** Each four, then the same again with each other last chord that may follow and leads home. */
 function eightLoops(moves: Moves): readonly Loop[] {
-  return fourLoops(moves).flatMap(({ four, chance }) => {
-    const [, , third, last] = four as readonly [Chord, Chord, Chord, Chord];
-    const others = chances(moves.closing(third).filter((move) => move.to !== last));
-    const firstThree = four.slice(0, -1);
+  return fourLoops(moves).flatMap(({ four, chance, others }) => {
+    const mayBorrow = !four.slice(0, -1).some((chord) => chord.ref.borrowed);
 
     return others
-      .filter((other) => staysInScale([...firstThree, other.chord]))
+      .filter(({ chord }) => mayBorrow || !chord.ref.borrowed)
       .map((other) => ({ four, other: other.chord, chance: chance * other.chance }));
   });
 }
@@ -119,16 +145,20 @@ const LOOPS: Readonly<Record<LoopLength, (moves: Moves) => readonly Loop[]>> = {
 };
 
 /** Whether a loop sounds like its scale: in a mode, one of its own chords has the mode's note. */
-function colourTest(key: Key, home: Chord): (loop: Loop) => boolean {
+function colourTest(key: Key, { chords }: Moves): (loop: Loop) => boolean {
   const above = MODE_NOTES[key.scale];
 
   if (above === undefined) return () => true;
 
   const note = ((pitchClass(key.tonic) + above) % SEMITONES_PER_OCTAVE) as PitchClass;
-  const has = (chord: Chord): boolean =>
-    chord !== home && !chord.ref.borrowed && chord.notes.some((each) => pitchClass(each) === note);
+  const colourful = new Set(
+    chords.filter(
+      ({ ref, notes }) => !ref.borrowed && notes.some((each) => pitchClass(each) === note),
+    ),
+  );
 
-  return ({ four, other }) => four.some(has) || (other !== undefined && has(other));
+  return ({ four, other }) =>
+    four.some((chord) => colourful.has(chord)) || (other !== undefined && colourful.has(other));
 }
 
 /** The same circle, entered at another of its chords one time in three. */
@@ -147,7 +177,7 @@ function turned(chords: readonly Chord[], random: Random): readonly Chord[] {
 export function listLoops(key: Key, kind: ChordKind, length: LoopLength): readonly Loop[] {
   const moves = movesOf(key, kind);
 
-  return LOOPS[length](moves).filter(colourTest(key, moves.home));
+  return LOOPS[length](moves).filter(colourTest(key, moves));
 }
 
 /** The loops of one key, kind and length, listed once: each call of the result draws one. */

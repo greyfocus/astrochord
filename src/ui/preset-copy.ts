@@ -1,4 +1,4 @@
-import { resolveChord } from '$core/harmony';
+import { resolveChords } from '$core/harmony';
 import type { Preset, PresetStyle } from '$core/presets';
 import { displayName, tonicOf } from '$core/theory';
 import type { PitchClass, ScaleName } from '$core/theory';
@@ -35,7 +35,9 @@ export const ROLL_PROGRESSION_HINT =
 /** A preset's chords in its own scale on this home note, then that scale when not the current one. */
 export function presetChords(preset: Preset, tonic: PitchClass, current: ScaleName): string {
   const key = { tonic: tonicOf(tonic, preset.scale), scale: preset.scale };
-  const chords = preset.chords.map((ref) => displayName(resolveChord(key, ref).symbol)).join(' · ');
+  const chords = resolveChords(key, preset.chords)
+    .map(({ symbol }) => displayName(symbol))
+    .join(' · ');
 
   return preset.scale === current ? chords : `${chords} · ${SCALE_LABELS[preset.scale]}`;
 }

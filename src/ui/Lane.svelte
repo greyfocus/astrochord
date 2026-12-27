@@ -6,7 +6,6 @@
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
   import { partSequence } from '$core/readout';
-  import { stepsPerBar } from '$core/time';
   import type { Meter, Position } from '$core/time';
 
   import LaneExpand from './LaneExpand.svelte';
@@ -18,7 +17,9 @@
 
   interface Props {
     part: Part;
-    /** The whole loop; the lane draws its part's events. */
+    /** How many bars the loop has. */
+    bars: number;
+    /** The whole loop to draw, of which the lane draws its part's events. */
     sequence: Sequence;
     meter: Meter;
     /** The loop position sounding now; null when stopped. */
@@ -36,6 +37,7 @@
 
   const {
     part,
+    bars,
     sequence,
     meter,
     position,
@@ -48,7 +50,6 @@
     onexpand,
   }: Props = $props();
 
-  const bars = $derived(sequence.length / stepsPerBar(meter));
   const notes = $derived(partSequence(sequence, part));
 </script>
 
