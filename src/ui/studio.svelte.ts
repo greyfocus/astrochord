@@ -1,6 +1,5 @@
 import { arrangeProgression, chooseSound } from '$core/arrangement';
 import type { Part, SoundCatalogue } from '$core/arrangement';
-import { bassLine } from '$core/bass';
 import {
   explainProgression,
   palette,
@@ -9,6 +8,7 @@ import {
   whereNext,
 } from '$core/harmony';
 import type { Chord, ChordRef } from '$core/harmony';
+import type { Idea } from '$core/ideas';
 import { matchPreset } from '$core/presets';
 import type { Preset } from '$core/presets';
 import type { Random } from '$core/random';
@@ -25,6 +25,7 @@ import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
 import { keyOf } from '$state/settings';
 
+import { walkingPitches } from './bass-pitches.js';
 import { soundNotice } from './part-copy.js';
 
 /** The order in which parts are taken as the one to outline and list. */
@@ -255,10 +256,21 @@ export class Studio {
 
     if (this.chords.length === 0) return this.setBass({ seed: rollSeed(seed, this.random) });
 
-    const playing = this.walkingPitches(seed);
-    const sameLine = (other: number) => this.walkingPitches(other) === playing;
+    const line = {
+      key: this.key,
+      chords: this.chords,
+      meter: this.settings.meter,
+      settings: this.parts.bass,
+      range: this.bassSound.range,
+    };
+    const playing = walkingPitches({ ...line, seed });
+    const sameLine = (other: number) => walkingPitches({ ...line, seed: other }) === playing;
 
     return this.setBass({ seed: rollLineSeed(seed, this.random, sameLine) });
+  }
+
+  applyIdea(idea: Idea): boolean {
+    return this.apply(transitions.applyIdea(this.session, idea));
   }
 
   undo(): boolean {
@@ -267,20 +279,6 @@ export class Studio {
 
   private choose(part: Part, saved: SoundId | null) {
     return chooseSound(this.catalogue, part, saved);
-  }
-
-  /** The pitches of the loop's bass line with this seed, as one string to compare. */
-  private walkingPitches(seed: number): string {
-    const line = bassLine({
-      key: this.key,
-      chords: this.chords,
-      meter: this.settings.meter,
-      settings: this.parts.bass,
-      range: this.bassSound.range,
-      seed,
-    });
-
-    return line.map((bar) => bar.map((bass) => bass.note.pitch).join()).join(';');
   }
 
   private arrange() {

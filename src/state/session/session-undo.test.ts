@@ -75,9 +75,9 @@ describe('replaceProgression', () => {
     expect(next.saved.settings.scale).toBe('minor');
     expect(next.selected).toBeNull();
     expect(next.undo).toEqual({
-      scale: before.saved.settings.scale,
       progression: before.saved.progression,
-      parts: null,
+      settings: { scale: before.saved.settings.scale },
+      parts: {},
     });
   });
 

@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest';
 import type { Degree } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
 import { MAX_CHORDS } from '$state/progression';
+import { holdsParts } from '$state/session';
 import { TEST_SOUND } from '$playback/fake-engine';
 import { playing, settle } from './app-fixtures';
 import { BIG_SOUND, chordOn, controls, gatedView, stopped } from './conductor-fixtures';
@@ -109,7 +110,7 @@ test('a load that ends after Start again lands on no part', async () => {
   await settle();
   expect(studio.parts).toEqual(DEFAULT_PARTS);
   expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null });
-  expect(studio.undoPoint?.parts).not.toBeNull();
+  expect(studio.undoPoint !== null && holdsParts(studio.undoPoint)).toBe(true);
 });
 
 const FULL_TONICS: readonly Degree[] = Array.from({ length: MAX_CHORDS }, () => 1);

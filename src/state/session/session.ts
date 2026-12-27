@@ -19,13 +19,8 @@ import type { Progression } from '$state/progression';
 import type { SavedState } from '$state/saved';
 import type { Settings } from '$state/settings';
 
-/** What replacing the progression or starting again took away, so one Undo can bring it back. */
-export interface UndoPoint {
-  readonly scale: ScaleName;
-  readonly progression: Progression;
-  /** The parts as they were, when they were reset too; null leaves the current ones. */
-  readonly parts: Parts | null;
-}
+import { pointAfter } from './undo';
+import type { UndoPoint } from './undo';
 
 /** The saved state, which chord (if any) is selected, and the one level of undo (not saved). */
 export interface Session {
@@ -38,7 +33,7 @@ export function sessionFrom(saved: SavedState): Session {
   return { saved, selected: null, undo: null };
 }
 
-function differs<T extends object>(current: T, change: Partial<T>): boolean {
+export function differs<T extends object>(current: T, change: Partial<T>): boolean {
   const keys = Object.keys(change) as (keyof T)[];
 
   return keys.some((key) => current[key] !== change[key]);
@@ -50,18 +45,18 @@ function withSettings(session: Session, change: Partial<Settings>): Session {
   return {
     ...session,
     saved: { ...session.saved, settings: { ...session.saved.settings, ...change } },
+    undo: pointAfter(session.undo, 'settings', change),
   };
 }
 
-/** A change to a part; it drops an undo point holding the parts, so Undo cannot throw it away. */
+/** A change to a part; `change` names the parts it changes. */
 function changeParts(session: Session, change: Partial<Parts>): Session {
-  const { saved, undo } = session;
-  const undoHoldsParts = undo !== null && undo.parts !== null;
+  const { saved } = session;
 
   return {
     ...session,
     saved: { ...saved, parts: { ...saved.parts, ...change } },
-    undo: undoHoldsParts ? null : undo,
+    undo: pointAfter(session.undo, 'parts', change),
   };
 }
 
@@ -184,9 +179,9 @@ export function move(session: Session, from: number, to: number): Session {
 
 function undoPoint(session: Session): UndoPoint {
   return {
-    scale: session.saved.settings.scale,
     progression: session.saved.progression,
-    parts: null,
+    settings: { scale: session.saved.settings.scale },
+    parts: {},
   };
 }
 
@@ -248,14 +243,14 @@ export function undo(session: Session): Session {
 
   if (point === null) return session;
 
-  const { settings } = session.saved;
+  const { settings, parts } = session.saved;
 
   return {
     saved: {
       ...session.saved,
       progression: point.progression,
-      settings: { ...settings, scale: point.scale },
-      parts: point.parts ?? session.saved.parts,
+      settings: { ...settings, ...point.settings },
+      parts: { ...parts, ...point.parts },
     },
     selected: null,
     undo: null,
