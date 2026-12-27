@@ -189,3 +189,42 @@ describe('gridCells between the steps', () => {
     expect(shown.slice(0, 4).map((cell) => cell.kind)).toEqual(['rest', 'start', 'held', 'rest']);
   });
 });
+
+/** G#3 struck in bar 1 and ringing into bar 2 as Ab3, with D4 struck there. */
+function tiedSequence(struckInBar2: boolean): Sequence {
+  const note = (start: number, length: number, pitch: number, letter: 'G#' | 'D') => ({
+    start: position(start),
+    length: duration(length),
+    pitch: midi(pitch),
+    name: pitchName(noteName(letter), midi(pitch)),
+    velocity: 0.8,
+    part: 'chords',
+  });
+  const events = [
+    { ...note(0, 32, 68, 'G#'), ringsOn: [pitchName(noteName('Ab'), midi(68))] },
+    ...(struckInBar2 ? [note(16, 16, 74, 'D')] : []),
+  ];
+
+  return { length: stepCount(32), events: events as unknown as Sequence['events'] };
+}
+
+describe('gridCells under a tie', () => {
+  it('lists only what is struck, which is not the whole chord', () => {
+    const cells = cellsOf(tiedSequence(true), 'chords', 1);
+
+    expect(cells[0]).toMatchObject({ kind: 'start', names: ['D4'], whole: false });
+    expect(cells.slice(1).every((cell) => cell.kind === 'held')).toBe(true);
+  });
+
+  it('holds every square of a bar with nothing struck', () => {
+    const cells = cellsOf(tiedSequence(false), 'chords', 1);
+
+    expect(cells.map((cell) => cell.kind)).toEqual(Array(16).fill('held'));
+  });
+
+  it('is whole where every note of the chord is struck', () => {
+    const cells = cellsOf(tiedSequence(true), 'chords', 0);
+
+    expect(cells[0]).toMatchObject({ names: ['G#3'], whole: true });
+  });
+});

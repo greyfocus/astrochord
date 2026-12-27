@@ -13,7 +13,7 @@ import { voiceProgression } from '$core/voicing';
 import type { VoicingStyle } from '$core/voicing';
 
 import { arrangeProgression } from './arrange';
-import type { NoteEvent, Sequence } from './arrange';
+import type { NoteEvent, Sequence } from './events';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
 const sevenths = scaleChords(noteName('C'), 'major', 'seventh');

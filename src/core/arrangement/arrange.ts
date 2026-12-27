@@ -4,49 +4,21 @@ import { bassLine } from '$core/bass';
 import type { BassNote, BassSettings } from '$core/bass';
 import type { Key } from '$core/harmony';
 import { seededRandom } from '$core/random';
-import { BLOCK_VELOCITY, pattern, playedBy } from '$core/rhythm';
-import type { Pattern, PatternId } from '$core/rhythm';
-import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
+import { BLOCK_VELOCITY } from '$core/rhythm';
+import type { SoundInfo } from '$core/sound';
 import { pitchName } from '$core/theory';
-import type { Midi, PitchName } from '$core/theory';
-import { comparePlaces, duration, position, stepCount, stepsPerBar } from '$core/time';
-import type { Duration, Meter, Position, Step, StepCount } from '$core/time';
+import { duration, position, stepCount, stepsPerBar } from '$core/time';
+import type { Meter, Position, Step, StepCount } from '$core/time';
 import type { VoicedChord, VoicedNote } from '$core/voicing';
 
+import { chordPartEvents } from './chord-part';
+import type { ChordPartInput } from './chord-part';
 import { damped } from './damper';
-import { PARTS } from './parts';
-import type { Part } from './parts';
-
-/** One note to play and to show: the single record that screen and audio share. */
-export interface NoteEvent {
-  /** Where it begins in the loop, on a whole step or between two (ADR 0028). */
-  readonly start: Position;
-  readonly length: Duration;
-  readonly pitch: Midi;
-  /** The note as spelled, with its octave: E♯3, not F3, in F♯ major. */
-  readonly name: PitchName;
-  readonly velocity: Velocity;
-  readonly articulation: Articulation;
-  readonly sound: SoundId;
-  readonly part: Part;
-}
-
-/** Note events sorted by start, then part (chords first), then pitch, and the loop length in steps. */
-export interface Sequence {
-  readonly events: readonly NoteEvent[];
-  readonly length: StepCount;
-}
+import { ARTICULATION, byStartPartPitch } from './events';
+import type { NoteEvent, Sequence } from './events';
 
 /** A loop position in an old sequence mapped to one in its replacement; null means no match. */
 export type PositionMap = (position: Step) => Step | null;
-
-/** What the chord part plays: in which sound, in which rhythm. */
-export interface ChordPartInput {
-  readonly sound: SoundInfo;
-  readonly pattern: PatternId;
-  /** Invent's seed; absent is the default. */
-  readonly seed?: number;
-}
 
 /** What the arpeggiator plays: in which sound, with which settings. */
 export interface ArpPartInput {
@@ -71,36 +43,6 @@ const PREVIEW_BAR_FRACTION = 0.5;
 /** How long a tapped chord sounds: half a bar. */
 export function previewLength(meter: Meter): StepCount {
   return stepCount(stepsPerBar(meter) * PREVIEW_BAR_FRACTION);
-}
-
-const ARTICULATION: Articulation = 'sustain';
-
-function byStartPartPitch(a: NoteEvent, b: NoteEvent): number {
-  return (
-    comparePlaces(a.start, b.start) ||
-    PARTS.indexOf(a.part) - PARTS.indexOf(b.part) ||
-    a.pitch - b.pitch
-  );
-}
-
-function chordBar(
-  voicing: readonly VoicedNote[],
-  bar: number,
-  sound: SoundInfo,
-  rhythm: Pattern,
-): readonly NoteEvent[] {
-  return rhythm.hits.flatMap((hit) =>
-    playedBy(voicing, hit.voices).map((note) => ({
-      start: position(bar * stepsPerBar(rhythm.meter) + hit.step),
-      length: duration(hit.length),
-      pitch: note.pitch,
-      name: pitchName(note.name, note.pitch),
-      velocity: hit.velocity,
-      articulation: ARTICULATION,
-      sound: sound.id,
-      part: 'chords' as const,
-    })),
-  );
 }
 
 function arpBar(
@@ -181,31 +123,20 @@ function bassEvents(input: ArrangementInput): readonly NoteEvent[] {
   return bars.flatMap((notes, bar) => bassBar(notes, bar, meter, sound));
 }
 
-/** The chord part of the whole loop: every bar plays the one pattern. */
-function chordEvents(input: ArrangementInput): readonly NoteEvent[] {
-  const { voicings, meter, chordPart } = input;
-
-  if (chordPart === null) return [];
-
-  const rhythm = pattern(chordPart.pattern, meter, chordPart.seed);
-
-  return voicings.flatMap((voicing, bar) => chordBar(voicing, bar, chordPart.sound, rhythm));
-}
-
 /**
  * One bar per chord: its voicing played with the pattern, and the arpeggio of
  * the chord beside it, over the bass line. A part that is off has no events; the loop keeps its
  * length. The damper rule of ADR 0022 is applied to the result.
  */
 export function arrangeProgression(input: ArrangementInput): Sequence {
-  const { chords, voicings, meter } = input;
+  const { chords, voicings, meter, chordPart } = input;
 
   if (chords.length !== voicings.length) {
     throw new RangeError(`${String(chords.length)} chords but ${String(voicings.length)} voicings`);
   }
 
   const events = [
-    ...chordEvents(input),
+    ...(chordPart === null ? [] : chordPartEvents(voicings, meter, chordPart)),
     ...chords.flatMap((chord, bar) => arpEvents(input, chord, bar)),
     ...bassEvents(input),
   ];

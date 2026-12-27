@@ -66,7 +66,7 @@ test('lists the rhythms in three groups', async () => {
   ]);
 
   expect(groups).toEqual([
-    ['Held', ['Block', 'Ballad']],
+    ['Held', ['Block', 'Tied', 'Ballad']],
     ['Stabs and pulses', ['Pulse', 'Offbeat stabs', 'Charleston', 'Push', 'Backbeat', 'Funk']],
     [
       'Broken',

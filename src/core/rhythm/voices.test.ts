@@ -69,8 +69,11 @@ function sounds(id: PatternId, meter: Meter, size: number): string {
 }
 
 describe.each(METERS)('the rhythms in %s', (meter) => {
-  it.each(SIZES)('all differ with %i notes', (size) => {
-    expect(new Set(PATTERN_IDS.map((id) => sounds(id, meter, size))).size).toBe(PATTERN_IDS.length);
+  // Tied has Block's hits; it differs only in what the chords share.
+  it.each(SIZES)('all but Tied differ with %i notes', (size) => {
+    const ids = PATTERN_IDS.filter((id) => id !== 'tied');
+
+    expect(new Set(ids.map((id) => sounds(id, meter, size))).size).toBe(ids.length);
   });
 
   it.each(SIZES)('each plays every one of %i notes', (size) => {
