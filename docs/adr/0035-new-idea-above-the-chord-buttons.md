@@ -1,7 +1,7 @@
 # 0035. Keep New idea above the chord buttons
 
 - **Date:** 2026-12-27
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** docs/specs/2026-12-21-ui-redesign.md sections 3.1, 3.2
   and 9 (order of the buttons). Adds to
   docs/specs/2026-12-25-new-idea-dice.md section 6 where the line with
