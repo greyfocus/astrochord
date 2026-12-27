@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BASS_RHYTHMS, DEFAULT_BASS, bassLine } from '$core/bass';
 import { resolveChord } from '$core/harmony';
 import { midi, noteName } from '$core/theory';
-import { PATTERN_IDS } from '$core/rhythm';
+import { PATTERN_GROUPS, PATTERN_IDS } from '$core/rhythm';
+import type { PatternId } from '$core/rhythm';
 import { SEED_LIMIT, seededRandom } from '$core/random';
 import { VOICING_STYLES } from '$core/voicing';
 import { DEFAULT_PARTS } from './parts';
@@ -11,6 +12,14 @@ import { rollBassRhythm, rollChordPart, rollLineSeed, rollSeed } from './rolls';
 const PAIR_COUNT = VOICING_STYLES.length * PATTERN_IDS.length;
 const DRAWS_FEW = 100;
 const DRAWS_MANY = 1000;
+const DRAWS_SHARED = 3000;
+/** A third, give or take. */
+const SHARE = { low: 0.3, high: 0.37 };
+
+const groupOf = (pattern: PatternId): string =>
+  Object.entries(PATTERN_GROUPS).find(([, ids]) =>
+    (ids as readonly PatternId[]).includes(pattern),
+  )?.[0] ?? 'none';
 
 describe('rollChordPart', () => {
   it('never returns the current pair', () => {
@@ -47,6 +56,28 @@ describe('rollChordPart', () => {
       const rolled = rollChordPart(current, random);
 
       expect(rolled.voicing === current.voicing && rolled.pattern === current.pattern).toBe(false);
+    }
+  });
+
+  it('draws each group and each voicing about a third of the time', () => {
+    const random = seededRandom(5);
+    const counts = new Map<string, number>();
+    const count = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+    let current = DEFAULT_PARTS.chords;
+
+    for (let i = 0; i < DRAWS_SHARED; i += 1) {
+      const rolled = rollChordPart(current, random);
+
+      count(groupOf(rolled.pattern));
+      count(rolled.voicing);
+      current = { ...current, ...rolled };
+    }
+
+    for (const key of [...Object.keys(PATTERN_GROUPS), ...VOICING_STYLES]) {
+      const share = (counts.get(key) ?? 0) / DRAWS_SHARED;
+
+      expect(share, key).toBeGreaterThan(SHARE.low);
+      expect(share, key).toBeLessThan(SHARE.high);
     }
   });
 

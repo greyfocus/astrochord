@@ -2,18 +2,18 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { PATTERN_IDS, patternName } from '$core/rhythm';
+  import { PATTERN_GROUPS, PATTERN_IDS, patternName } from '$core/rhythm';
+  import type { PatternGroup } from '$core/rhythm';
   import { VOICING_STYLES } from '$core/voicing';
   import type { ChordPartSettings } from '$state/parts';
 
   import {
+    PATTERN_GROUP_LABELS,
     PATTERN_HINTS,
     ROLL_CHORD_PART_HINT,
     ROLL_CHORD_PART_LABEL,
-    VOICE_LEADING_HINT,
-    VOICING_HINT,
-    VOICING_LABELS,
-  } from './part-copy.js';
+  } from './chord-copy.js';
+  import { VOICE_LEADING_HINT, VOICING_HINT, VOICING_LABELS } from './part-copy.js';
   import { pick } from './pick.js';
   import RollRow from './RollRow.svelte';
   import SelectField from './SelectField.svelte';
@@ -31,6 +31,10 @@
   const { settings, onchange, onroll, steps }: Props = $props();
 
   const patternNames = PATTERN_IDS.map((id) => patternName(id));
+  const patternGroups = Object.entries(PATTERN_GROUPS).map(([group, ids]) => ({
+    label: PATTERN_GROUP_LABELS[group as PatternGroup],
+    size: ids.length,
+  }));
 
   function chooseVoicing(index: number): void {
     onchange({ voicing: pick(VOICING_STYLES, index, settings.voicing) });
@@ -59,6 +63,7 @@
 <SelectField
   label="Rhythm"
   options={patternNames}
+  groups={patternGroups}
   selected={PATTERN_IDS.indexOf(settings.pattern)}
   onchange={choosePattern}
 />

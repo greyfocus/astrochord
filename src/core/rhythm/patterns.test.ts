@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { METERS, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
-import { DEFAULT_PATTERN, PATTERN_IDS, pattern, patternName } from '.';
+import { DEFAULT_PATTERN, PATTERN_GROUPS, PATTERN_IDS, pattern, patternName } from '.';
 import type { HitVoices, PatternId } from '.';
 
 type Row = readonly [number, HitVoices, number, number];
@@ -21,8 +21,24 @@ function pulse(steps: number[], accents: number[]): Row[] {
 }
 
 describe('pattern table', () => {
-  it('lists the six ids in order, block by default', () => {
-    expect(PATTERN_IDS).toEqual(['block', 'pulse', 'stabs', 'boom-chick', 'broken', 'ballad']);
+  it('lists the rhythms in three groups, block by default', () => {
+    expect(PATTERN_GROUPS).toEqual({
+      held: ['block', 'ballad'],
+      stabs: ['pulse', 'stabs', 'charleston', 'push', 'backbeat', 'funk'],
+      broken: [
+        'boom-chick',
+        'broken',
+        'rocking',
+        'build-up',
+        'outside-in',
+        'dotted',
+        'anchor',
+        'cascade',
+        'bounce',
+        'run-and-land',
+      ],
+    });
+    expect(PATTERN_IDS).toEqual(Object.values(PATTERN_GROUPS).flat());
     expect(DEFAULT_PATTERN).toBe('block');
   });
 
@@ -36,11 +52,23 @@ describe('pattern table', () => {
   it('names the patterns', () => {
     expect(PATTERN_IDS.map((id) => pattern(id, '4/4').name)).toEqual([
       'Block',
+      'Ballad',
       'Pulse',
       'Offbeat stabs',
+      'Charleston',
+      'Push',
+      'Backbeat',
+      'Funk',
       'Boom-chick',
       'Broken chord',
-      'Ballad',
+      'Rocking',
+      'Build-up',
+      'Outside in',
+      'Dotted',
+      'Anchor',
+      'Cascade',
+      'Bounce',
+      'Run and land',
     ]);
   });
 
@@ -109,5 +137,115 @@ describe('pattern table', () => {
       [0, 'upper', 6, 0.65],
       [6, 'upper', 6, 0.55],
     ]);
+  });
+
+  /** The hits of a stab: the step counted from 1, its length and how hard. */
+  type Stab = readonly [number, number, number];
+
+  const stabRows: readonly [PatternId, Meter, Stab[]][] = [
+    [
+      'charleston',
+      '4/4',
+      [
+        [1, 4, 0.8],
+        [7, 2, 0.65],
+      ],
+    ],
+    [
+      'charleston',
+      '3/4',
+      [
+        [1, 4, 0.8],
+        [11, 2, 0.65],
+      ],
+    ],
+    [
+      'charleston',
+      '6/8',
+      [
+        [1, 4, 0.8],
+        [5, 2, 0.65],
+      ],
+    ],
+    [
+      'push',
+      '4/4',
+      [
+        [1, 5, 0.8],
+        [7, 5, 0.7],
+        [13, 3, 0.7],
+      ],
+    ],
+    [
+      'push',
+      '3/4',
+      [
+        [1, 5, 0.8],
+        [7, 5, 0.7],
+      ],
+    ],
+    [
+      'push',
+      '6/8',
+      [
+        [1, 3, 0.8],
+        [5, 3, 0.7],
+        [9, 3, 0.7],
+      ],
+    ],
+    [
+      'backbeat',
+      '4/4',
+      [
+        [5, 1, 0.75],
+        [13, 1, 0.75],
+      ],
+    ],
+    [
+      'backbeat',
+      '3/4',
+      [
+        [5, 1, 0.75],
+        [9, 1, 0.75],
+      ],
+    ],
+    ['backbeat', '6/8', [[7, 1, 0.75]]],
+    [
+      'funk',
+      '4/4',
+      [
+        [1, 1, 0.8],
+        [4, 1, 0.65],
+        [8, 2, 0.65],
+        [11, 1, 0.65],
+        [15, 1, 0.65],
+      ],
+    ],
+    [
+      'funk',
+      '3/4',
+      [
+        [1, 1, 0.8],
+        [4, 1, 0.65],
+        [8, 2, 0.65],
+        [11, 1, 0.65],
+      ],
+    ],
+    [
+      'funk',
+      '6/8',
+      [
+        [1, 1, 0.8],
+        [4, 1, 0.65],
+        [8, 2, 0.65],
+        [11, 1, 0.65],
+      ],
+    ],
+  ];
+
+  it.each(stabRows)('%s strikes the whole chord as the spec says in %s', (id, meter, stabs) => {
+    expect(rows(id, meter)).toEqual(
+      stabs.map(([at, length, velocity]): Row => [at - 1, 'all', length, velocity]),
+    );
   });
 });

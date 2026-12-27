@@ -62,8 +62,8 @@ export const PATTERN_IDS;         // the three groups in turn: the menu's order
 - **The roll:** `rollChordPart` keeps its signature here and becomes one `weightedPick` over every voicing and rhythm pair but the current one, each weighing `1 / size of its rhythm's group`. That is the spec's draw (group, rhythm, voicing, again if nothing changed) without a loop.
 - `chord-copy.ts` has `PATTERN_GROUP_LABELS: Record<PatternGroup, string>`: `Held`, `Stabs and pulses`, `Broken`. The Rhythm menu passes them to `SelectField`'s `groups`.
 
-- [ ] **Step 1: Pin today's notes.** `arrange-chords-pinned.test.ts`, in the way of `arrange-pinned.test.ts`: hashes of start, pitch, length, velocity and name for the six rhythms (written out), three meters, and a triad's then a seventh chord's bar in Close, Open and Spread. It passes on `main`'s code.
-- [ ] **Step 2: Write the failing tests:**
+- [x] **Step 1: Pin today's notes.** `arrange-chords-pinned.test.ts`, in the way of `arrange-pinned.test.ts`: hashes of start, pitch, length, velocity and name for the six rhythms (written out), three meters, and a triad's then a seventh chord's bar in Close, Open and Spread. It passes on `main`'s code.
+- [x] **Step 2: Write the failing tests:**
   - Each new rhythm in each meter gives the spec's rows of sections 3.1 and 3.2: steps, lengths and voices, written out again in the test.
   - `playedBy` for every word with three, four and five notes; `nth` 3 and -4 of a triad give nothing.
   - No two rhythms, Tied aside once Task 3 adds it, give the same starts, lengths and notes, in any meter, with three, four and five notes.
@@ -72,8 +72,8 @@ export const PATTERN_IDS;         // the three groups in turn: the menu's order
   - Triads and sevenths of Build-up: the last note starts by step 9 and all end with the bar. Cascade: each note ends at the next fall or the bar's end.
   - The roll: never the current pair; over 3,000 seeded draws, each from the result of the one before, each group comes up between 30% and 37% of the time, and each voicing too. (Always drawn from the default, Held would come up less, as the current pair is left out.)
   - `ChordsPartBody`: three option groups with the rhythms in the spec's order; each new hint as in the spec.
-- [ ] **Step 3: Run** them; they fail. **Step 4: Implement.**
-- [ ] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Add twelve chord rhythms in three groups`.
+- [x] **Step 3: Run** them; they fail. **Step 4: Implement.**
+- [x] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Add twelve chord rhythms in three groups`.
 
 ### Task 2: Invent
 
