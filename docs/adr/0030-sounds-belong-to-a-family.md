@@ -1,7 +1,7 @@
 # 0030. Sounds belong to a family
 
 - **Date:** 2026-12-25
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0022 (adds a field to `SoundInfo`)
 
 ## Context
