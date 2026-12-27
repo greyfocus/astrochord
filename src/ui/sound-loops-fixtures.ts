@@ -1,14 +1,16 @@
 // The loud loops and fast notes that the sound output test renders (the bass line spec, section 7,
-// and the longer arpeggios spec, section 5).
+// the longer arpeggios spec, section 5, and the chord rhythms spec, section 7).
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { NoteEvent } from '$core/arrangement';
 import { DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpRate, ArpSettings } from '$core/arpeggio';
 import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { BassSettings } from '$core/bass';
-import type { PatternId } from '$core/rhythm';
+import { CHORD_SEED } from '$core/rhythm';
+import type { PatternId, Strum } from '$core/rhythm';
 import type { SoundId, SoundInfo } from '$core/sound';
 import { noteName, scaleChords } from '$core/theory';
+import type { Degree, ScaleChord } from '$core/theory';
 import { DEFAULT_METER, bpm, seconds, secondsPerStep, stepsPerBar } from '$core/time';
 import type { Bpm } from '$core/time';
 import { voiceProgression } from '$core/voicing';
@@ -26,6 +28,11 @@ interface Loop {
   readonly tempo: Bpm;
   readonly chords: SoundId;
   readonly pattern: PatternId;
+  readonly strum?: Strum;
+  /** Invent's seed. */
+  readonly seed?: number;
+  /** One bar each; absent is the tonic, then the dominant. */
+  readonly chordDegrees?: readonly Degree[];
   readonly arp: SoundId;
   readonly settings: ArpSettings;
   readonly bass: BassSettings;
@@ -59,17 +66,36 @@ const DENSE: readonly Loop[] = SYNTH_SOUNDS.flatMap(({ id, name }) =>
   })),
 );
 
+/** The degree of the dominant, the loop's second chord. */
+const DOMINANT = 5;
+
+const PIANO_AND_PLUCK = { chords: ELECTRIC_PIANO, arp: PLUCK, ...FAST } as const;
+
+/** The strums and the busiest of the new rhythms (the chord rhythms spec, section 7). */
+const RHYTHMS: readonly Loop[] = [
+  { name: 'Pulse with a Fast strum', ...PIANO_AND_PLUCK, strum: 'fast' },
+  { name: 'Pulse with a Slow strum', ...PIANO_AND_PLUCK, strum: 'slow' },
+  {
+    name: 'Tied on one repeated chord in Soft pad',
+    chords: SOFT_PAD,
+    arp: SOFT_PAD,
+    ...SLOW,
+    pattern: 'tied',
+    chordDegrees: [1, 1],
+  },
+  { name: 'Cascade', ...PIANO_AND_PLUCK, pattern: 'cascade' },
+  { name: 'an Invent', ...PIANO_AND_PLUCK, pattern: 'invent', seed: CHORD_SEED },
+];
+
 // The bass spec, section 7. The bass plays the Round bass in every one of them.
 export const LOOPS: readonly Loop[] = [
-  { name: 'the default sounds', chords: ELECTRIC_PIANO, arp: PLUCK, ...FAST },
+  { name: 'the default sounds', ...PIANO_AND_PLUCK },
   { name: 'Soft pad for chords and arpeggio', chords: SOFT_PAD, arp: SOFT_PAD, ...SLOW },
   { name: 'Round bass everywhere, fast', chords: ROUND_BASS, arp: ROUND_BASS, ...FAST },
   { name: 'Round bass everywhere, slow', chords: ROUND_BASS, arp: ROUND_BASS, ...SLOW },
   ...DENSE,
+  ...RHYTHMS,
 ];
-
-/** The degree of the dominant, the loop's second chord. */
-const DOMINANT = 5;
 
 /** How far into its bar each chord is tapped, as a part of the bar. */
 const TAP_AT = 0.5;
@@ -101,22 +127,36 @@ function notesAt(
   }));
 }
 
-/** Two Spread sevenths, a bar each, with each chord also tapped half way through its bar. */
-export function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } {
+function chordOf(chords: readonly ScaleChord[], degree: Degree): ScaleChord {
+  const found = chords.find((chord) => chord.degree === degree);
+
+  if (found === undefined) throw new Error(`No chord on degree ${String(degree)}`);
+
+  return found;
+}
+
+/** The loop's chords as Spread sevenths and everything it plays over them. */
+function arrangedLoop(loop: Loop, sound: SoundInfo) {
   const meter = DEFAULT_METER;
-  const sound = soundOf(loop.chords);
   const sevenths = scaleChords(noteName('C'), 'major', 'seventh');
-  const chords = sevenths.filter((chord) => chord.degree === 1 || chord.degree === DOMINANT);
+  const degrees = loop.chordDegrees ?? [1, DOMINANT];
+  const chords = degrees.map((degree) => chordOf(sevenths, degree));
   const voicings = voiceProgression(chords, {
     style: 'spread',
     voiceLeading: true,
     range: sound.range,
   });
+  const chordPart = {
+    sound,
+    pattern: loop.pattern,
+    strum: loop.strum ?? 'off',
+    seed: loop.seed ?? CHORD_SEED,
+  };
   const sequence = arrangeProgression({
     chords,
     voicings,
     meter,
-    chordPart: { sound, pattern: loop.pattern },
+    chordPart,
     arp: { sound: soundOf(loop.arp), settings: loop.settings, seed: 1 },
     bass: {
       sound: soundOf(ROUND_BASS),
@@ -125,6 +165,15 @@ export function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } 
       key: { tonic: noteName('C'), scale: 'major' },
     },
   });
+
+  return { sequence, voicings };
+}
+
+/** The loop's notes, with each chord also tapped half way through its bar. */
+export function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } {
+  const meter = DEFAULT_METER;
+  const sound = soundOf(loop.chords);
+  const { sequence, voicings } = arrangedLoop(loop, sound);
   const bar = stepsPerBar(meter) * secondsPerStep(loop.tempo);
   const taps = voicings.flatMap((notes, index) =>
     notesAt(
