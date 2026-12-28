@@ -103,7 +103,8 @@ export class Conductor {
 
     if (first === undefined || second === undefined) return voicings;
 
-    const { sound, shape } = this.asChordPart([]);
+    const sound = this.studio.chordSound;
+    const shape = this.studio.parts.shapes.chords;
     const pair = arrangePair({ first, second, sound, meter: this.studio.settings.meter });
 
     // A Play, tap or insert still waiting for its sounds neither starts over the pair nor stops it.

@@ -7,6 +7,7 @@ import { velocity } from '$core/sound';
 import type { Envelope, SoundId } from '$core/sound';
 import { midi, noteName, scaleChords } from '$core/theory';
 import { DEFAULT_METER, MS_PER_SECOND, bpm, seconds } from '$core/time';
+import type { Seconds } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import { ManualTicker } from '$playback/fake-engine';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
@@ -23,8 +24,10 @@ import {
   freeByTimers,
   peak,
   renderNotes,
+  minus,
   samplesOf,
   single,
+  steepest,
 } from './sound-render-fixtures.js';
 
 const C3 = midi(60);
@@ -63,15 +66,33 @@ async function heard(length: number, ...notes: readonly SoundNote[]): Promise<Fl
   return between(await renderNotes(offline(NOTE_AT + length), notes), NOTE_AT);
 }
 
-/** The largest change from one sample to the next: a click is far larger than the sound's own. */
-function steepest(samples: Float32Array): number {
-  return samples.reduce(
-    (most, sample, i) => (i === 0 ? 0 : Math.max(most, Math.abs(sample - (samples[i - 1] ?? 0)))),
-    0,
-  );
-}
+/** `heard`, with `act` called on the engine once the notes have played for `at` seconds. */
+async function heardWith(
+  notes: readonly SoundNote[],
+  at: number,
+  act: (engine: SoundEngine, now: Seconds) => void,
+): Promise<Float32Array> {
+  const context = offline(NOTE_AT + 1.2);
+  const engine = engineOn(context);
 
-const minus = (a: Float32Array, b: Float32Array) => a.map((sample, i) => sample - (b[i] ?? 0));
+  for (const { sound } of notes) await engine.load(sound);
+
+  notes.forEach((note) => {
+    engine.play(note);
+  });
+  void context
+    .suspend(NOTE_AT + at)
+    .then(() => {
+      act(engine, seconds(NOTE_AT + at));
+    })
+    .then(() => context.resume());
+
+  const samples = between(await samplesOf(context), NOTE_AT);
+
+  engine.dispose();
+
+  return samples;
+}
 
 const LONG_RELEASE = envelope(0.01, 1, 0.5, 3);
 const LENGTH = 0.3;
@@ -122,9 +143,14 @@ describe.each(SYNTH_SOUNDS)('$name', ({ id }) => {
     const soon = at + 0.2;
 
     test('on the same pitch, falls silent soon', async () => {
-      const samples = await heard(1.2, tail, silentNote(at));
-
-      expect(peak(between(samples, soon))).toBeLessThan(SILENT);
+      for (const notes of [
+        [tail, silentNote(at)],
+        // Handed over the other way round.
+        [silentNote(at), tail],
+        // The one that starts first comes last.
+        [tail, silentNote(at + 0.3), silentNote(at)],
+      ])
+        expect(peak(between(await heard(1.2, ...notes), soon))).toBeLessThan(SILENT);
     });
 
     test.each<[string, Partial<SoundNote>]>([
@@ -147,28 +173,48 @@ describe.each(SYNTH_SOUNDS)('$name', ({ id }) => {
   });
 
   test('stopped after its tail was taken over, fades without a click', async () => {
-    const context = offline(NOTE_AT + 1);
-    const engine = engineOn(context);
-    const stop = seconds(NOTE_AT + 0.38);
+    const notes = [noteOf(id, LONG_RELEASE, 0, 0.4), silentNote(0.42)];
+    const samples = await heardWith(notes, 0.38, (engine, now) => {
+      engine.cancelFrom(now);
+      engine.releaseAll(now);
+    });
 
-    await engine.load(id);
-    engine.play(noteOf(id, LONG_RELEASE, 0, 0.4));
-    engine.play(silentNote(0.42));
-    void context
-      .suspend(stop)
-      .then(() => {
-        engine.cancelFrom(stop);
-        engine.releaseAll(stop);
-      })
-      .then(() => context.resume());
-
-    const samples = between(await samplesOf(context), NOTE_AT);
-
-    engine.dispose();
     expect(peak(between(samples, 0.58))).toBeLessThan(SILENT);
     expect(steepest(between(samples, 0.37))).toBeLessThanOrEqual(
       steepest(between(samples, 0, 0.37)),
     );
+  });
+
+  test('keeps its fade when the note that took its tail over is cancelled', async () => {
+    const notes = [noteOf(id, LONG_RELEASE, 0, LENGTH), silentNote(0.5)];
+    const samples = await heardWith(notes, 0.4, (engine, now) => {
+      engine.cancelFrom(now);
+    });
+
+    expect(peak(between(samples, 0.47, 0.5))).toBeGreaterThan(10 * SILENT);
+    expect(peak(between(samples, 0.7))).toBeLessThan(SILENT);
+    expect(steepest(between(samples, 0.4))).toBeLessThanOrEqual(steepest(between(samples, 0, 0.4)));
+  });
+
+  test.each<[string, SoundNote[], number]>([
+    ['its own release', [noteOf(id, LONG_RELEASE, 0, 9)], 3],
+    ['the fade of a takeover', [noteOf(id, LONG_RELEASE, 0, 9), silentNote(5)], 0.1],
+  ])('released early, gives its voice back after %s', async (_, notes, ringsFor) => {
+    const giveBack = vi.spyOn(VoiceStock.prototype, 'giveBack');
+    const counts: number[] = [];
+
+    await heardWith(notes, 0.5, (engine, now) => {
+      engine.cancelFrom(now);
+      engine.releaseAll(now);
+      giveBack.mockClear();
+      // The context stops at the end of a block of samples, up to 3 ms late.
+      [ringsFor * MS_PER_SECOND - 10, 20].forEach((ms) => {
+        vi.advanceTimersByTime(ms);
+        counts.push(giveBack.mock.calls.length);
+      });
+    });
+
+    expect(counts).toEqual([0, 1]);
   });
 
   test('sounds as it was made from a voice that played a long, slow note', async () => {
