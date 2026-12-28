@@ -252,13 +252,13 @@ export function envelopeValue(field: keyof Envelope, value: number): string; // 
 - `EnvelopeSlider` is built like `LevelSlider`: label, value, range input with `aria-valuetext`, hint. What the two share in markup and style moves to one component if it can without options that only one of them uses.
 - In `PartSheet`, straight after the `SoundPicker` and outside the fieldset, inside the `{#key part}` block, so that a drag cannot carry over to another part.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - scale: `placeOf(valueAt(p)) === p` for every whole place of every field; both ends give the range's ends exactly; every catalogue envelope and shape lands within 0 to 100;
   - copy: the constraint's words; `1.0 ms`, `5.0 ms`, `10 ms` (also for 9.96 ms), `999 ms`, `1.0 s`, `3.0 s`, `0%`, `35%`, and 0.9996 s reads `1.0 s`;
   - field: the buttons in order with the current one pressed; Custom from Soft on the pad hands over Soft's values for the pad and shows the four sliders; a slider moved by an arrow key at place 0 of Attack changes the value and its text; moving Release leaves the attack's 0.002 as it was; a named shape hides the sliders;
   - sheet: Shape comes after Sound, for all three parts, and works with the part off; switching parts shows the other part's shape; at 320 px nothing overflows, and every button and slider is at least 44 px high.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Choose a shape for each part`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Choose a shape for each part`.
 
 ### Task 7: Browsers, phone load and README
 
