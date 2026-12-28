@@ -7,7 +7,7 @@ import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { MIDDLE_C, midi, noteName, pitchName, scaleChords } from '$core/theory';
 import type { Degree, ScaleChord } from '$core/theory';
-import { duration, position } from '$core/time';
+import { duration, position, seconds } from '$core/time';
 import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicingStyle } from '$core/voicing';
@@ -43,6 +43,7 @@ export const wide: SoundInfo = {
   articulations: ['sustain'],
   hasPedal: false,
   downloadBytes: 0,
+  envelope: { attack: seconds(0.01), decay: seconds(0.5), sustain: 0.6, release: seconds(0.4) },
   character: 'For tests.',
   family: 'keys',
   credit: null,
