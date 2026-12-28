@@ -13,11 +13,6 @@ interface Releasable {
   release(time: number, fade?: number): void;
 }
 
-/** Whether two notes are the same string of the same instrument. */
-export function samePitch(a: SoundNote, b: SoundNote): boolean {
-  return a.channel === b.channel && a.sound === b.sound && a.pitch === b.pitch;
-}
-
 /** A note given to a voice: when it is released, and how long it rings from there. */
 export class Ringing<V extends Releasable> {
   private releasedAt: Seconds;

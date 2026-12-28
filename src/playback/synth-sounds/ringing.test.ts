@@ -5,7 +5,7 @@ import { midi } from '$core/theory';
 import { seconds } from '$core/time';
 import type { SoundNote } from '$playback/player';
 
-import { Ringing, samePitch } from './ringing';
+import { Ringing } from './ringing';
 
 function note(time: number, duration: number, release: number, attack = 0.01): SoundNote {
   return {
@@ -30,17 +30,6 @@ function ringing(given: SoundNote, soundRelease = 0.5) {
 
   return { release, tail: new Ringing(given, { release }, seconds(soundRelease)) };
 }
-
-describe('samePitch', () => {
-  it('asks for one channel, sound and pitch', () => {
-    const one = note(0, 1, 1);
-
-    expect(samePitch(one, note(3, 1, 1))).toBe(true);
-    expect(samePitch(one, { ...one, channel: 'chords' })).toBe(false);
-    expect(samePitch(one, { ...one, sound: soundId('other') })).toBe(false);
-    expect(samePitch(one, { ...one, pitch: midi(61) })).toBe(false);
-  });
-});
 
 describe('a note in its release', () => {
   it('is silent once its own release has passed', () => {

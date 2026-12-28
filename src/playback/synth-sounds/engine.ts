@@ -6,6 +6,7 @@ import { MS_PER_SECOND, seconds, type Seconds } from '$core/time';
 import type { SoundId, SoundInfo } from '$core/sound';
 import {
   NoteLedger,
+  samePitch,
   type Channel,
   type EngineSetup,
   type LoadOptions,
@@ -14,7 +15,7 @@ import {
 } from '$playback/player';
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import { createLimiter, type Limiter } from './limiter';
-import { Ringing, samePitch } from './ringing';
+import { Ringing } from './ringing';
 import { VoiceStock } from './voice-stock';
 import { VOICES, frequencyOf, velocityToGain } from './voices';
 import type { Voice, VoiceFactory } from './voices';

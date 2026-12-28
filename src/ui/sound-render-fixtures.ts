@@ -40,6 +40,18 @@ export function peak(samples: Float32Array): number {
   return samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
 }
 
+/** The largest change from one sample to the next: a click is far larger than the sound's own. */
+export function steepest(samples: Float32Array): number {
+  return samples.reduce(
+    (most, sample, i) => (i === 0 ? 0 : Math.max(most, Math.abs(sample - (samples[i - 1] ?? 0)))),
+    0,
+  );
+}
+
+/** One render less another, sample by sample. */
+export const minus = (a: Float32Array, b: Float32Array) =>
+  a.map((sample, i) => sample - (b[i] ?? 0));
+
 export function engineOn(context: OfflineAudioContext, output: AudioNode = context.destination) {
   // The engine only needs what every context has; its type names the one the app gives it.
   return createSynthEngine({ context: context as unknown as AudioContext, output });

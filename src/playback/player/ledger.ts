@@ -17,6 +17,14 @@ export interface EarlyRelease<H> {
   readonly at: Seconds;
 }
 
+/** Whether two notes are one string of one instrument, which has one sound at a time. */
+export function samePitch(
+  a: Pick<LedgerEntry<unknown>, 'channel' | 'sound' | 'pitch'>,
+  b: Pick<LedgerEntry<unknown>, 'channel' | 'sound' | 'pitch'>,
+): boolean {
+  return a.channel === b.channel && a.sound === b.sound && a.pitch === b.pitch;
+}
+
 /**
  * The notes an engine has been given, so that every engine treats a repeated
  * pitch alike: the earlier note is released when the later one starts, if both
@@ -28,9 +36,7 @@ export class NoteLedger<H> {
   /** Records a note and returns the early releases the engine must apply. */
   add(entry: LedgerEntry<H>): readonly EarlyRelease<H>[] {
     const releases: EarlyRelease<H>[] = [];
-    const same = this.entries.filter(
-      (e) => e.channel === entry.channel && e.sound === entry.sound && e.pitch === entry.pitch,
-    );
+    const same = this.entries.filter((e) => samePitch(e, entry));
 
     for (const earlier of same) {
       if (earlier.time <= entry.time && earlier.end > entry.time) {
