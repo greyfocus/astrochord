@@ -1,7 +1,7 @@
 /** A new idea in the saved state, in one transition with one undo point. */
 import type { Idea } from '$core/ideas';
 import { sameRefs } from '$core/harmony';
-import { DEFAULT_PARTS } from '$state/parts';
+import { DEFAULT_PARTS, sameShapes } from '$state/parts';
 import type { Parts } from '$state/parts';
 import type { Settings } from '$state/settings';
 
@@ -11,6 +11,7 @@ import type { Session } from './session';
 /** The idea's parts over the current ones. */
 function partsOf(idea: Idea, current: Parts): Parts {
   const { arp, bass } = idea;
+  const { shapes } = DEFAULT_PARTS;
 
   return {
     chords: { ...DEFAULT_PARTS.chords, ...idea.chords, on: true },
@@ -19,6 +20,11 @@ function partsOf(idea: Idea, current: Parts): Parts {
     bass:
       bass === null ? { ...current.bass, on: false } : { ...DEFAULT_PARTS.bass, ...bass, on: true },
     levels: current.levels,
+    shapes: {
+      chords: shapes.chords,
+      arp: arp === null ? current.shapes.arp : shapes.arp,
+      bass: bass === null ? current.shapes.bass : shapes.bass,
+    },
   };
 }
 
@@ -31,13 +37,14 @@ export function applyIdea(session: Session, idea: Idea): Session {
   const { tonic, scale, meter, tempo, chordKind, progression } = idea;
   const settings: Settings = { tonic, scale, meter, tempo, chordKind };
   const parts = partsOf(idea, saved.parts);
-  const { chords, arp, bass } = saved.parts;
+  const { chords, arp, bass, shapes } = saved.parts;
   const same =
     sameRefs(progression, saved.progression) &&
     !differs(saved.settings, settings) &&
     !differs(chords, parts.chords) &&
     !differs(arp, parts.arp) &&
-    !differs(bass, parts.bass);
+    !differs(bass, parts.bass) &&
+    sameShapes(shapes, parts.shapes);
 
   if (same) return session;
 
@@ -47,7 +54,7 @@ export function applyIdea(session: Session, idea: Idea): Session {
     undo: {
       progression: saved.progression,
       settings: saved.settings,
-      parts: { chords, arp, bass },
+      parts: { chords, arp, bass, shapes },
     },
   };
 }

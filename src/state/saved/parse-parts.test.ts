@@ -36,6 +36,7 @@ describe('parseParts', () => {
   it('reads a full record', () => {
     expect(PARSED).toEqual({
       levels: { chords: 100, arp: 100, bass: 100 },
+      shapes: DEFAULT_PARTS.shapes,
       bass: FULL.bass,
       chords: {
         on: true,

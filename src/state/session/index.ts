@@ -16,6 +16,7 @@ export {
   setLevel,
   setMeter,
   setScale,
+  setShape,
   setTempo,
   setTonic,
   startAgain,

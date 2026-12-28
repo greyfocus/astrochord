@@ -10,8 +10,8 @@ import {
 import { BASS_PATTERNS, BASS_RHYTHMS } from '$core/bass';
 import { isSeed } from '$core/random';
 import { PATTERN_IDS, STRUMS } from '$core/rhythm';
-import { isLevel, soundId } from '$core/sound';
-import type { Level, SoundId } from '$core/sound';
+import { NAMED_SHAPES, isEnvelope, isLevel, soundId } from '$core/sound';
+import type { Level, Shape, SoundId } from '$core/sound';
 import { VOICING_STYLES } from '$core/voicing';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings, Parts } from '$state/parts';
@@ -99,6 +99,25 @@ function parseLevels(value: unknown): Parts['levels'] {
   };
 }
 
+/** One of the names, or an envelope in range, of which only the four values are kept. */
+function parseShape(value: unknown, fallback: Shape): Shape {
+  if (!isEnvelope(value)) return NAMED_SHAPES.find((name) => name === value) ?? fallback;
+
+  const { attack, decay, sustain, release } = value;
+
+  return { attack, decay, sustain, release };
+}
+
+function parseShapes(value: unknown): Parts['shapes'] {
+  const fields = isRecord(value) ? value : {};
+
+  return {
+    chords: parseShape(fields.chords, DEFAULT_PARTS.shapes.chords),
+    arp: parseShape(fields.arp, DEFAULT_PARTS.shapes.arp),
+    bass: parseShape(fields.bass, DEFAULT_PARTS.shapes.bass),
+  };
+}
+
 /** Reads the stored part settings field by field; anything invalid gets its default. */
 export function parseParts(value: unknown): Parts {
   const fields = isRecord(value) ? value : {};
@@ -108,5 +127,6 @@ export function parseParts(value: unknown): Parts {
     arp: parseArp(fields.arp),
     bass: parseBass(fields.bass),
     levels: parseLevels(fields.levels),
+    shapes: parseShapes(fields.shapes),
   };
 }

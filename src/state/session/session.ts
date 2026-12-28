@@ -1,10 +1,11 @@
 import type { Part } from '$core/arrangement';
 import { normaliseRef, sameRefs } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
-import type { Level } from '$core/sound';
+import { sameShape } from '$core/sound';
+import type { Level, Shape } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
-import { DEFAULT_PARTS } from '$state/parts';
+import { DEFAULT_PARTS, sameShapes } from '$state/parts';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings, Parts } from '$state/parts';
 import {
   addChord,
@@ -124,6 +125,14 @@ export function setLevel(session: Session, part: Part, level: Level): Session {
     : changeParts(session, { levels: { ...levels, [part]: level } });
 }
 
+export function setShape(session: Session, part: Part, shape: Shape): Session {
+  const { shapes } = session.saved.parts;
+
+  return sameShape(shapes[part], shape)
+    ? session
+    : changeParts(session, { shapes: { ...shapes, [part]: shape } });
+}
+
 export function setKeyboardOpen(session: Session, keyboardOpen: boolean): Session {
   return differs(session.saved, { keyboardOpen })
     ? { ...session, saved: { ...session.saved, keyboardOpen } }
@@ -223,7 +232,8 @@ export function startAgain(session: Session): Session {
     differs(parts.chords, DEFAULT_PARTS.chords) ||
     differs(parts.arp, DEFAULT_PARTS.arp) ||
     differs(parts.bass, DEFAULT_PARTS.bass) ||
-    differs(parts.levels, DEFAULT_PARTS.levels);
+    differs(parts.levels, DEFAULT_PARTS.levels) ||
+    !sameShapes(parts.shapes, DEFAULT_PARTS.shapes);
 
   if (progression.length === 0 && !partsChanged) return session;
 
