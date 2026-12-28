@@ -25,14 +25,15 @@ export function stillHolds(
     readonly parts: Parts;
   },
 ): boolean {
-  const { chords, arp, bass } = loaded.parts;
+  const { chords, arp, bass, shapes } = loaded.parts;
 
   return (
     now.undoPoint === loaded.point &&
     now.settings === loaded.settings &&
     now.parts.chords === chords &&
     now.parts.arp === arp &&
-    now.parts.bass === bass
+    now.parts.bass === bass &&
+    now.parts.shapes === shapes
   );
 }
 

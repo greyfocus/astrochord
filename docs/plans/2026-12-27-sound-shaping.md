@@ -221,9 +221,9 @@ shapesChanged(): void;
 - Every preview, tapped, inserted or paired, gets `studio.parts.shapes.chords`, read when it is asked for, as its notes are.
 - The stage's line after an idea or a preset goes when a shape changes, as for any setting: its helper in `reveal.svelte.ts` compares `parts.shapes` with the three parts.
 
-- [ ] **Step 1: Write the failing tests** with the fake rig: a shape set before the first Play, and before audio connects anew, holds from the first note; one changed while playing calls `setShapes` once and never `setSequence`, and `studio.sequence` is the same object; a tapped chord, an inserted one and a pair have the chord part's shape, with that part off too; an idea waiting for a sound leaves the old loop its shapes, and one `replace` brings the new; a shape changed meanwhile goes with it; Undo of the idea replaces with the old shapes; the line goes on a shape and stays on a level.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Tell the player each part's shape`.
+- [x] **Step 1: Write the failing tests** with the fake rig: a shape set before the first Play, and before audio connects anew, holds from the first note; one changed while playing calls `setShapes` once and never `setSequence`, and `studio.sequence` is the same object; a tapped chord, an inserted one and a pair have the chord part's shape, with that part off too; an idea waiting for a sound leaves the old loop its shapes, and one `replace` brings the new; a shape changed meanwhile goes with it; Undo of the idea replaces with the old shapes; the line goes on a shape and stays on a level.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Tell the player each part's shape`.
 
 ### Task 6: The Shape control
 

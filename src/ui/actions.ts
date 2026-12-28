@@ -1,11 +1,10 @@
 import { tick } from 'svelte';
 
-import { PARTS } from '$core/arrangement';
 import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Idea } from '$core/ideas';
 import type { Preset, PresetStyle } from '$core/presets';
-import type { Level, SoundId } from '$core/sound';
+import type { Level, Shape, SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
@@ -45,12 +44,6 @@ export class Actions {
   /** The player hears about a change only when it changed the saved state. */
   private whenChanged(changed: boolean, notify: () => void): void {
     if (changed) notify();
-  }
-
-  private forgetLoads(): void {
-    PARTS.forEach((part) => {
-      this.chooser.forget(part);
-    });
   }
 
   /** The selected chord is the open chord card: after a change, neither stays without the other. */
@@ -154,6 +147,12 @@ export class Actions {
     });
   };
 
+  changeShape = (part: Part, shape: Shape): void => {
+    this.whenChanged(this.studio.setShape(part, shape), () => {
+      this.conductor.shapesChanged();
+    });
+  };
+
   /** A change that any part takes, sent to the settings of `part`. */
   private changePart(part: Part, change: PartChange): void {
     const changers: Readonly<Record<Part, (to: PartChange) => void>> = {
@@ -248,7 +247,7 @@ export class Actions {
   /** Applies an idea, which replaces the whole loop, and has the stage say `line` of it. */
   private applyIdea(apply: () => boolean, line: (idea: Idea) => string): void {
     // A sound still loading must not replace the idea's.
-    this.forgetLoads();
+    this.chooser.forgetAll();
     this.whenChanged(apply(), () => {
       // Applying an idea keeps it.
       this.announce(line(this.ideas.last as Idea));
@@ -287,7 +286,7 @@ export class Actions {
   /** Clears the progression and resets the parts, with their sounds, keeping one Undo. */
   startAgain = (): void => {
     // A sound still loading must not land on a part that was reset.
-    this.forgetLoads();
+    this.chooser.forgetAll();
     this.whenChanged(this.studio.startAgain(), () => {
       this.conductor.arrangementChanged();
     });
@@ -329,7 +328,7 @@ export class Actions {
     const point = this.studio.undoPoint;
 
     // An Undo that brings parts back: a sound still loading must not replace theirs.
-    if (point !== null && holdsParts(point)) this.forgetLoads();
+    if (point !== null && holdsParts(point)) this.chooser.forgetAll();
 
     const anew = point !== null && holdsLoop(point);
 
