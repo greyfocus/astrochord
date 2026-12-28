@@ -36,6 +36,8 @@ interface Loop {
   readonly arp: SoundId;
   readonly settings: ArpSettings;
   readonly bass: BassSettings;
+  /** What every note is played with; absent is its sound's own. */
+  readonly envelope?: Envelope;
 }
 
 const FAST = {
@@ -99,6 +101,23 @@ export const LOOPS: readonly Loop[] = [
   ...DENSE,
   ...RHYTHMS,
 ];
+
+/** At once at full loudness, held there, and ringing for as long as a shape allows. */
+const LOUDEST: Envelope = {
+  attack: seconds(0.001),
+  decay: seconds(3),
+  sustain: 1,
+  release: seconds(3),
+};
+
+/** The loops that long tails make loudest (ADR 0032); Soft pad at 1/32 is the loudest of all. */
+export const LONG_LOOPS: readonly Loop[] = [
+  { name: 'the default sounds', ...PIANO_AND_PLUCK },
+  ...DENSE.filter(
+    ({ chords, settings }) =>
+      settings.rate === '1/32' && (chords === ELECTRIC_PIANO || chords === SOFT_PAD),
+  ),
+].map((loop) => ({ ...loop, name: `${loop.name}, held and ringing`, envelope: LOUDEST }));
 
 /** How far into its bar each chord is tapped, as a part of the bar. */
 const TAP_AT = 0.5;
@@ -193,8 +212,10 @@ export function notesOfLoop(loop: Loop): { notes: SoundNote[]; length: number } 
     ),
   );
 
+  const notes = [...notesAt(sequence.events, loop.tempo, 0), ...taps];
+
   return {
-    notes: [...notesAt(sequence.events, loop.tempo, 0), ...taps],
+    notes: notes.map((note) => ({ ...note, envelope: loop.envelope ?? note.envelope })),
     length: sequence.length * secondsPerStep(loop.tempo),
   };
 }

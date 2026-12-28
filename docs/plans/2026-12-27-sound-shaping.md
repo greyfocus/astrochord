@@ -162,7 +162,7 @@ release(time: number, fade?: number): void;
 - **Lint:** `eslint.config.js` allows `new OfflineAudioContext` in `src/ui/sound-output.test.ts` alone. `src/ui/sound-shapes.test.ts` joins it by exact path (ADR 0032), with rows showing that it passes and that a file beside it, `sound-render-fixtures.ts` included, does not. `AGENTS.md` names both files where it names the one.
 - `AGENTS.md`: the engine rule says that a note has its own envelope too, and that a repeated pitch takes over a long tail (ADR 0032); the testing section names `src/ui/sound-shapes.test.ts` and what it measures.
 
-- [ ] **Step 1: Write the failing tests** in `sound-shapes.test.ts`, for every sound, with fake timers as in `sound-output.test.ts`:
+- [x] **Step 1: Write the failing tests** in `sound-shapes.test.ts`, for every sound, with fake timers as in `sound-output.test.ts`:
   - every envelope is written out whole, as attack, decay, sustain, release, since the sounds' own values would change the result;
   - 0.01, 0.15, 0, 0.08: a note of 0.5 s is under a thousandth of its peak at 0.5 s; with sustain 1 it is over half its peak there;
   - 0.4, 1, 0.5, 0.1: the loudest sample of the first 0.1 s is under a third of the note's peak;
@@ -171,9 +171,9 @@ release(time: number, fade?: number): void;
   - **a release after a takeover:** that note ending at 0.4 s, a second one at 0.42 s, then at 0.38 s (the context suspended there) `cancelFrom` and `releaseAll`: silent 0.2 s later, and no jump between two samples in the fade larger than the largest one while the note was held;
   - a voice used again after a long, slow envelope sounds like a new one in Natural, to within 0.001 (the reuse test's way);
   - the voices are bounded: at 1/32 and 200 BPM, with release 3 s, the loop played by a real `Player` over an `OfflineAudioContext` suspended every 25 ms, timers advanced along, for 4 s, never has more than 60 electric piano voices out at once. Count them by spying on `VoiceStock.prototype.take` and `giveBack`, not by what is built, which includes the spares and replacements for worn voices. The reviewer measured 51, and 90 in Natural, so the test fails without the takeover. It takes about 4 s: give it `RENDER_TIMEOUT_MS`.
-- [ ] **Step 2: In `sound-output.test.ts`,** the notes get their sound's own envelope, and `no loop goes past full scale` runs three more: the default sounds, Electric piano at 1/32 and Soft pad at 1/32, each with attack 0.001, decay 3, sustain 1 and release 3 for every note. Soft pad at 1/32 was the loudest of all the loops when measured, at 0.92, and the test allows 0.95. Everything there today passes unchanged.
-- [ ] **Step 3: Run** both files; the new tests fail. **Step 4: Implement.**
-- [ ] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Play every note with its own envelope`.
+- [x] **Step 2: In `sound-output.test.ts`,** the notes get their sound's own envelope, and `no loop goes past full scale` runs three more: the default sounds, Electric piano at 1/32 and Soft pad at 1/32, each with attack 0.001, decay 3, sustain 1 and release 3 for every note. Soft pad at 1/32 was the loudest of all the loops when measured, at 0.92, and the test allows 0.95. Everything there today passes unchanged.
+- [x] **Step 3: Run** both files; the new tests fail. **Step 4: Implement.**
+- [x] **Step 5: Run** `npm run fix && npm run check`. **Commit** `Play every note with its own envelope`.
 
 ### Task 4: Shapes in the state
 

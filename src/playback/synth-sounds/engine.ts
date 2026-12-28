@@ -14,6 +14,7 @@ import {
 } from '$playback/player';
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import { createLimiter, type Limiter } from './limiter';
+import { Ringing, samePitch } from './ringing';
 import { VoiceStock } from './voice-stock';
 import { VOICES, frequencyOf, velocityToGain } from './voices';
 import type { Voice, VoiceFactory } from './voices';
@@ -29,11 +30,7 @@ const OUTPUT_GAIN = 0.48;
 const GAIN_RAMP_SECONDS = 0.02;
 
 interface Active {
-  readonly voice: Voice;
-  readonly releaseSeconds: number;
-  readonly sound: SoundId;
-  readonly start: Seconds;
-  end: Seconds;
+  readonly ringing: Ringing<Voice>;
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
@@ -83,8 +80,8 @@ class SynthEngine implements SoundEngine {
     // First, so that the voices still playing are disposed of rather than kept.
     this.stock.remove(sound);
 
-    for (const [handle, note] of this.active) {
-      if (note.sound === sound) this.endVoice(handle);
+    for (const [handle, { ringing }] of this.active) {
+      if (ringing.note.sound === sound) this.endVoice(handle);
     }
 
     this.loaded.delete(sound);
@@ -130,16 +127,18 @@ class SynthEngine implements SoundEngine {
     const end = seconds(note.time + note.duration);
 
     voice.connect(this.gainFor(note.channel));
-    voice.attack(frequencyOf(note.pitch), note.time, velocityToGain(note.velocity));
-    voice.release(end);
-    this.active.set(handle, {
-      voice,
-      releaseSeconds: factory.releaseSeconds,
-      sound: note.sound,
-      start: note.time,
-      end,
-      timer: undefined,
+    voice.attack({
+      frequency: frequencyOf(note.pitch),
+      time: note.time,
+      gain: velocityToGain(note.velocity),
+      envelope: note.envelope,
     });
+    voice.release(end);
+
+    const ringing = new Ringing(note, voice, factory.soundRelease);
+
+    this.takeOverTails(ringing);
+    this.active.set(handle, { ringing, timer: undefined });
     this.scheduleEnd(handle);
 
     const { channel, sound, pitch, time } = note;
@@ -194,12 +193,27 @@ class SynthEngine implements SoundEngine {
     return gain;
   }
 
+  /** Fades the long tails on this note's pitch from its start, and its own from the next one's. */
+  private takeOverTails(added: Ringing<Voice>): void {
+    const { note } = added;
+    const same = [...this.active].filter(([, { ringing }]) => samePitch(ringing.note, note));
+
+    for (const [handle, { ringing }] of same) {
+      if (ringing.note.time < note.time && ringing.takenOverBy(note)) this.scheduleEnd(handle);
+    }
+
+    const later = same.map(([, { ringing }]) => ringing.note).filter((n) => n.time > note.time);
+    const [next] = later.sort((a, b) => a.time - b.time);
+
+    if (next !== undefined) added.takenOverBy(next);
+  }
+
   private releaseEarly(handle: number, at: Seconds): void {
-    const note = this.active.get(handle);
+    const ringing = this.active.get(handle)?.ringing;
 
-    if (note === undefined || at >= note.end) return;
+    if (ringing === undefined) return;
 
-    if (at <= note.start) {
+    if (at <= ringing.note.time) {
       // Tone drops a release at the start of the attack, so the voice would ring on:
       // it is silent anyway.
       this.endVoice(handle);
@@ -207,9 +221,7 @@ class SynthEngine implements SoundEngine {
       return;
     }
 
-    note.voice.release(at);
-    note.end = at;
-    this.scheduleEnd(handle);
+    if (ringing.release(at)) this.scheduleEnd(handle);
   }
 
   /** Gives the voice back once its release has died away, by the audio clock. */
@@ -220,7 +232,7 @@ class SynthEngine implements SoundEngine {
 
     clearTimeout(note.timer);
 
-    const wait = note.end + note.releaseSeconds - this.setup.context.currentTime;
+    const wait = note.ringing.silentAt - this.setup.context.currentTime;
 
     note.timer = setTimeout(
       () => {
@@ -239,7 +251,7 @@ class SynthEngine implements SoundEngine {
 
     clearTimeout(note.timer);
     this.active.delete(handle);
-    this.stock.giveBack(note.sound, note.voice);
+    this.stock.giveBack(note.ringing.note.sound, note.ringing.voice);
   }
 }
 

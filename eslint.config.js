@@ -251,8 +251,8 @@ export default defineConfig(
     rules: restrictImports([UP, INTERNALS, TONAL, TONE]),
   },
   {
-    // It renders the engine offline to measure what it puts out.
-    files: ['src/ui/sound-output.test.ts'],
+    // They render the engine offline to measure what it puts out.
+    files: ['src/ui/sound-output.test.ts', 'src/ui/sound-shapes.test.ts'],
     rules: restrictImports([UP, INTERNALS, TONAL, TONE], {
       extraSyntax: [banContexts(LIVE_CONTEXT_NAME)],
     }),
