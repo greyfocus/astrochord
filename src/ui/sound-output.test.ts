@@ -1,16 +1,26 @@
 // What the engine puts out, rendered offline and measured (the bass line spec, section 7). It is here
 // because the component project runs in a browser, and ui may import the engine.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { velocity, type SoundId } from '$core/sound';
-import { midi, type Midi } from '$core/theory';
+import type { SoundId } from '$core/sound';
+import { midi } from '$core/theory';
 import { seconds } from '$core/time';
 import type { SoundEngine, SoundNote } from '$playback/player';
 import { ELECTRIC_PIANO, PLUCK, ROUND_BASS, SYNTH_SOUNDS } from '$playback/synth-catalogue';
-import { createLimiter, createSynthEngine } from '$playback/synth-sounds';
+import { createLimiter } from '$playback/synth-sounds';
 
-import { LOOPS, notesOfLoop, ownEnvelope, shortNotes } from './sound-loops-fixtures.js';
+import { LOOPS, LONG_LOOPS, notesOfLoop, shortNotes } from './sound-loops-fixtures.js';
+import {
+  RENDER_TIMEOUT_MS,
+  SAMPLE_RATE,
+  between,
+  engineOn,
+  freeByTimers,
+  peak,
+  renderNotes,
+  samplesOf,
+  single,
+} from './sound-render-fixtures.js';
 
-const SAMPLE_RATE = 44100;
 const E0 = midi(28);
 const C3 = midi(60);
 /** About the lowest a phone's own speaker gives. */
@@ -31,62 +41,19 @@ function offline(length: number): OfflineAudioContext {
   return new OfflineAudioContext(1, Math.ceil(length * SAMPLE_RATE), SAMPLE_RATE);
 }
 
-async function samplesOf(context: OfflineAudioContext): Promise<Float32Array> {
-  const rendered = await context.startRendering();
-
-  return rendered.getChannelData(0);
-}
-
-function between(samples: Float32Array, from: number, to = Infinity): Float32Array {
-  return samples.subarray(from * SAMPLE_RATE, Math.min(samples.length, to * SAMPLE_RATE));
-}
-
-function peak(samples: Float32Array): number {
-  return samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
-}
-
 function rms(samples: Float32Array): number {
   return Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
 }
 
-function engineOn(context: OfflineAudioContext, output: AudioNode = context.destination) {
-  // The engine only needs what every context has; its type names the one the app gives it.
-  return createSynthEngine({ context: context as unknown as AudioContext, output });
-}
-
 /** Renders what the engine makes of the notes, sent to `output` or else to the destination. */
-async function rendered(
+function rendered(
   length: number,
   notes: readonly SoundNote[],
   output?: (context: OfflineAudioContext) => AudioNode,
 ): Promise<Float32Array> {
   const context = offline(length);
-  const engine = engineOn(context, output?.(context));
 
-  for (const sound of new Set(notes.map((note) => note.sound))) await engine.load(sound);
-
-  notes.forEach((note) => {
-    engine.play(note);
-  });
-
-  const samples = await samplesOf(context);
-
-  engine.dispose();
-
-  return samples;
-}
-
-function single(sound: SoundId, pitch: Midi, length: number): SoundNote {
-  return {
-    channel: 'preview',
-    sound,
-    pitch,
-    velocity: velocity(0.8),
-    time: seconds(0),
-    duration: seconds(length),
-    articulation: 'sustain',
-    envelope: ownEnvelope(sound),
-  };
+  return renderNotes(context, notes, output?.(context));
 }
 
 function smallSpeaker(context: OfflineAudioContext): AudioNode {
@@ -175,11 +142,8 @@ test.each([ELECTRIC_PIANO, PLUCK])(
   },
 );
 
-/** The fast loops play many notes: on a slow machine one takes longer than a test may by default. */
-const RENDER_TIMEOUT_MS = 30_000;
-
 describe('no loop goes past full scale', () => {
-  test.each(LOOPS)(
+  test.each([...LOOPS, ...LONG_LOOPS])(
     '$name',
     async (loop) => {
       const { notes, length } = notesOfLoop(loop);
@@ -203,9 +167,6 @@ interface Reuse {
   readonly free: (engine: SoundEngine) => void;
   readonly second: number;
 }
-
-/** Longer than any note here and its release: every voice is back and the spares are built. */
-const freeByTimers = () => vi.advanceTimersByTime(5000);
 
 const REUSES: readonly Reuse[] = [
   {
