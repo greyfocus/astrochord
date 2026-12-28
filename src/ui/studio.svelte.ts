@@ -46,7 +46,7 @@ export class Studio {
   readonly palette = $derived(palette(this.key, this.settings.chordKind));
   readonly chords = $derived(resolveChords(this.key, this.progression));
   readonly parts = $derived(this.session.saved.parts);
-  /** Each part's settings on their own: a new level leaves them the same, so nothing is rebuilt. */
+  /** Each part's settings on their own: a new level or shape leaves them the same, so nothing is rebuilt. */
   private readonly chordPart = $derived(this.parts.chords);
   private readonly arpPart = $derived(this.parts.arp);
   private readonly bassPart = $derived(this.parts.bass);

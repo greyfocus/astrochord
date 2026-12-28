@@ -30,11 +30,12 @@
     {step}
     {value}
     aria-valuetext={text}
+    aria-describedby={`${id}-hint`}
     oninput={(event) => {
       onchange(Number(event.currentTarget.value));
     }}
   />
-  <p class="hint">{hint}</p>
+  <p id={`${id}-hint`} class="hint">{hint}</p>
 </div>
 
 <style>
