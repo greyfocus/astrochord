@@ -266,9 +266,9 @@ export function envelopeValue(field: keyof Envelope, value: number): string; // 
 - Create: `tests/e2e/sound-shapes.test.ts`
 - Modify: `README.md`
 
-- [ ] **Step 1: Browser tests,** all six projects: with a loop playing, open the arpeggio's sheet, choose Long tail, then Custom, and move Release with the keyboard; the position moves on; reload and find Custom with the same value; choose Natural and the sliders are gone; New idea, then Undo, brings a changed shape back.
-- [ ] **Step 2: Measure** with a throwaway script, as section 5 of `2026-12-24-smooth-edits.md` says: chords on Pulse and an arpeggio at 1/32, both on the electric piano, at 200 BPM, for 20 seconds, in Natural and then with Custom at release 3 s; and dragging Release across its range during it. No task over 100 ms, and no more voices with the long release than in Natural. The numbers go in the pull request.
-- [ ] **Step 3: README.** After the line on switching parts and levels: give each part a shape, from short and dry to a long tail, or set attack, decay, sustain and release yourself.
-- [ ] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass. **Commit** `Test the shapes in every browser`.
+- [x] **Step 1: Browser tests,** all six projects: with a loop playing, open the arpeggio's sheet, choose Long tail, then Custom, and move Release with the keyboard; the position moves on; reload and find Custom with the same value; choose Natural and the sliders are gone; New idea, then Undo, brings a changed shape back.
+- [x] **Step 2: Measure** with a throwaway script, as section 5 of `2026-12-24-smooth-edits.md` says: chords on Pulse and an arpeggio at 1/32, both on the electric piano, at 200 BPM, for 20 seconds, in Natural and then with Custom at release 3 s; and dragging Release across its range during it. No task over 100 ms, and no more voices with the long release than in Natural. The numbers go in the pull request.
+- [x] **Step 3: README.** After the line on switching parts and levels: give each part a shape, from short and dry to a long tail, or set attack, decay, sustain and release yourself.
+- [x] **Step 4: Run** `npm run check` and `npm run test:e2e`; all pass. **Commit** `Test the shapes in every browser`.
 
 **Before merging:** the owner plays a loop on a phone with Long tail on the chords and the arpeggio, and hears no crackling; and moves Release slowly up from Natural on a fast arpeggio, to judge the step that ADR 0032 describes.
