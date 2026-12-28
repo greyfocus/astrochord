@@ -81,6 +81,7 @@ function busy(): Session {
       },
       bass: { ...DEFAULT_PARTS.bass, on: false, rhythm: 'push', sound: soundId('gone'), seed: 5 },
       levels: { chords: level(40), arp: level(50), bass: level(60) },
+      shapes: { chords: 'soft', arp: 'short', bass: 'long-tail' },
     },
   } as const;
 

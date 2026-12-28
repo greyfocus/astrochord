@@ -192,14 +192,14 @@ export function setShape(session: Session, part: Part, shape: Shape): Session; /
 - `parseParts` keeps a named shape or one that `isEnvelope` accepts, copying only its four fields; anything else is Natural, for that part alone.
 - `applyIdea` sets Natural for each part the idea uses and keeps the others' shapes; its Undo point holds `shapes` too. The rule that a change drops a point holding its key then covers `setShape`, and `startAgain` compares and resets the shapes.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - an old saved state loads with Natural; each name and a custom envelope survive saving and loading; an unknown name, an attack of 5, a missing release, an array: Natural for that part, the others kept;
   - `setShape` with an equal envelope returns the same session;
   - an idea sets Natural on the parts it uses and keeps the shape of one left off; applied twice it returns the same session, and with one shape changed in between it applies; Undo gives back every shape; Custom taken from Natural, with equal values, drops an idea's Undo too;
   - `setShape` drops the Undo of an idea and of Start again, and keeps that of Roll chords, Clear and a preset with the switch off;
   - Start again with only a shape changed resets it, and Undo brings it back.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Save a shape for each part`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Save a shape for each part`.
 
 ### Task 5: A shape reaches the player
 

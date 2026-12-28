@@ -25,5 +25,6 @@ it('starts with a close block voicing, voice leading and the arpeggiator off', (
       seed: BASS_SEED,
     },
     levels: { chords: 100, arp: 100, bass: 100 },
+    shapes: { chords: 'natural', arp: 'natural', bass: 'natural' },
   });
 });
