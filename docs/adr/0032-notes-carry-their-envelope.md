@@ -1,7 +1,7 @@
 # 0032. Notes carry their envelope
 
 - **Date:** 2026-12-27
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0022 (a note carries its envelope, a sound publishes
   its own, a repeated pitch takes over a long tail, and a second test
   file may render offline), ADR 0023 (a sound's own envelope is no
