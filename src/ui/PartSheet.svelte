@@ -1,13 +1,13 @@
 <!--
   A part's sheet: the row of parts, to switch without closing, then what every part has (its
-  switch, purpose, level and sound), its own settings and, on compact screens, its notes.
+  switch, purpose, level, sound and shape), its own settings and, on compact screens, its notes.
 -->
 <script lang="ts">
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { barNotes, strumPaces } from '$core/readout';
   import { canStrum } from '$core/rhythm';
-  import type { Level, SoundId, SoundInfo } from '$core/sound';
+  import type { Level, Shape, SoundId, SoundInfo } from '$core/sound';
 
   import type { Actions } from './actions.js';
   import ArpPartBody from './ArpPartBody.svelte';
@@ -22,6 +22,7 @@
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
   import type { SoundChooser } from './sound-chooser.svelte.js';
+  import ShapeField from './ShapeField.svelte';
   import SoundPicker from './SoundPicker.svelte';
   import StepGrid from './StepGrid.svelte';
   import StepLines from './StepLines.svelte';
@@ -134,7 +135,7 @@
   {/if}
   <!--
     Outside what the switch disables: a sound that is downloading must stay cancellable. Built anew
-    for each part: its open list, and what it has announced, belong to that part.
+    for each part: its open list, what it has announced and a slider being dragged belong to that part.
   -->
   {#key part}
     <SoundPicker
@@ -150,6 +151,13 @@
       }}
       onretry={() => {
         chooser.retry(part);
+      }}
+    />
+    <ShapeField
+      shape={studio.parts.shapes[part]}
+      own={sound.envelope}
+      onchange={(shape: Shape) => {
+        actions.changeShape(part, shape);
       }}
     />
   {/key}
