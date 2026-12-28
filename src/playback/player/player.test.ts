@@ -125,7 +125,7 @@ describe('Player.preview', () => {
 
     at(3);
 
-    expect(player.preview(tap(Am), DEFAULT_TEMPO)).toBe('started');
+    expect(player.preview(tap(Am), DEFAULT_TEMPO, 'natural')).toBe('started');
     expect(engine.played).toHaveLength(3);
 
     for (const note of engine.played) {
@@ -140,8 +140,8 @@ describe('Player.preview', () => {
   it('refuses an unloaded sound or an empty sequence', () => {
     const { player, engine } = rig({ loaded: false });
 
-    expect(player.preview(tap(Am), DEFAULT_TEMPO)).toBe('not-loaded');
-    expect(rig().player.preview(loop(), DEFAULT_TEMPO)).toBe('empty');
+    expect(player.preview(tap(Am), DEFAULT_TEMPO, 'natural')).toBe('not-loaded');
+    expect(rig().player.preview(loop(), DEFAULT_TEMPO, 'natural')).toBe('empty');
     expect(engine.played).toHaveLength(0);
   });
 
@@ -151,7 +151,7 @@ describe('Player.preview', () => {
     at(10);
     player.play(loop(C, G), DEFAULT_TEMPO);
     at(11);
-    player.preview(tap(C), DEFAULT_TEMPO);
+    player.preview(tap(C), DEFAULT_TEMPO, 'natural');
 
     expect(sounding(11.1)).toEqual([...pitchesOf(C), ...pitchesOf(C)].sort((a, b) => a - b));
   });
@@ -162,7 +162,7 @@ describe('Player.preview', () => {
     at(10);
     player.play(loop(C, G), DEFAULT_TEMPO);
     at(11);
-    player.preview(tap(C), DEFAULT_TEMPO);
+    player.preview(tap(C), DEFAULT_TEMPO, 'natural');
     at(11.2);
     player.setSequence(loop(G, C));
     tickAt(11.3);
@@ -180,7 +180,7 @@ describe('Player.preview', () => {
 
     const before = engine.played.length;
 
-    player.preview(tap(C), DEFAULT_TEMPO);
+    player.preview(tap(C), DEFAULT_TEMPO, 'natural');
 
     expect(engine.played.slice(before).map((n) => n.channel)).toEqual(
       pitchesOf(C).map(() => 'preview'),
@@ -194,7 +194,7 @@ describe('Player.preview', () => {
     player.play(loop(C, G), DEFAULT_TEMPO);
     at(11);
     player.setSequence(loop(C, G, Am));
-    player.preview(tap(Am), DEFAULT_TEMPO);
+    player.preview(tap(Am), DEFAULT_TEMPO, 'natural');
 
     expect(sounding(11.06)).toEqual([...pitchesOf(C), ...pitchesOf(Am)].sort((a, b) => a - b));
   });

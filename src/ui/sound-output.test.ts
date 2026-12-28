@@ -8,7 +8,7 @@ import type { SoundEngine, SoundNote } from '$playback/player';
 import { ELECTRIC_PIANO, PLUCK, ROUND_BASS, SYNTH_SOUNDS } from '$playback/synth-catalogue';
 import { createLimiter, createSynthEngine } from '$playback/synth-sounds';
 
-import { LOOPS, notesOfLoop, shortNotes } from './sound-loops-fixtures.js';
+import { LOOPS, notesOfLoop, ownEnvelope, shortNotes } from './sound-loops-fixtures.js';
 
 const SAMPLE_RATE = 44100;
 const E0 = midi(28);
@@ -85,6 +85,7 @@ function single(sound: SoundId, pitch: Midi, length: number): SoundNote {
     time: seconds(0),
     duration: seconds(length),
     articulation: 'sustain',
+    envelope: ownEnvelope(sound),
   };
 }
 

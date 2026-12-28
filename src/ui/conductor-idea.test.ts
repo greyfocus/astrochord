@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { bpm, DEFAULT_TEMPO } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
-import { START_DELAY } from '$playback/player';
+import { NATURAL_SHAPES, START_DELAY } from '$playback/player';
 import { followMeter } from '$state/progression';
 import {
   BAR,
@@ -27,7 +27,11 @@ test('a new idea while playing is handed over in one call and starts from its fi
   s.at(IN_BAR_2);
   studio.applyIdea(idea());
   conductor.loopReplaced();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, studio.settings.tempo);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(
+    studio.sequence,
+    studio.settings.tempo,
+    NATURAL_SHAPES,
+  );
   expect(setSequence).not.toHaveBeenCalled();
   expect(setTempo).not.toHaveBeenCalled();
   s.tickThrough(IN_BAR_2, IN_BAR_2 + AFTER_STEP);
@@ -73,7 +77,11 @@ test('the old loop goes on at its own tempo, with no position, until the sound a
   expect(sorted(struck)).toEqual(first);
 
   await arrive();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, studio.settings.tempo);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(
+    studio.sequence,
+    studio.settings.tempo,
+    NATURAL_SHAPES,
+  );
   s.tickThrough(nextBar + AFTER_STEP, nextBar + 2 * AFTER_STEP);
   conductor.poll();
   expect(conductor.currentBar).toBe(0);
@@ -95,7 +103,7 @@ test('a tempo, meter and part edit while an idea waits are handed over with it, 
   expect(setTempo).not.toHaveBeenCalled();
 
   await arrive();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, NATURAL_SHAPES);
   expect(setSequence).not.toHaveBeenCalled();
   expect(setTempo).not.toHaveBeenCalled();
 });
@@ -163,7 +171,7 @@ test('only the second of two ideas is handed over', async () => {
   studio.applyIdea(idea(TEST_SOUND_2.id, bpm(70)));
   conductor.loopReplaced();
   await arrive();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 70);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 70, NATURAL_SHAPES);
 });
 
 test('a waiting idea whose sound fails stops the player', async () => {
@@ -221,7 +229,7 @@ test('the Undo of an idea hands over the first loop at its tempo', async () => {
 
   studio.undo();
   conductor.loopReplaced();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(first, DEFAULT_TEMPO);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(first, DEFAULT_TEMPO, NATURAL_SHAPES);
 });
 
 test('the Undo of an idea to an empty progression stops', async () => {

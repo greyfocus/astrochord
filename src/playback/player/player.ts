@@ -1,5 +1,5 @@
-import type { Part, PositionMap, Sequence } from '$core/arrangement';
-import type { Level } from '$core/sound';
+import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
+import type { Level, Shape } from '$core/sound';
 import { position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
@@ -21,6 +21,8 @@ import {
   stepTime,
 } from './schedule';
 import type { Timeline } from './schedule';
+import { NATURAL_SHAPES, envelopeFor } from './shapes';
+import type { Shapes } from './shapes';
 
 export type PlayOutcome = 'started' | 'empty' | 'not-loaded';
 
@@ -38,6 +40,7 @@ export class Player {
   private readonly clock: Clock;
   private readonly ticker: Ticker;
   private run: Run | null = null;
+  private shapes = NATURAL_SHAPES;
 
   constructor(setup: { engine: SoundEngine; clock: Clock; ticker: Ticker }) {
     this.engine = setup.engine;
@@ -57,7 +60,7 @@ export class Player {
 
     if (this.run !== null) this.stop();
 
-    this.run = runFrom(sequence, this.timelineFromNow(tempo), []);
+    this.run = this.runFrom(sequence, this.timelineFromNow(tempo), []);
     this.ticker.start(() => {
       this.schedule();
     });
@@ -123,10 +126,10 @@ export class Player {
 
   /**
    * Starts `sequence` at `tempo` from its first step at the next step of the loop playing now, which
-   * keeps its own time until then and is released there. Stopped, it does nothing; with no bars, or a
-   * sound not loaded, it stops.
+   * keeps its own time and shapes until then and is released there. Stopped, it does nothing; with no
+   * bars, or a sound not loaded, it stops.
    */
-  replace(sequence: Sequence, tempo: Bpm): void {
+  replace(sequence: Sequence, tempo: Bpm, shapes: Shapes): void {
     const run = this.run;
 
     if (run === null) return;
@@ -150,7 +153,8 @@ export class Player {
     const timeline = retime(run.timeline, next, secondsPerStep(tempo));
 
     this.engine.releaseAll(stepTime(timeline, next));
-    this.run = runFrom(sequence, rebaseTimeline(timeline, next, step(0)), tail);
+    this.shapes = shapes;
+    this.run = this.runFrom(sequence, rebaseTimeline(timeline, next, step(0)), tail);
     this.schedule();
   }
 
@@ -184,6 +188,11 @@ export class Player {
     this.engine.setGain(part, levelGain(level));
   }
 
+  /** Sets each part's shape for the notes handed over from now on, playing or stopped. */
+  setShapes(shapes: Shapes): void {
+    this.shapes = shapes;
+  }
+
   stop(): void {
     const now = this.clock.now();
 
@@ -193,8 +202,8 @@ export class Player {
     this.engine.releaseAll(now);
   }
 
-  /** Hands every event over once, without the ticker or the loop. */
-  preview(sequence: Sequence, tempo: Bpm): PlayOutcome {
+  /** Hands every event over once in `shape`, without the ticker or the loop. */
+  preview(sequence: Sequence, tempo: Bpm, shape: Shape): PlayOutcome {
     const refused = this.refusal(sequence);
 
     if (refused !== null) return refused;
@@ -204,7 +213,9 @@ export class Player {
     for (const event of sequence.events) {
       const span = { from: event.start, to: event.start + event.length };
 
-      this.engine.play(toNote({ event, channel: 'preview' }, timeline, span));
+      const envelope = envelopeFor(this.engine.sounds(), event, shape);
+
+      this.engine.play(toNote({ event, channel: 'preview', envelope }, timeline, span));
     }
 
     return 'started';
@@ -236,6 +247,14 @@ export class Player {
     const loaded = sequence.events.every((e) => this.engine.isLoaded(e.sound));
 
     return loaded ? null : 'not-loaded';
+  }
+
+  /** A run whose notes take the shape their part has when they are handed over. */
+  private runFrom(sequence: Sequence, timeline: Timeline, tail: readonly SoundNote[]): Run {
+    const envelopeOf = (event: NoteEvent) =>
+      envelopeFor(this.engine.sounds(), event, this.shapes[event.part]);
+
+    return runFrom(sequence, timeline, { envelopeOf, tail });
   }
 
   private timelineFromNow(tempo: Bpm): Timeline {

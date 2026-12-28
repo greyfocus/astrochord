@@ -83,7 +83,7 @@ test('a tap within the step of a tempo change previews at the new tempo', async 
   conductor.tempoChanged();
   conductor.tap(chord);
   await vi.waitFor(() => {
-    expect(preview).toHaveBeenCalledWith(expect.anything(), 120);
+    expect(preview).toHaveBeenCalledWith(expect.anything(), 120, 'natural');
   });
   expect(conductor.playing).toBe(true);
   s.tickThrough(0.1, 0.5);

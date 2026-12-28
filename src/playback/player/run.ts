@@ -1,5 +1,6 @@
 /** What a player keeps of the loop it is playing. */
 import type { NoteEvent, Sequence } from '$core/arrangement';
+import type { Envelope } from '$core/sound';
 import { step } from '$core/time';
 import type { Seconds, Step } from '$core/time';
 
@@ -12,6 +13,8 @@ export interface Run {
   timeline: Timeline;
   sequence: Sequence;
   byStep: ReadonlyMap<Step, readonly NoteEvent[]>;
+  /** The envelope an event has if it is handed over now. */
+  readonly envelopeOf: (event: NoteEvent) => Envelope;
   /** The next step of the timeline to hand over; it never wraps. */
   nextStep: Step;
   /**
@@ -29,11 +32,16 @@ export interface Run {
 }
 
 /** A run about to hand over its first step. */
-export function runFrom(sequence: Sequence, timeline: Timeline, tail: readonly SoundNote[]): Run {
+export function runFrom(
+  sequence: Sequence,
+  timeline: Timeline,
+  { envelopeOf, tail }: Pick<Run, 'envelopeOf' | 'tail'>,
+): Run {
   return {
     timeline,
     sequence,
     byStep: groupByStep(sequence),
+    envelopeOf,
     nextStep: step(0),
     joined: [],
     rejoinAt: null,
