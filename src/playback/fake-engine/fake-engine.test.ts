@@ -15,6 +15,7 @@ function note(pitch: number, time: number, duration: number): SoundNote {
     time: seconds(time),
     duration: seconds(duration),
     articulation: 'sustain',
+    envelope: TEST_SOUND.envelope,
   };
 }
 

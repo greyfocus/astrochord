@@ -10,6 +10,8 @@ import type { Random } from '$core/random';
 import { DEFAULT_TEMPO, bpm, seconds, stepCount } from '$core/time';
 import { FIRST_STEP_AT, Oracle, doubles, handLoop, started } from '$playback/fake-engine';
 
+import { NATURAL_SHAPES } from './shapes';
+
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed + 1);
 const END = 16;
 /** How far from a change of the oracle a sample must be, in seconds. */
@@ -82,7 +84,7 @@ function change(session: Session, time: number): void {
 
   if (kind < 0.4) {
     session.loop = loopOf(random);
-    player.replace(session.loop, tempo);
+    player.replace(session.loop, tempo, NATURAL_SHAPES);
     oracle.replace(time, session.loop, tempo);
   } else if (kind < 0.75) {
     if (random() < 0.5) session.loop = loopOf(random);

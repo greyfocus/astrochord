@@ -1,6 +1,6 @@
 import type { Midi } from '$core/theory';
 import type { Seconds } from '$core/time';
-import type { Articulation, SoundId, SoundInfo, Velocity } from '$core/sound';
+import type { Articulation, Envelope, SoundId, SoundInfo, Velocity } from '$core/sound';
 import type { Channel } from './channels';
 
 /** One note for an engine, timed on the shared audio clock (ADR 0022). */
@@ -12,6 +12,8 @@ export interface SoundNote {
   readonly time: Seconds;
   readonly duration: Seconds;
   readonly articulation: Articulation;
+  /** How the note starts and fades; it keeps it to its end (ADR 0032). */
+  readonly envelope: Envelope;
 }
 
 export interface LoadOptions {

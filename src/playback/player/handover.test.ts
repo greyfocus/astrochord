@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { seconds, step } from '$core/time';
-import { STEP, handLoop } from '$playback/fake-engine';
+import { STEP, TEST_SOUND, handLoop } from '$playback/fake-engine';
 
 import { stepNotes } from './handover';
 import { groupByStep } from './schedule';
@@ -17,7 +17,11 @@ describe('stepNotes with a cut', () => {
 
   const durations = (length: number) => {
     const sequence = handLoop(16, [0, length, 60]);
-    const loop = { sequence, byStep: groupByStep(sequence) };
+    const loop = {
+      sequence,
+      byStep: groupByStep(sequence),
+      envelopeOf: () => TEST_SOUND.envelope,
+    };
 
     return stepNotes(loop, timeline, step(0), step(2)).map((n) => n.duration / STEP);
   };

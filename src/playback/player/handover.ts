@@ -1,5 +1,6 @@
 /** Which notes of a loop to hand to the engine, and when each sounds and ends. */
 import type { NoteEvent, Sequence } from '$core/arrangement';
+import type { Envelope } from '$core/sound';
 import { comparePlaces, position, runsPast, seconds, step } from '$core/time';
 import type { Position, Seconds, Step } from '$core/time';
 
@@ -8,15 +9,23 @@ import type { SoundNote } from './engine';
 import { coveringAt, stepTime } from './schedule';
 import type { Timeline } from './schedule';
 
-/** A sequence, with its events by the step they start in. */
+/** A sequence, with its events by the step they start in and the envelope each is played with. */
 export interface Loop {
   readonly sequence: Sequence;
   readonly byStep: ReadonlyMap<Step, readonly NoteEvent[]>;
+  readonly envelopeOf: (event: NoteEvent) => Envelope;
+}
+
+/** An event with what the player adds to it. */
+interface Played {
+  readonly event: NoteEvent;
+  readonly channel: Channel;
+  readonly envelope: Envelope;
 }
 
 /** An event as a note of `channel` from one absolute place to another. */
 export function toNote(
-  { event, channel }: { readonly event: NoteEvent; readonly channel: Channel },
+  { event, channel, envelope }: Played,
   timeline: Timeline,
   { from, to }: { readonly from: number; readonly to: number },
 ): SoundNote {
@@ -30,6 +39,7 @@ export function toNote(
     time,
     duration: seconds(stepTime(timeline, position(to)) - time),
     articulation: event.articulation,
+    envelope,
   };
 }
 
@@ -38,7 +48,7 @@ export function toNote(
  * step `cut`, where a changed tempo strikes it again, is given only up to it.
  */
 export function stepNotes(
-  { sequence, byStep }: Loop,
+  { sequence, byStep, envelopeOf }: Loop,
   timeline: Timeline,
   at: Step,
   cut: Step | null = null,
@@ -50,7 +60,10 @@ export function stepNotes(
     const past = cut !== null && runsPast(e, position(cut - loopStart));
     const to = past ? cut : loopStart + e.start + e.length;
 
-    return toNote({ event: e, channel: e.part }, timeline, { from: loopStart + e.start, to });
+    return toNote({ event: e, channel: e.part, envelope: envelopeOf(e) }, timeline, {
+      from: loopStart + e.start,
+      to,
+    });
   });
 }
 
@@ -60,7 +73,7 @@ export function stepNotes(
  * `before`.
  */
 export function joiningNotes(
-  { sequence }: Loop,
+  { sequence, envelopeOf }: Loop,
   timeline: Timeline,
   { at, since, before }: { readonly at: Step; readonly since: Step; readonly before: Seconds },
 ): readonly SoundNote[] {
@@ -75,6 +88,9 @@ export function joiningNotes(
     .map((e) => {
       const to = at - loopStep + e.start + e.length;
 
-      return toNote({ event: e, channel: e.part }, timeline, { from: at, to });
+      return toNote({ event: e, channel: e.part, envelope: envelopeOf(e) }, timeline, {
+        from: at,
+        to,
+      });
     });
 }

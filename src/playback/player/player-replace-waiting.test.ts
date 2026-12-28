@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { bpm } from '$core/time';
 import { C, G, THIRD_SOUND, loop, loopWithArp, playing, struckAt, t } from '$playback/fake-engine';
 
+import { NATURAL_SHAPES } from './shapes';
+
 const FAST = bpm(140);
 /** A Slow strum of a triad starts its notes at 0, 0.5 and 1 step. */
 const STRUMMED = loopWithArp({ degrees: [C, G], arp: null, strum: 'slow' });
@@ -25,7 +27,7 @@ describe.each<[string, (parts: Playing) => void]>([
     const parts = playing(STRUMMED, 0.1);
 
     parts.at(t(0.25));
-    parts.player.replace(NEW, FAST);
+    parts.player.replace(NEW, FAST, NATURAL_SHAPES);
     parts.at(t(0.4));
     then(parts);
     parts.tickThrough(t(0.4) + 0.01, t(4));
@@ -50,7 +52,7 @@ describe.each([
     const parts = playing(loop(C, G), 2.4);
 
     parts.at(t(2.5));
-    parts.player.replace(NEW, FAST);
+    parts.player.replace(NEW, FAST, NATURAL_SHAPES);
     parts.at(t(at));
     parts.player.stop();
     parts.tickThrough(t(at) + 0.01, t(6));

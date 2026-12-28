@@ -1,6 +1,7 @@
 import { PARTS, arrangePair, arrangePreview } from '$core/arrangement';
 import type { Part, PositionMap } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
+import { DEFAULT_SHAPE } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { stepsPerBar } from '$core/time';
 import type { Position } from '$core/time';
@@ -120,7 +121,7 @@ export class Conductor {
       if (!ready || ticket !== this.latestPair || rig !== this.link.rig) return;
 
       this.stopPlayer(rig);
-      rig.player.preview(pair, this.studio.settings.tempo);
+      rig.player.preview(pair, this.studio.settings.tempo, DEFAULT_SHAPE);
       this.pairSounding = true;
     });
 
@@ -284,7 +285,7 @@ export class Conductor {
 
     // A pair's second chord must not land over the preview.
     this.stopPair(rig);
-    rig.player.preview(arrangePreview({ notes, sound, meter }), tempo);
+    rig.player.preview(arrangePreview({ notes, sound, meter }), tempo, DEFAULT_SHAPE);
   }
 
   /** Silences a pair that may still sound; a running loop was started after it, which already did. */

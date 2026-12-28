@@ -127,7 +127,7 @@ replace(sequence: Sequence, tempo: Bpm, shapes: Shapes): void;
 - `replace` sets its shapes only after the rest of the old loop's step is handed over. The notes in `tail` and `joined` are finished `SoundNote`s, so a second hand-over keeps their envelopes with no further work.
 - The conductor passes `'natural'` and Natural shapes until Task 5.
 
-- [ ] **Step 1: Write the failing tests** in `player-shapes.test.ts`, against the fake engine:
+- [x] **Step 1: Write the failing tests** in `player-shapes.test.ts`, against the fake engine:
   - with nothing set, every note has its sound's own envelope, two parts in two sounds each their own;
   - `setShapes` before `play`: each part's notes have its shape, two parts in one sound included;
   - `setShapes` in the middle of a held chord: no note is cancelled, released or struck again (`struck` before the call is unchanged), and the notes of the next tick have the new shape;
@@ -135,8 +135,8 @@ replace(sequence: Sequence, tempo: Bpm, shapes: Shapes): void;
   - `setTempo` after `setShapes`: what is struck again has the new shape;
   - `replace` in the middle of a step, with a note of the old loop between the call and the next step: that note keeps the old envelope, also after a second `replace` and a `setSequence` before the step, and the new loop's first notes have the new one;
   - `preview` uses the shape given, whatever `setShapes` said, and leaves the loop's alone.
-- [ ] **Step 2: Run** them; they fail. **Step 3: Implement.** Existing expectations change only by the added envelope.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Hand each note its envelope`.
+- [x] **Step 2: Run** them; they fail. **Step 3: Implement.** Existing expectations change only by the added envelope.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Hand each note its envelope`.
 
 ### Task 3: The engine plays the envelope
 

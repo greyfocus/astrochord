@@ -8,7 +8,7 @@ import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { BassSettings } from '$core/bass';
 import { CHORD_SEED } from '$core/rhythm';
 import type { PatternId, Strum } from '$core/rhythm';
-import type { SoundId, SoundInfo } from '$core/sound';
+import type { Envelope, SoundId, SoundInfo } from '$core/sound';
 import { noteName, scaleChords } from '$core/theory';
 import type { Degree, ScaleChord } from '$core/theory';
 import { DEFAULT_METER, bpm, seconds, secondsPerStep, stepsPerBar } from '$core/time';
@@ -111,6 +111,11 @@ function soundOf(id: SoundId): SoundInfo {
   return found;
 }
 
+/** The envelope a sound was made with. */
+export function ownEnvelope(id: SoundId): Envelope {
+  return soundOf(id).envelope;
+}
+
 function notesAt(
   events: readonly NoteEvent[],
   tempo: Bpm,
@@ -127,6 +132,7 @@ function notesAt(
     time: seconds(offset + event.start * stepLength),
     duration: seconds(event.length * stepLength),
     articulation: event.articulation,
+    envelope: ownEnvelope(event.sound),
   }));
 }
 
