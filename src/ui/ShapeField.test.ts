@@ -7,7 +7,7 @@ import type { Envelope, Shape } from '$core/sound';
 import { seconds } from '$core/time';
 import { SOFT_PAD, SYNTH_SOUNDS } from '$playback/synth-catalogue';
 
-import { SHAPE_HINT } from './shape-copy.js';
+import { ENVELOPE_HINTS, SHAPE_HINT } from './shape-copy.js';
 import { valueAt } from './shape-scale.js';
 import ShapeField from './ShapeField.svelte';
 import Theme from './Theme.svelte';
@@ -75,6 +75,7 @@ test('Custom shows the four values, and tapped again changes nothing', async () 
   ]);
   await expect.element(slider('Attack')).toHaveAttribute('aria-valuetext', '2.0 ms');
   await expect.element(slider('Release')).toHaveAttribute('aria-valuetext', '400 ms');
+  await expect.element(slider('Decay')).toHaveAccessibleDescription(ENVELOPE_HINTS.decay);
   sliders.forEach((s) => {
     expect(s.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });

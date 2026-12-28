@@ -38,7 +38,9 @@ export interface SoundEngine {
   /**
    * Throws an Error when the sound is not loaded. A note on a pitch still sounding in the same
    * channel and sound first releases the earlier one at the new start, whichever order the notes
-   * arrive in (see NoteLedger).
+   * arrive in (see NoteLedger). The note's envelope is applied as it is given. When its release is
+   * longer than the sound's own, a later note on the pitch also takes over what still rings of it,
+   * held or ended: it fades over the later note's attack, from 0.1 to 0.4 seconds (ADR 0032).
    */
   play(note: SoundNote): void;
   /** Drops the notes whose time is at or after `time`. */

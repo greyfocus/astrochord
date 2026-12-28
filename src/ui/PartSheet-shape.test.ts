@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import { PARTS } from '$core/arrangement';
 import type { Envelope } from '$core/sound';
 import { seconds } from '$core/time';
+import { TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 
 import { expectInOrder } from './order-fixtures';
@@ -67,6 +68,37 @@ test('another part’s sheet shows that part’s shape', async () => {
     .toHaveAttribute('aria-valuetext', '2.0 ms');
   await screen.rerender({ ...given, part: 'bass' });
   expect(pressed(screen)).toEqual(['Natural']);
+});
+
+test.each(PARTS)('Custom in the %s sheet starts from what its own sound plays', async (part) => {
+  const given = sheetProps(part);
+  const screen = await render(PartSheet, given);
+  const { envelope } = given.studio.soundOf[part];
+
+  await shapeOf(screen).getByRole('button', { name: 'Custom' }).click();
+  expect(given.studio.parts.shapes[part]).toEqual(envelope);
+});
+
+test('Custom follows a new sound of the part', async () => {
+  const given = sheetProps('chords');
+  const screen = await render(PartSheet, given);
+
+  given.studio.setChordPart({ sound: TEST_SOUND_2.id });
+  await shapeOf(screen).getByRole('button', { name: 'Custom' }).click();
+  expect(given.studio.parts.shapes.chords).toEqual(TEST_SOUND_2.envelope);
+});
+
+test('another part has sliders of its own, so that a drag cannot carry over', async () => {
+  const given = sheetProps('chords', {
+    shapes: { ...DEFAULT_PARTS.shapes, chords: CUSTOM, arp: CUSTOM },
+  });
+  const screen = await render(PartSheet, given);
+  const release = screen.getByRole('slider', { name: 'Release' });
+  const dragged = release.element();
+
+  await screen.rerender({ ...given, part: 'arp' });
+  expect(release.element()).not.toBe(dragged);
+  expect(dragged.isConnected).toBe(false);
 });
 
 test('at 320 px nothing of it overflows, and all of it is big enough to tap', async () => {

@@ -29,8 +29,9 @@ function partsOf(idea: Idea, current: Parts): Parts {
 }
 
 /**
- * Replaces the chords, the settings and the parts with the idea's, keeping the levels and one
- * undo point; the same session when they are all equal already.
+ * Replaces the chords, the settings and the parts with the idea's, keeping the levels, the
+ * shapes of the parts it leaves off and one undo point; the same session when they are all equal
+ * already.
  */
 export function applyIdea(session: Session, idea: Idea): Session {
   const { saved } = session;
