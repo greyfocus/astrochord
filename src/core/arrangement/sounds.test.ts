@@ -1,3 +1,4 @@
+import { seconds } from '$core/time';
 import { describe, expect, it } from 'vitest';
 
 import { soundId } from '$core/sound';
@@ -15,6 +16,7 @@ function sound(id: string): SoundInfo {
     articulations: ['sustain'],
     hasPedal: false,
     downloadBytes: 0,
+    envelope: { attack: seconds(0.01), decay: seconds(0.5), sustain: 0.6, release: seconds(0.4) },
     character: 'For tests.',
     family: 'keys',
     credit: null,

@@ -1,6 +1,8 @@
 import type { Brand } from '$core/brand';
 import type { MidiRange } from '$core/theory';
 
+import type { Envelope } from './shape';
+
 /** A sound's identifier: lowercase words joined by hyphens. */
 export type SoundId = Brand<string, 'SoundId'>;
 
@@ -29,6 +31,8 @@ export interface SoundInfo {
   readonly character: string;
   readonly family: SoundFamily;
   readonly range: MidiRange;
+  /** How the sound was made to start and fade (ADR 0032). */
+  readonly envelope: Envelope;
   readonly articulations: readonly Articulation[];
   readonly hasPedal: boolean;
   /** Bytes to download before it can play: 0 for a synthesised sound. */

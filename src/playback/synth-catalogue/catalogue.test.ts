@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NAMED_SHAPES, envelopeOf, isEnvelope, sameShape } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { arpTones } from '$core/arpeggio';
 import { palette } from '$core/harmony';
@@ -84,6 +85,33 @@ describe('SYNTH_SOUNDS', () => {
       ['pluck', 'pluck'],
       ['round-bass', 'bass'],
     ]);
+  });
+
+  it('says how each sound was made to start and fade', () => {
+    expect(
+      SYNTH_SOUNDS.map(({ envelope }) => [
+        envelope.attack,
+        envelope.decay,
+        envelope.sustain,
+        envelope.release,
+      ]),
+    ).toEqual([
+      [0.005, 0.8, 0.35, 1.2],
+      [0.6, 0.4, 0.35, 1.5],
+      [0.002, 0.25, 0, 0.15],
+      [0.008, 0.4, 0.5, 0.12],
+    ]);
+  });
+
+  it.each(SYNTH_SOUNDS)('gives $name a different envelope in every named shape', ({ envelope }) => {
+    const shaped = NAMED_SHAPES.map((shape) => envelopeOf(shape, envelope));
+
+    expect(shaped.every(isEnvelope)).toBe(true);
+    expect(shaped[0]).toEqual(envelope);
+
+    for (const [i, one] of shaped.entries()) {
+      expect(shaped.findIndex((other) => sameShape(one, other))).toBe(i);
+    }
   });
 
   it('says what the round bass is for', () => {

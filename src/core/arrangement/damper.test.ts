@@ -5,7 +5,7 @@ import { pattern } from '$core/rhythm';
 import { soundId, velocity } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { midi, noteName, pitchName, scaleChords } from '$core/theory';
-import { duration, position } from '$core/time';
+import { duration, position, seconds } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
 
 import { arrangeProgression } from '.';
@@ -20,6 +20,7 @@ const sound: SoundInfo = {
   articulations: ['sustain'],
   hasPedal: false,
   downloadBytes: 0,
+  envelope: { attack: seconds(0.01), decay: seconds(0.5), sustain: 0.6, release: seconds(0.4) },
   character: 'For tests.',
   family: 'keys',
   credit: null,

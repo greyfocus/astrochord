@@ -1,3 +1,4 @@
+import { seconds } from '$core/time';
 import { soundId } from '$core/sound';
 import type { SoundFamily, SoundInfo } from '$core/sound';
 import { midi } from '$core/theory';
@@ -19,6 +20,7 @@ export function sound(id: string, family: SoundFamily, range = ANY_RANGE): Sound
     articulations: ['sustain'],
     hasPedal: false,
     downloadBytes: 0,
+    envelope: { attack: seconds(0.01), decay: seconds(0.5), sustain: 0.6, release: seconds(0.4) },
     credit: null,
   };
 }

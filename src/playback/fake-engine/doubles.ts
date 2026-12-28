@@ -42,6 +42,7 @@ export const TEST_SOUND: SoundInfo = {
   articulations: ['sustain'],
   hasPedal: false,
   downloadBytes: 0,
+  envelope: { attack: seconds(0.01), decay: seconds(0.5), sustain: 0.6, release: seconds(0.4) },
   character: 'For tests.',
   credit: null,
 };
@@ -52,6 +53,7 @@ export const TEST_SOUND_2: SoundInfo = {
   id: soundId('test-2'),
   name: 'Second test sound',
   family: 'pluck',
+  envelope: { attack: seconds(0.02), decay: seconds(0.3), sustain: 0.2, release: seconds(0.25) },
 };
 
 /** A sound that goes down to E0, so a bass line in it keeps its own register. */
@@ -60,5 +62,6 @@ export const TEST_BASS: SoundInfo = {
   id: soundId('test-bass'),
   name: 'Test bass',
   family: 'bass',
+  envelope: { attack: seconds(0.015), decay: seconds(0.6), sustain: 0.7, release: seconds(0.1) },
   range: { low: midi(28), high: midi(84) },
 };

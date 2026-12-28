@@ -96,9 +96,9 @@ readonly envelope: Envelope;
 - `core/sound` importing `$core/time` for `Seconds` must make no cycle: `core/time` imports no sound today.
 - `AGENTS.md`, layer rule: the catalogue's list gains `envelope` and ADR 0032. Rule 9: values only one engine needs are now `(envelopes of brightness, tuning)`, and a sound's own envelope is in the catalogue (ADR 0032).
 
-- [ ] **Step 1: Write the failing tests.** `shape.test.ts`: the first table for a pad-like and a pluck-like envelope, written out as numbers; a custom envelope comes back as it is; a sound's own attack of 0 or release of 2.5 s gives, in every shape, an envelope that `isEnvelope` accepts; `isEnvelope` takes both ends of each range and refuses a value past either, `NaN`, a string, a missing field, null; `sameShape` for equal and different envelopes and names. `catalogue.test.ts`: the four envelopes above; for every sound, every named shape gives an envelope inside the ranges, and any two named shapes differ.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core/sound src/playback/synth-catalogue`; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Describe how a sound starts and fades`.
+- [x] **Step 1: Write the failing tests.** `shape.test.ts`: the first table for a pad-like and a pluck-like envelope, written out as numbers; a custom envelope comes back as it is; a sound's own attack of 0 or release of 2.5 s gives, in every shape, an envelope that `isEnvelope` accepts; `isEnvelope` takes both ends of each range and refuses a value past either, `NaN`, a string, a missing field, null; `sameShape` for equal and different envelopes and names. `catalogue.test.ts`: the four envelopes above; for every sound, every named shape gives an envelope inside the ranges, and any two named shapes differ.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core/sound src/playback/synth-catalogue`; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Describe how a sound starts and fades`.
 
 ### Task 2: The player shapes the notes
 
