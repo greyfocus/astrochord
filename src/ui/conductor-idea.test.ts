@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { bpm, DEFAULT_TEMPO } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
-import { NATURAL_SHAPES, START_DELAY } from '$playback/player';
+import { START_DELAY } from '$playback/player';
 import { followMeter } from '$state/progression';
 import {
   BAR,
@@ -30,7 +30,7 @@ test('a new idea while playing is handed over in one call and starts from its fi
   expect(replace).toHaveBeenCalledExactlyOnceWith(
     studio.sequence,
     studio.settings.tempo,
-    NATURAL_SHAPES,
+    studio.parts.shapes,
   );
   expect(setSequence).not.toHaveBeenCalled();
   expect(setTempo).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ test('the old loop goes on at its own tempo, with no position, until the sound a
   expect(replace).toHaveBeenCalledExactlyOnceWith(
     studio.sequence,
     studio.settings.tempo,
-    NATURAL_SHAPES,
+    studio.parts.shapes,
   );
   s.tickThrough(nextBar + AFTER_STEP, nextBar + 2 * AFTER_STEP);
   conductor.poll();
@@ -103,7 +103,7 @@ test('a tempo, meter and part edit while an idea waits are handed over with it, 
   expect(setTempo).not.toHaveBeenCalled();
 
   await arrive();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, NATURAL_SHAPES);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, studio.parts.shapes);
   expect(setSequence).not.toHaveBeenCalled();
   expect(setTempo).not.toHaveBeenCalled();
 });
@@ -171,7 +171,7 @@ test('only the second of two ideas is handed over', async () => {
   studio.applyIdea(idea(TEST_SOUND_2.id, bpm(70)));
   conductor.loopReplaced();
   await arrive();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 70, NATURAL_SHAPES);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 70, studio.parts.shapes);
 });
 
 test('a waiting idea whose sound fails stops the player', async () => {
@@ -229,7 +229,7 @@ test('the Undo of an idea hands over the first loop at its tempo', async () => {
 
   studio.undo();
   conductor.loopReplaced();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(first, DEFAULT_TEMPO, NATURAL_SHAPES);
+  expect(replace).toHaveBeenCalledExactlyOnceWith(first, DEFAULT_TEMPO, studio.parts.shapes);
 });
 
 test('the Undo of an idea to an empty progression stops', async () => {

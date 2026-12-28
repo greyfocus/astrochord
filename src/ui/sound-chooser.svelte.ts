@@ -1,3 +1,4 @@
+import { PARTS } from '$core/arrangement';
 import type { Part } from '$core/arrangement';
 import type { SoundId, SoundInfo } from '$core/sound';
 
@@ -72,6 +73,12 @@ export class SoundChooser {
     this.requests[part]?.controller.abort();
     this.requests[part] = null;
     this.show(part, null);
+  }
+
+  forgetAll(): void {
+    PARTS.forEach((part) => {
+      this.forget(part);
+    });
   }
 
   /** Whether the sound can play without a download. Before audio starts, only the built-in can. */

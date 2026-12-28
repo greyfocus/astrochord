@@ -1,7 +1,5 @@
 import type { PositionMap } from '$core/arrangement';
 
-import { NATURAL_SHAPES } from '$playback/player';
-
 import type { AudioRig } from './audio-link.svelte.js';
 import type { SoundLoader } from './sound-loader.js';
 import type { Studio } from './studio.svelte.js';
@@ -103,7 +101,9 @@ export class LoopSwap {
 
     // A new loop starts from its first bar: there is nothing to follow.
     this.replacing = null;
-    rig.player.replace(this.studio.sequence, this.studio.settings.tempo, NATURAL_SHAPES);
+    const { sequence, settings, parts } = this.studio;
+
+    rig.player.replace(sequence, settings.tempo, parts.shapes);
   }
 
   private finish(rig: AudioRig, ready: boolean, follow: PositionMap | undefined): void {

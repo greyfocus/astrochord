@@ -5,7 +5,6 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { MAX_CHORDS } from '$state/progression';
 import { holdsParts } from '$state/session';
 import { TEST_SOUND } from '$playback/fake-engine';
-import { NATURAL_SHAPES } from '$playback/player';
 import type { Actions } from './actions.js';
 import { IN_BAR_2, minorRiff, playing, settle } from './app-fixtures';
 import { BIG_SOUND, chordOn, controls, gatedView, stopped } from './conductor-fixtures';
@@ -215,14 +214,14 @@ test('a new idea, and its Undo, start the loop again from its first bar at its t
     expect(replace).toHaveBeenLastCalledWith(
       studio.sequence,
       studio.settings.tempo,
-      NATURAL_SHAPES,
+      studio.parts.shapes,
     );
   });
 
   actions.undo();
   expect(anew).toHaveBeenCalledTimes(2);
   await vi.waitFor(() => {
-    expect(replace).toHaveBeenLastCalledWith(studio.sequence, tempo, NATURAL_SHAPES);
+    expect(replace).toHaveBeenLastCalledWith(studio.sequence, tempo, studio.parts.shapes);
   });
   expect(replace).toHaveBeenCalledTimes(2);
   expect(inPlace).not.toHaveBeenCalled();

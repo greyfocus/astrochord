@@ -1,8 +1,7 @@
 import { PARTS, arrangePair, arrangePreview } from '$core/arrangement';
 import type { Part, PositionMap } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
-import { DEFAULT_SHAPE } from '$core/sound';
-import type { SoundInfo } from '$core/sound';
+import type { Shape, SoundInfo } from '$core/sound';
 import { stepsPerBar } from '$core/time';
 import type { Position } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
@@ -13,10 +12,11 @@ import { LoopSwap } from './loop-swap.js';
 import { SoundLoader } from './sound-loader.js';
 import type { Studio } from './studio.svelte.js';
 
-/** A tapped or inserted chord as it will sound in the loop, with the sound it is struck in. */
+/** A tapped or inserted chord as it will sound in the loop, with the sound and shape it is struck in. */
 interface Preview {
   readonly notes: readonly VoicedNote[];
   readonly sound: SoundInfo;
+  readonly shape: Shape;
 }
 
 /**
@@ -64,7 +64,7 @@ export class Conductor {
   /** Plays a chord on its own, adding nothing: a tap on a full progression. */
   hearChord(chord: Chord): void {
     const pending = this.link.get();
-    const preview = { notes: this.studio.tapVoicing(chord), sound: this.studio.chordSound };
+    const preview = this.asChordPart(this.studio.tapVoicing(chord));
 
     this.latestTap += 1;
     this.latestPair += 1;
@@ -103,7 +103,7 @@ export class Conductor {
 
     if (first === undefined || second === undefined) return voicings;
 
-    const sound = this.studio.chordSound;
+    const { sound, shape } = this.asChordPart([]);
     const pair = arrangePair({ first, second, sound, meter: this.studio.settings.meter });
 
     // A Play, tap or insert still waiting for its sounds neither starts over the pair nor stops it.
@@ -121,7 +121,7 @@ export class Conductor {
       if (!ready || ticket !== this.latestPair || rig !== this.link.rig) return;
 
       this.stopPlayer(rig);
-      rig.player.preview(pair, this.studio.settings.tempo, DEFAULT_SHAPE);
+      rig.player.preview(pair, this.studio.settings.tempo, shape);
       this.pairSounding = true;
     });
 
@@ -159,6 +159,7 @@ export class Conductor {
       PARTS.forEach((part) => {
         rig.player.setLevel(part, this.studio.parts.levels[part]);
       });
+      rig.player.setShapes(this.studio.parts.shapes);
       rig.player.play(this.studio.sequence, this.studio.settings.tempo);
       this.refreshPlaying(rig.player.isPlaying());
     });
@@ -204,6 +205,14 @@ export class Conductor {
   /** A level needs no new sequence: it goes to the part's channel, sounding notes included. */
   levelChanged(part: Part): void {
     this.link.rig?.player.setLevel(part, this.studio.parts.levels[part]);
+  }
+
+  /** A shape needs no new sequence: the part's next notes have it. */
+  shapesChanged(): void {
+    // A waiting loop brings its shapes with it; the old one keeps its own until then.
+    if (this.loop.pending) return;
+
+    this.link.rig?.player.setShapes(this.studio.parts.shapes);
   }
 
   tempoChanged(): void {
@@ -277,15 +286,20 @@ export class Conductor {
   private previewOf(index: number): Preview | null {
     const notes = this.studio.voicings[index];
 
-    return notes === undefined ? null : { notes, sound: this.studio.chordSound };
+    return notes === undefined ? null : this.asChordPart(notes);
   }
 
-  private preview(rig: AudioRig, { notes, sound }: Preview): void {
+  /** These notes as the chord part sounds them now. */
+  private asChordPart(notes: readonly VoicedNote[]): Preview {
+    return { notes, sound: this.studio.chordSound, shape: this.studio.parts.shapes.chords };
+  }
+
+  private preview(rig: AudioRig, { notes, sound, shape }: Preview): void {
     const { meter, tempo } = this.studio.settings;
 
     // A pair's second chord must not land over the preview.
     this.stopPair(rig);
-    rig.player.preview(arrangePreview({ notes, sound, meter }), tempo, DEFAULT_SHAPE);
+    rig.player.preview(arrangePreview({ notes, sound, meter }), tempo, shape);
   }
 
   /** Silences a pair that may still sound; a running loop was started after it, which already did. */

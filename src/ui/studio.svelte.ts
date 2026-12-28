@@ -13,7 +13,7 @@ import { matchPreset } from '$core/presets';
 import type { Preset } from '$core/presets';
 import type { Random } from '$core/random';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
-import type { Level, SoundId, SoundInfo } from '$core/sound';
+import type { Level, Shape, SoundId, SoundInfo } from '$core/sound';
 import type { Bpm, Meter } from '$core/time';
 import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
@@ -156,6 +156,10 @@ export class Studio {
 
   setLevel(part: Part, level: Level): boolean {
     return this.apply(transitions.setLevel(this.session, part, level));
+  }
+
+  setShape(part: Part, shape: Shape): boolean {
+    return this.apply(transitions.setShape(this.session, part, shape));
   }
 
   setTonic(tonic: PitchClass): boolean {
