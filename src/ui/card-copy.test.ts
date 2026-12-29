@@ -8,6 +8,7 @@ test('heads each detail and says what an empty progression card is for', () => {
     presets: 'Presets',
     menu: 'Menu',
     loops: 'Your loops',
+    export: 'Export',
   });
   expect(PROGRESSION_EMPTY).toBe('Add chords to see why they work together.');
 });

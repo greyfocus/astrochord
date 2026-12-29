@@ -39,7 +39,7 @@
   let root = $state<HTMLElement>();
 
   /** What opens in the pane and the sheet alike. */
-  const OWN_CARDS = ['presets', 'menu', 'loops'] as const;
+  const OWN_CARDS = ['presets', 'menu', 'loops', 'export'] as const;
 
   const selected = $derived(studio.selected);
   const chord = $derived(selected === null ? undefined : studio.chords[selected]);

@@ -7,6 +7,8 @@ import viteConfig from './vite.config.ts';
 export const COVERAGE_EXCLUSIONS = [
   // App wiring: creates the AudioContext and the engine, covered by the browser tests.
   'src/main.ts',
+  // The page to print's wiring: finds the element and mounts, covered by the browser tests.
+  'src/print.ts',
   // Command-line shells: read files, logic is in scripts/lib and unit-tested;
   // run by `npm run check` in the hook and CI.
   'scripts/check-dependencies.ts',

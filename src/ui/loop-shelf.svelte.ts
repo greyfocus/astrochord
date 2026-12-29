@@ -72,7 +72,8 @@ export class LoopShelf {
   private readonly comparable = $derived(
     this.loops.map((loop) => ({ loop, content: contentOf(loop.content, this.studio.catalogue) })),
   );
-  private readonly working = $derived.by(() => {
+  /** The working loop as it would be kept. */
+  readonly working = $derived.by(() => {
     const { settings, progression, parts, catalogue } = this.studio;
 
     return contentOf({ settings, progression, parts }, catalogue);

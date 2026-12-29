@@ -1,31 +1,41 @@
-// Writes the default theme into index.html at build and dev time, so the page has its colours
-// before the JavaScript runs (ADR 0026).
+// Writes each page's colours into it at build and dev time, so it has them before the JavaScript
+// runs (ADR 0026): the default theme into the app, and the page to print its own (ADR 0033).
 import type { Plugin } from 'vite';
-import { DEFAULT_THEME, themePage } from '../src/ui/themes.ts';
-import type { ThemeDef } from '../src/ui/themes.ts';
+import { DEFAULT_THEME, PRINT_PAGE, themePage } from '../src/ui/themes.ts';
+import type { PageColours } from '../src/ui/themes.ts';
 
 const ROOT_TAG = '<html';
 const EMPTY_THEME_COLOUR = '<meta name="theme-color" content=""';
 
-function fill(html: string, anchor: string, replacement: string): string {
-  if (!html.includes(anchor)) throw new Error(`index.html has no '${anchor}' for the theme`);
+/** By the path Vite gives it. Only these: Vitest sends its own test page through here too. */
+const PAGES: ReadonlyMap<string, PageColours> = new Map([
+  ['/index.html', DEFAULT_THEME],
+  ['/print.html', PRINT_PAGE],
+]);
+
+function fill(html: string, file: string, anchor: string, replacement: string): string {
+  if (!html.includes(anchor)) throw new Error(`${file} has no '${anchor}' for the theme`);
 
   return html.replace(anchor, replacement);
 }
 
-export function themeHtml(html: string, theme: ThemeDef): string {
-  const { id, properties, themeColour } = themePage(theme);
+/** `file` names the page in the errors. */
+export function themeHtml(html: string, page: PageColours, file: string): string {
+  const { id, properties, themeColour } = themePage(page);
   const style = properties.map(([name, value]) => `${name}: ${value};`).join(' ');
-  const rooted = fill(html, ROOT_TAG, `${ROOT_TAG} data-theme="${id}" style="${style}"`);
+  const rooted = fill(html, file, ROOT_TAG, `${ROOT_TAG} data-theme="${id}" style="${style}"`);
+  const tag = EMPTY_THEME_COLOUR.replace('""', `"${themeColour}"`);
 
-  return fill(rooted, EMPTY_THEME_COLOUR, EMPTY_THEME_COLOUR.replace('""', `"${themeColour}"`));
+  return fill(rooted, file, EMPTY_THEME_COLOUR, tag);
 }
 
 export function themeHtmlPlugin(): Plugin {
   return {
     name: 'astrochord-theme-html',
-    // Only the app's page: Vitest sends its own test page through here too.
-    transformIndexHtml: (html, { path }) =>
-      path === '/index.html' ? themeHtml(html, DEFAULT_THEME) : html,
+    transformIndexHtml: (html, { path }) => {
+      const page = PAGES.get(path);
+
+      return page === undefined ? html : themeHtml(html, page, path.slice(1));
+    },
   };
 }

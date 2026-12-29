@@ -5,6 +5,15 @@ import { themeHtmlPlugin } from './scripts/theme-html.ts';
 
 export default defineConfig({
   plugins: [svelte(), themeHtmlPlugin()],
+  build: {
+    rolldownOptions: {
+      // The app, and the page to print (ADR 0033).
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        print: fileURLToPath(new URL('./print.html', import.meta.url)),
+      },
+    },
+  },
   resolve: {
     alias: {
       $core: fileURLToPath(new URL('./src/core', import.meta.url)),

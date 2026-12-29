@@ -8,19 +8,21 @@ const credited = {
   credit: { author: 'A', source: 'S', licence: 'CC-BY-4.0' },
 };
 
-async function mount() {
+async function mount(empty = false) {
   const onstartagain = vi.fn();
+  const onexport = vi.fn();
   const screen = await render(MenuCard, {
     sounds: [TEST_SOUND, credited],
     kept: 0,
-    empty: false,
+    empty,
     onsave: vi.fn(),
     onloops: vi.fn(),
+    onexport,
     onstartagain,
   });
   const button = (name: string) => screen.getByRole('button', { name, exact: true });
 
-  return { onstartagain, screen, button };
+  return { onstartagain, onexport, screen, button };
 }
 
 test('Start again asks to start again', async () => {
@@ -58,4 +60,18 @@ test('About Astrochord says what it is and links to the source', async () => {
   await expect
     .element(screen.getByRole('link', { name: 'Source code on GitHub' }))
     .toHaveAttribute('href', 'https://github.com/greyfocus/Astrochord');
+});
+
+test('Export asks for the export card', async () => {
+  const { onexport, button } = await mount();
+
+  await button('Export').click();
+  expect(onexport).toHaveBeenCalledOnce();
+});
+
+test('with no chords Export is disabled, under the one line that says why', async () => {
+  const { screen, button } = await mount(true);
+
+  await expect.element(button('Export')).toBeDisabled();
+  await expect.element(screen.getByText('Add a chord first.')).toBeVisible();
 });
