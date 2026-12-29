@@ -85,13 +85,13 @@ function busy(): Session {
     },
   } as const;
 
-  return { saved, selected: 2, undo: null };
+  return { saved, selected: 2, undo: null, origin: null };
 }
 
 describe('applyIdea', () => {
   it('lands every value, keeps the levels and selects no chord', () => {
     const before = busy();
-    const next = applyIdea(before, IDEA);
+    const next = applyIdea(before, IDEA, 'Bright pop');
     const { settings, progression, parts } = next.saved;
 
     expect(settings).toEqual({
@@ -110,7 +110,7 @@ describe('applyIdea', () => {
   });
 
   it('copies the chords', () => {
-    const { progression } = applyIdea(busy(), IDEA).saved;
+    const { progression } = applyIdea(busy(), IDEA, 'Bright pop').saved;
 
     for (const [i, ref] of progression.entries()) expect(ref).not.toBe(IDEA.progression[i]);
   });
@@ -122,23 +122,23 @@ describe('applyIdea', () => {
       const { parts } = start.saved;
       const kept = { ...parts[part], on: true };
       const before = { ...start, saved: { ...start.saved, parts: { ...parts, [part]: kept } } };
-      const next = applyIdea(before, { ...IDEA, [part]: null });
+      const next = applyIdea(before, { ...IDEA, [part]: null }, 'Bright pop');
 
       expect(next.saved.parts[part]).toEqual({ ...kept, on: false });
     },
   );
 
   it('replaces a saved sound on a part it uses, not on one it leaves off', () => {
-    const next = applyIdea(busy(), { ...IDEA, bass: null });
+    const next = applyIdea(busy(), { ...IDEA, bass: null }, 'Bright pop');
 
     expect(next.saved.parts.chords.sound).toBe(soundId('pad'));
     expect(next.saved.parts.bass.sound).toBe(soundId('gone'));
   });
 
   it('returns the same session when every value is equal already', () => {
-    const once = applyIdea(busy(), IDEA);
+    const once = applyIdea(busy(), IDEA, 'Bright pop');
 
-    expect(applyIdea(once, IDEA)).toBe(once);
+    expect(applyIdea(once, IDEA, 'Bright pop')).toBe(once);
   });
 
   it.each<[string, (s: Session) => Session]>([
@@ -148,9 +148,9 @@ describe('applyIdea', () => {
     ['the arpeggiator', (s) => setArp(s, { rate: '1/4' })],
     ['the bass', (s) => setBass(s, { rhythm: 'eighths' })],
   ])('applies again after %s changed, and Undo gives the change back', (_name, change) => {
-    const applied = applyIdea(busy(), IDEA);
+    const applied = applyIdea(busy(), IDEA, 'Bright pop');
     const changed = change(applied);
-    const again = applyIdea(changed, IDEA);
+    const again = applyIdea(changed, IDEA, 'Bright pop');
 
     expect(changed.saved).not.toEqual(applied.saved);
     expect(again.saved).toEqual(applied.saved);
@@ -159,7 +159,7 @@ describe('applyIdea', () => {
 
   it('is undone as a whole', () => {
     const before = busy();
-    const restored = undo(applyIdea(before, IDEA));
+    const restored = undo(applyIdea(before, IDEA, 'Bright pop'));
 
     expect(restored.saved).toEqual(before.saved);
     expect(restored.selected).toBeNull();
@@ -168,7 +168,7 @@ describe('applyIdea', () => {
 
   it('keeps a level changed since through Undo', () => {
     const before = busy();
-    const quieter = setLevel(applyIdea(before, IDEA), 'chords', level(20));
+    const quieter = setLevel(applyIdea(before, IDEA, 'Bright pop'), 'chords', level(20));
     const { parts } = before.saved;
 
     expect(undo(quieter).saved).toEqual({
@@ -181,8 +181,8 @@ describe('applyIdea', () => {
 type Point = 'idea' | 'replaced' | 'cleared' | 'startedAgain';
 
 const POINTS: Readonly<Record<Point, () => Session>> = {
-  idea: () => applyIdea(busy(), IDEA),
-  replaced: () => replaceProgression(busy(), [five, four], 'major'),
+  idea: () => applyIdea(busy(), IDEA, 'Bright pop'),
+  replaced: () => replaceProgression(busy(), [five, four], { scale: 'major', origin: 'Axis' }),
   cleared: () => clear(busy()),
   startedAgain: () => startAgain(busy()),
 };

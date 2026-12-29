@@ -176,3 +176,26 @@ test('does not draw a sound that is still arriving', async () => {
   expect(drawn).toContain(HUGE_SOUND.id);
   expect(drawn).not.toContain(BIG_SOUND.id);
 });
+
+test('names what an idea came from: the recipe, or the preset loaded', () => {
+  const { studio, ideas: made } = ideas();
+
+  made.roll();
+  expect(studio.origin).toBe(lastOf(made).recipe.name);
+
+  made.loadPreset(AXIS);
+  expect(studio.origin).toBe(AXIS.name);
+
+  made.rollStyle(lastOf(made).recipe.style);
+  expect(studio.origin).toBe(lastOf(made).recipe.name);
+});
+
+test('the studio names a preset loaded without a style, and nothing after Roll chords', () => {
+  const { studio } = ideas();
+
+  studio.loadPreset(AXIS);
+  expect(studio.origin).toBe(AXIS.name);
+
+  studio.rollProgression();
+  expect(studio.origin).toBeNull();
+});

@@ -8,6 +8,9 @@ export interface UndoPoint {
   readonly progression: Progression;
   readonly settings: Partial<Settings>;
   readonly parts: Partial<Parts>;
+  readonly origin: string | null;
+  /** Whether opening a saved loop made it: opening another then leaves it. */
+  readonly opened: boolean;
 }
 
 /** Whether it puts back a part's settings, so that a download must not land on them. */

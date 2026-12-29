@@ -73,11 +73,13 @@ describe('setShape', () => {
 });
 
 describe('an idea and the shapes', () => {
-  const applied = applyIdea(shaped, IDEA);
+  const applied = applyIdea(shaped, IDEA, 'Bright pop');
 
   it('makes the parts it uses Natural and keeps the shape of one it leaves off', () => {
     expect(shapesOf(applied)).toEqual({ chords: 'natural', arp: 'natural', bass: 'long-tail' });
-    expect(shapesOf(applyIdea(shaped, { ...IDEA, arp: null, bass: DEFAULT_PARTS.bass }))).toEqual({
+    expect(
+      shapesOf(applyIdea(shaped, { ...IDEA, arp: null, bass: DEFAULT_PARTS.bass }, 'Bright pop')),
+    ).toEqual({
       chords: 'natural',
       arp: CUSTOM,
       bass: 'natural',
@@ -89,9 +91,9 @@ describe('an idea and the shapes', () => {
   });
 
   it('is the same session applied again, unless a shape changed in between', () => {
-    expect(applyIdea(applied, IDEA)).toBe(applied);
+    expect(applyIdea(applied, IDEA, 'Bright pop')).toBe(applied);
 
-    const again = applyIdea(setShape(applied, 'arp', 'short'), IDEA);
+    const again = applyIdea(setShape(applied, 'arp', 'short'), IDEA, 'Bright pop');
 
     expect(shapesOf(again).arp).toBe('natural');
     expect(shapesOf(undo(again)).arp).toBe('short');
@@ -119,7 +121,7 @@ describe('the other replacements and the shapes', () => {
   it.each([
     ['Clear', clear],
     // Roll chords, and a preset that leaves the parts alone, replace the chords this way.
-    ['Roll chords', (session: Session) => replaceProgression(session, [five, five])],
+    ['Roll chords', (session: Session) => replaceProgression(session, [five, five], null)],
   ])('%s can still be undone after a shape changed, and leaves it', (_, replace) => {
     const next = setShape(replace(shaped), 'chords', 'short');
 

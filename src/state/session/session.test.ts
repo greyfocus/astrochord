@@ -36,7 +36,7 @@ function withChords(selected: number | null): Session {
 
 describe('sessionFrom', () => {
   it('starts with nothing selected', () => {
-    expect(start).toEqual({ saved: DEFAULT_STATE, selected: null, undo: null });
+    expect(start).toEqual({ saved: DEFAULT_STATE, selected: null, undo: null, origin: null });
   });
 });
 

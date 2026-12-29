@@ -32,7 +32,9 @@ export class Ideas {
 
   /** As `roll`, for the preset in its style, in the home note chosen. */
   loadPreset(preset: Preset): boolean {
-    return this.give(presetIdea(preset, this.studio.settings.tonic, this.playable()));
+    const idea = presetIdea(preset, this.studio.settings.tonic, this.playable());
+
+    return this.give(idea, preset.name);
   }
 
   private dice(): IdeaDice {
@@ -53,9 +55,9 @@ export class Ideas {
     return idea === null ? null : { recipe: idea.recipe.id, pattern: idea.chords.pattern };
   }
 
-  private give(idea: Idea): boolean {
+  private give(idea: Idea, origin?: string): boolean {
     this.lastIdea = idea;
 
-    return this.studio.applyIdea(idea);
+    return this.studio.applyIdea(idea, origin);
   }
 }
