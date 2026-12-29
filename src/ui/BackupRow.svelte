@@ -2,7 +2,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
 
-  import { afterFrame } from './after-frame.js';
   import { handOver } from './hand-over.js';
   import type { LoopShelf } from './loop-shelf.svelte.js';
   import { BACK_UP_LABEL, NO_FILE, RESTORE_LABEL } from './loops-copy.js';
@@ -20,9 +19,6 @@
   let input = $state<HTMLInputElement>();
   /** Whether a file is still being handed over: a second share would fail, and download. */
   let handing = false;
-
-  /** Once the notice has been drawn empty, so that the same words are announced again. */
-  const drawn = () => new Promise<void>((resolve) => void afterFrame(resolve));
 
   async function handBackUp(): Promise<void> {
     shelf.say('');
@@ -43,7 +39,6 @@
 
     if (handed === 'cancelled') return;
 
-    await drawn();
     shelf.say(handed === 'done' ? backup.done : NO_FILE);
     onsaid();
   }
@@ -73,7 +68,6 @@
     // A file that cannot be read is no backup.
     const text = await file.text().catch(() => '');
 
-    await drawn();
     shelf.restore(text);
     onsaid();
   }

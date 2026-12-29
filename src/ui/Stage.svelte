@@ -87,8 +87,8 @@
   const unseenLine = $derived(bars === 0 || (covered && (loaded === null || aside)));
   /**
    * Each hint until what it names is tapped; none over a loaded preset or loop or a new idea,
-   * behind a sheet or with every part off. While playing on wide, the position leaves room for the first
-   * only.
+   * behind a sheet or with every part off. While playing on wide, the position leaves room for
+   * the first only.
    */
   const hint = $derived.by(() => {
     if (bars === 0 || covered || message !== '') return '';
