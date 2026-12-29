@@ -49,6 +49,10 @@ export const NEWER_LIST =
 export const DAMAGED_LIST =
   "Your loops couldn't be read. Restore them from a backup if you have one.";
 
+export const BACK_UP_LABEL = 'Back up to a file';
+
+export const RESTORE_LABEL = 'Restore from a file';
+
 export const NO_FILE = "Couldn't make the file. Try again.";
 
 /** Said on the stage after a kept loop opens, before its Undo. */

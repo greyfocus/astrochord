@@ -1,7 +1,8 @@
-<!-- Your loops: the save button, what was just done, the kept loops and where they are kept. -->
+<!-- Your loops: the save button, what was just done, the kept loops and how to keep them safe. -->
 <script lang="ts">
   import { tick } from 'svelte';
 
+  import BackupRow from './BackupRow.svelte';
   import LoopRow from './LoopRow.svelte';
   import type { LoopShelf } from './loop-shelf.svelte.js';
   import {
@@ -164,6 +165,7 @@
     <p>{unreadableLine(shelf.unreadable)}</p>
   {/if}
   <p class="hint">{KEPT_HINT}</p>
+  <BackupRow {shelf} onsaid={() => void showNotice()} {onfocusheading} />
 </div>
 
 <style>

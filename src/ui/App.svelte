@@ -101,13 +101,15 @@
   }
 
   // The list is read as the menu or Your loops opens, and its Undo and notice go as the latter
-  // closes. On the kind alone: a tablet turned builds the card anew, which changes neither.
+  // closes. The menu, the one way back, drops what was said since. On the kind alone: a tablet turned builds the card anew, which changes neither.
   $effect(() => {
     const kind = detailKind;
 
     if (kind !== 'menu' && kind !== 'loops') return;
 
     untrack(() => {
+      if (kind === 'menu') shelf.leave();
+
       shelf.refresh();
     });
 

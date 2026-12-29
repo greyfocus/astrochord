@@ -304,9 +304,9 @@ export function handOver(file: File, browser?: { readonly window: Window; readon
 - The download is a link with `download` and an object URL, clicked, removed, and the URL revoked a minute later; a throw is `failed`.
 - `BackupRow` holds the two buttons, a hidden file input (`accept=".json,application/json"`), and says `done`, nothing, or `Couldn't make the file. Try again.` through `shelf.say`. The input is emptied after each choice, so that the same file can be chosen again. A file that cannot be read counts as not a backup.
 
-- [ ] **Step 1: Write the failing tests,** with a stand-in browser: shared, cancelled (no notice, no download), failed then downloaded, cannot share, a mouse that can share downloads, a download that throws; the file's name, type and text. Component: disabled with nothing readable to back up; a restore through the input gives the counts, twice the same file too; a picture, a newer file and an empty file give their messages.
-- [ ] **Step 2: Run** both files; they fail. **Step 3: Implement.** README: backup and restore.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Back loops up to a file`.
+- [x] **Step 1: Write the failing tests,** with a stand-in browser: shared, cancelled (no notice, no download), failed then downloaded, cannot share, a mouse that can share downloads, a download that throws; the file's name, type and text. Component: disabled with nothing readable to back up; a restore through the input gives the counts, twice the same file too; a picture, a newer file and an empty file give their messages.
+- [x] **Step 2: Run** both files; they fail. **Step 3: Implement.** README: backup and restore.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Back loops up to a file`.
 
 ### Task 9: The page's layout
 

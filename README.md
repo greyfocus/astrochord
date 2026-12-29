@@ -21,7 +21,7 @@ What you can try now:
 - See how a chord is built from intervals, and read your whole progression explained chord by chord.
 - Tap New idea for a whole loop, with chords, tempo, rhythms and sounds that suit each other. Start from one of thirty presets in six styles, which play in their style or change only the chords and scale. Roll chords changes only the chords. Roll a random voicing and pattern, or roll the arpeggiator's random notes or invented riff, or the chords' invented rhythm, again, and note down or type a seed to get a riff or rhythm back. Undo brings back what New idea, a preset or Roll chords replaced, or a cleared progression, and Start again in the menu clears the chords and resets the parts, with Undo too.
 - Close the page and find it all again on your next visit.
-- Keep the loops you like: Save this loop in the menu (☰) puts one in Your loops, to open, rename or delete any day. Opening one replaces the loop you have, with Undo. They are kept in this browser.
+- Keep the loops you like: Save this loop in the menu (☰) puts one in Your loops, to open, rename or delete any day. Opening one replaces the loop you have, with Undo. They are kept in this browser, which may clear them, so Back up to a file there gives one file with all of them (on a phone or tablet whose browser can share it, through the share sheet), and Restore from a file adds back the ones that are missing, here or on another device.
 
 Run it locally: `sh scripts/setup.sh`, then `npm run dev` (Node 24).
 
