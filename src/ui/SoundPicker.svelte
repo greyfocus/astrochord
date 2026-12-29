@@ -56,10 +56,8 @@
   }
 
   /** Play lets the sounds be heard as they are chosen, so using it leaves the list as it is. */
-  const atPlay = (target: Element): boolean => target.closest('.play') !== null;
-
-  function leave(target: EventTarget | null): void {
-    if (!(target instanceof Element) || atPlay(target)) return;
+  function leave({ target }: Event): void {
+    if (!(target instanceof Element) || target.closest('.play') !== null) return;
 
     if (box?.contains(target) === false) open = false;
   }
@@ -68,7 +66,8 @@
   function escape(event: KeyboardEvent): void {
     if (!open || event.key !== 'Escape') return;
 
-    if (event.target instanceof Element && atPlay(event.target)) return;
+    // What opened over the page since has it first.
+    if (event.target instanceof Element && event.target.closest('dialog') !== null) return;
 
     event.preventDefault();
     close();
@@ -118,21 +117,17 @@
 </script>
 
 <svelte:window
-  onpointerdown={(event: PointerEvent) => {
-    leave(event.target);
+  onpointerdown={leave}
+  onfocusin={(event: FocusEvent) => {
+    // The heading is given it as the sound opens, when a download already shows in the list.
+    if (!(event.target instanceof HTMLHeadingElement)) leave(event);
   }}
   onkeydowncapture={escape}
 />
 
 <div class="field">
   <span id="{id}-label">{SOUND_FIELD_LABEL}</span>
-  <div
-    class="box"
-    bind:this={box}
-    onfocusout={(event: FocusEvent) => {
-      leave(event.relatedTarget);
-    }}
-  >
+  <div class="box" bind:this={box}>
     <button
       type="button"
       class="choice toggle"

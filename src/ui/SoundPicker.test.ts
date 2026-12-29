@@ -242,11 +242,34 @@ test('the focus leaving the list closes it, but not for Play', async () => {
   await toggle(screen).click();
   row(screen, 'Big sound').element().focus();
   play.querySelector('button')?.focus();
-  // Escape there is for what holds the picker.
-  await userEvent.keyboard('{Escape}');
   await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'true');
-  row(screen, 'Big sound').element().focus();
+  // On from Play, it is left for good.
   outside.focus();
   await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'false');
   expect(document.activeElement).toBe(outside);
+  await toggle(screen).click();
+  play.querySelector('button')?.focus();
+  // Escape at Play closes the list, and only the list.
+  await userEvent.keyboard('{Escape}');
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(toggle(screen)).toHaveFocus();
+});
+
+test('Escape in a dialog opened over the list is the dialog’s, and a heading’s focus is no leaving', async () => {
+  const screen = await render(SoundPicker, props());
+  const dialog = document.createElement('dialog');
+  const heading = document.createElement('h2');
+
+  heading.tabIndex = -1;
+  dialog.innerHTML = '<button>Close</button>';
+  screen.container.append(heading, dialog);
+  await toggle(screen).click();
+  heading.focus();
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'true');
+
+  const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+  dialog.querySelector('button')?.dispatchEvent(escape);
+  expect(escape.defaultPrevented).toBe(false);
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'true');
 });

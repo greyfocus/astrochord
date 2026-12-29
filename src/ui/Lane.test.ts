@@ -164,7 +164,7 @@ test.each(['chords', 'arp'] as const)(
 const expander = (container: Element) =>
   container.querySelector<HTMLElement>('[data-focus-key="roll-arp"]');
 
-test('a lane that is on has a ⤢ that opens its notes, not the sheet', async () => {
+test('a lane that is on has a ⤢ that opens the large ones, not the panel', async () => {
   const given = props('arp');
   const screen = await mount(given);
   const button = screen.getByRole('button', { name: 'Larger arp notes' });
