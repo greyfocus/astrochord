@@ -8,7 +8,7 @@ import type { Settings } from '$state/settings';
 
 export type ChordTab = 'next' | 'built' | 'why';
 
-/** The line said after a preset or a new idea, with what it left. */
+/** The line said after a preset, a new idea or an opened loop, with what it left. */
 export interface Loaded {
   readonly text: string;
   readonly point: UndoPoint;
@@ -16,7 +16,10 @@ export interface Loaded {
   readonly parts: Parts;
 }
 
-/** Whether the line still holds: until the next change of anything but a level. */
+/**
+ * Whether the line still holds: until the next change. A level is no change here, except after an
+ * opened loop, whose Undo point holds the levels.
+ */
 export function stillHolds(
   loaded: Loaded,
   now: {
@@ -53,7 +56,8 @@ export type Detail =
   | PartDetail
   | { readonly kind: 'key' }
   | { readonly kind: 'presets' }
-  | { readonly kind: 'menu' };
+  | { readonly kind: 'menu' }
+  | { readonly kind: 'loops' };
 
 // The `data-focus-key`s of the buttons there is one of.
 /** The compact layout's key button, and the key select that takes its place on wide screens. */
@@ -66,6 +70,9 @@ export const PLAY_KEY = 'play';
 
 /** The `data-focus-key` of a progression's `+` tile. */
 export const PLUS_KEY = 'plus';
+
+/** The `data-focus-key` of a kept loop's name. */
+export const loopKey = (id: string): string => `loop-${id}`;
 
 /** The `data-focus-key` of the empty progression's New idea. */
 export const START_IDEA_KEY = 'start-idea';
@@ -93,7 +100,8 @@ const hasBox = (element: HTMLElement | null): element is HTMLElement =>
 
 /** The element carrying this `data-focus-key`, if it is on the page. */
 export const keyed = (key: string): HTMLElement | null =>
-  document.querySelector<HTMLElement>(`[data-focus-key="${key}"]`);
+  // Escaped: a loop's identity comes from a file, and may hold anything.
+  document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(key)}"]`);
 
 /** Focuses without scrolling; what a closing sheet still hides, once it shows again. */
 function focusInPlace(element: HTMLElement): void {
@@ -127,6 +135,11 @@ export class Reveal {
   keptBar: number | null = $state(null);
   /** The part whose large notes cover the page; null when closed. */
   roll: Part | null = $state(null);
+  /**
+   * The `data-focus-key` that takes the focus instead of the heading of the detail now opening.
+   * Not state: clearing it must not move the focus again.
+   */
+  landing: string | null = null;
   private opener: HTMLElement | null = null;
   private rollOpener: HTMLElement | null = null;
 

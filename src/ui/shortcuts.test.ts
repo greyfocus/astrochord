@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { spaceTogglesPlay } from './shortcuts.js';
+import { composing, spaceTogglesPlay } from './shortcuts.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -54,4 +54,12 @@ test.each(['ctrlKey', 'metaKey', 'altKey', 'shiftKey'])('not with %s held', (mod
 
 test('only Space', () => {
   expect(onTarget('', { key: 'Enter' })).toBe(false);
+});
+
+test.each([
+  [{ isComposing: true }, true],
+  [{ keyCode: 229 }, true],
+  [{ keyCode: 27 }, false],
+])('composing with %o: %s', (init, expected) => {
+  expect(composing(new KeyboardEvent('keydown', init))).toBe(expected);
 });

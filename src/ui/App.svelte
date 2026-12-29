@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+
   import type { SoundCatalogue } from '$core/arrangement';
   import type { Random } from '$core/random';
   import { loadState, saveState } from '$state/saved';
@@ -12,6 +14,8 @@
   import Keyboard from './Keyboard.svelte';
   import DetailView from './DetailView.svelte';
   import { Layout } from './layout.svelte.js';
+  import { LoopShelf } from './loop-shelf.svelte.js';
+  import type { Keeper } from './loop-shelf.svelte.js';
   import NoteList from './NoteList.svelte';
   import PlayBar from './PlayBar.svelte';
   import { Reveal } from './reveal.svelte.js';
@@ -20,7 +24,7 @@
   import Shell from './Shell.svelte';
   import { shownBar } from './shown-bar.js';
   import { SoundChooser } from './sound-chooser.svelte.js';
-  import { spaceTogglesPlay } from './shortcuts.js';
+  import { composing, spaceTogglesPlay } from './shortcuts.js';
   import Stage from './Stage.svelte';
   import { positionLabel, STATUS_TEXT } from './stage-copy.js';
   import { Studio } from './studio.svelte.js';
@@ -32,11 +36,13 @@
     store,
     catalogue,
     random,
+    keeper,
   }: {
     connectAudio: ConnectAudio;
     store: KeyValueStore | null;
     catalogue: SoundCatalogue;
     random: Random;
+    keeper: Keeper;
   } = $props();
 
   // The link and the studio keep the first props; they never change.
@@ -58,6 +64,9 @@
   });
   const actions: Actions = new Actions(studio, conductor, reveal, chooser);
   const layout = new Layout();
+  // svelte-ignore state_referenced_locally
+  const shelf = new LoopShelf(studio, store, keeper, actions.takeover);
+  const detailKind = $derived(reveal.detail?.kind);
 
   const settings = $derived(studio.settings);
   const status = $derived(STATUS_TEXT[link.status]);
@@ -78,7 +87,8 @@
 
   /** Escape closes what is open; Space plays or stops, once there is a chord. */
   function shortcut(event: KeyboardEvent): void {
-    if (event.defaultPrevented) return;
+    // A key that an input method is composing with is its own.
+    if (event.defaultPrevented || composing(event)) return;
 
     if (event.key === 'Escape') {
       escape(event);
@@ -89,6 +99,26 @@
       if (!event.repeat) actions.toggle();
     }
   }
+
+  // The list is read as the menu or Your loops opens, and its Undo and notice go as the latter
+  // closes. On the kind alone: a tablet turned builds the card anew, which changes neither.
+  $effect(() => {
+    const kind = detailKind;
+
+    if (kind !== 'menu' && kind !== 'loops') return;
+
+    untrack(() => {
+      shelf.refresh();
+    });
+
+    if (kind !== 'loops') return;
+
+    return () => {
+      untrack(() => {
+        shelf.leave();
+      });
+    };
+  });
 
   $effect(() => {
     if (!conductor.playing) return;
@@ -150,7 +180,7 @@
     <ChordButtons {studio} {actions} {reveal} wide={layout.wide} />
   {/snippet}
   {#snippet detail()}
-    <DetailView {studio} {conductor} {actions} {chooser} {reveal} wide={layout.wide} />
+    <DetailView {studio} {conductor} {actions} {chooser} {reveal} {shelf} wide={layout.wide} />
   {/snippet}
   {#snippet bottom()}
     <PlayBar

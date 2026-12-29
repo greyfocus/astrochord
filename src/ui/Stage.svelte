@@ -64,7 +64,7 @@
 
   /** A loop with bars that nothing plays. */
   const allOff = $derived(bars > 0 && studio.listedPart === null);
-  /** The line of a preset just loaded or of a new idea, while it holds. */
+  /** The line of a preset or loop just loaded or of a new idea, while it holds. */
   const loaded = $derived(
     reveal.loaded !== null && stillHolds(reveal.loaded, studio) ? reveal.loaded.text : null,
   );
@@ -76,15 +76,18 @@
   /** What the message line's status region says: that line before the parts being off. */
   const message = $derived(announced ?? (allOff ? ALL_OFF_NOTE : ''));
   /**
-   * A short window over a sheet keeps the line in view only beside the presets, after one was
-   * loaded or an idea was rolled there: that line, or the all-off one in its place.
+   * A short window over a sheet keeps the line in view only beside the presets and Your loops,
+   * after a preset or a loop was loaded or an idea was rolled there: that line, or the all-off
+   * one in its place.
    */
-  const aside = $derived(short && covered && reveal.detail?.kind !== 'presets');
+  const aside = $derived(
+    short && covered && !['presets', 'loops'].includes(reveal.detail?.kind ?? ''),
+  );
   /** Unseen, the line is still read by screen readers. */
   const unseenLine = $derived(bars === 0 || (covered && (loaded === null || aside)));
   /**
-   * Each hint until what it names is tapped; none over a loaded preset or a new idea, behind a
-   * sheet or with every part off. While playing on wide, the position leaves room for the first
+   * Each hint until what it names is tapped; none over a loaded preset or loop or a new idea,
+   * behind a sheet or with every part off. While playing on wide, the position leaves room for the first
    * only.
    */
   const hint = $derived.by(() => {

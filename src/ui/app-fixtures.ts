@@ -17,6 +17,7 @@ import type { AudioRig, ConnectAudio } from './audio-link.svelte.js';
 import App from './App.svelte';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
+import { counting } from './keeper-fixtures';
 import { Studio } from './studio.svelte.js';
 
 /** The test catalogue: the chord part's sound is also the fallback, the other parts have their own. */
@@ -129,7 +130,12 @@ export type Screen = Awaited<ReturnType<typeof render>>;
 
 /** Renders the page with the test catalogue. */
 export function renderApp(props: { connectAudio: ConnectAudio; store: KeyValueStore | null }) {
-  return render(App, { catalogue: TEST_CATALOGUE, random: seededRandom(1), ...props });
+  return render(App, {
+    catalogue: TEST_CATALOGUE,
+    random: seededRandom(1),
+    keeper: counting(),
+    ...props,
+  });
 }
 
 export const BAR = secondsPerStep(DEFAULT_TEMPO) * stepsPerBar(DEFAULT_METER);

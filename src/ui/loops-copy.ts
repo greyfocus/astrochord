@@ -1,4 +1,35 @@
-/** What Your loops says, word for word from the spec's sections 5 and 6. */
+import type { Key } from '$core/harmony';
+import { displayName } from '$core/theory';
+import type { Settings } from '$state/settings';
+
+/** What the menu's entries and Your loops say, word for word from the spec's sections 4 to 6. */
+
+export const SAVE_LOOP_LABEL = 'Save this loop';
+
+export const YOUR_LOOPS = 'Your loops';
+
+export const loopsEntry = (count: number): string => `${YOUR_LOOPS} · ${String(count)}`;
+
+export const ADD_CHORD_FIRST = 'Add a chord first.';
+
+export const OPEN_LABEL = 'Open';
+
+export const OPEN_NOW_LABEL = 'Open now';
+
+export const RENAME_LABEL = 'Rename';
+
+export const DELETE_LABEL = 'Delete';
+
+export const SAVE_NAME_LABEL = 'Save name';
+
+export const CANCEL_LABEL = 'Cancel';
+
+/** The name of the field that takes a loop's name's place. */
+export const newNameFor = (name: string): string => `New name for ${name}`;
+
+/** `A minor · 78 BPM · 4/4` */
+export const loopLine = (settings: Settings, key: Key): string =>
+  `${displayName(key.tonic)} ${key.scale} · ${String(settings.tempo)} BPM · ${settings.meter}`;
 
 export const NO_LOOPS = 'No loops yet. Save one to come back to it later.';
 

@@ -10,7 +10,14 @@ const credited = {
 
 async function mount() {
   const onstartagain = vi.fn();
-  const screen = await render(MenuCard, { sounds: [TEST_SOUND, credited], onstartagain });
+  const screen = await render(MenuCard, {
+    sounds: [TEST_SOUND, credited],
+    kept: 0,
+    empty: false,
+    onsave: vi.fn(),
+    onloops: vi.fn(),
+    onstartagain,
+  });
   const button = (name: string) => screen.getByRole('button', { name, exact: true });
 
   return { onstartagain, screen, button };

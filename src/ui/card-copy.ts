@@ -1,4 +1,5 @@
 import { EXPLAIN_SUMMARY } from './explorer-copy.js';
+import { YOUR_LOOPS } from './loops-copy.js';
 import type { ChordTab } from './reveal.svelte.js';
 
 /** The heading of each thing that opens. */
@@ -7,6 +8,7 @@ export const DETAIL_TITLES = {
   progression: EXPLAIN_SUMMARY,
   presets: 'Presets',
   menu: 'Menu',
+  loops: YOUR_LOOPS,
 } as const;
 
 export const PROGRESSION_EMPTY = 'Add chords to see why they work together.';
