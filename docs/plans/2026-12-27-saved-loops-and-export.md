@@ -95,9 +95,9 @@ export function arrangeLoop(loop: LoopContent, catalogue: SoundCatalogue): { rea
 - **Kept loops** (ADR 0034): five records as JSON text and, for each, its notes, one text line per bar and part, `chords 1: C3 0+15 E3 0.5+14.5`. Between them: each time signature; Spread with Strum slow and with Strum fast; the chord rhythm Invent; the arpeggio's Random, Invent over four bars, Lift, and 1/16T with Hits; Walking with outside notes, and Push; a borrowed seventh; three parts on; and one record without the fields that Task 1's oldest record lacks. Write the notes out from `main` at the start of this task, never again after. The test reads them with `readRecord` and `arrangeLoop` over the real `SYNTH_CATALOGUE`, so that a changed range fails too; it is in `ui` because `state` may not import `playback`. A comment on the fixture says what a failure means and points to ADR 0034.
 - `AGENTS.md`, a new architecture rule: settings saved before keep the notes they give; a rhythm, pattern, voicing rule, seed, range or default that is to sound different is a new option, sound or field, and old records read as the old behaviour (ADR 0034, with its two exceptions). Under Testing: `src/ui/kept-loops.test.ts` holds this, and its notes are never written anew to make it pass.
 
-- [ ] **Step 1: Write the failing tests:** the kept loops; `arrangeLoop` gives the `sequence` of a `Studio` with the same loop (`studio-arranged.test.ts`), with a part off and with an unknown sound; a part that is off has no events.
-- [ ] **Step 2: Run** `npx vitest run src/state/arranged src/ui/kept-loops src/ui/studio-arranged`; they fail. **Step 3: Implement.** The studio's own tests pass unchanged.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Pin the notes that kept loops play`.
+- [x] **Step 1: Write the failing tests:** the kept loops; `arrangeLoop` gives the `sequence` of a `Studio` with the same loop (`studio-arranged.test.ts`), with a part off and with an unknown sound; a part that is off has no events.
+- [x] **Step 2: Run** `npx vitest run src/state/arranged src/ui/kept-loops src/ui/studio-arranged`; they fail. **Step 3: Implement.** The studio's own tests pass unchanged.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Pin the notes that kept loops play`.
 
 ### Task 3: The list and the backup
 

@@ -1,4 +1,4 @@
-import { arrangeProgression, chooseSound } from '$core/arrangement';
+import { chooseSound } from '$core/arrangement';
 import type { Part, SoundCatalogue } from '$core/arrangement';
 import {
   explainProgression,
@@ -17,6 +17,7 @@ import type { Level, Shape, SoundId, SoundInfo } from '$core/sound';
 import type { Bpm, Meter } from '$core/time';
 import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
+import { sequenceOf, voicingsOf } from '$state/arranged';
 import { rollBassRhythm, rollChordPart, rollInvention, rollLineSeed, rollSeed } from '$state/parts';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
 import * as transitions from '$state/session';
@@ -80,13 +81,7 @@ export class Studio {
     bass: this.chosenBass.replaced ? soundNotice(this.bassSound.name) : null,
   });
   /** The chords voiced once: the chord part plays them and the arpeggiator is built on them. */
-  readonly voicings = $derived(
-    voiceProgression(this.chords, {
-      style: this.chordPart.voicing,
-      voiceLeading: this.chordPart.voiceLeading,
-      range: this.chordSound.range,
-    }),
-  );
+  readonly voicings = $derived(voicingsOf(this.chords, this.chordPart, this.chordSound));
   /** What the parts that are on play: the one sequence the player loops and every view reads. */
   readonly sequence = $derived(this.arrange());
   /** The chord the card talks about: the selected one, else null. */
@@ -286,26 +281,13 @@ export class Studio {
   }
 
   private arrange() {
-    const chords = this.chordPart;
-    const arp = this.arpPart;
-    const bass = this.bassPart;
-
-    return arrangeProgression({
+    return sequenceOf({
+      key: this.key,
       chords: this.chords,
       voicings: this.voicings,
       meter: this.meter,
-      chordPart: chords.on
-        ? {
-            sound: this.chordSound,
-            pattern: chords.pattern,
-            seed: chords.seed,
-            strum: chords.strum,
-          }
-        : null,
-      arp: arp.on ? { sound: this.arpSound, settings: arp, seed: arp.seed } : null,
-      bass: bass.on
-        ? { sound: this.bassSound, settings: bass, seed: bass.seed, key: this.key }
-        : null,
+      parts: { chords: this.chordPart, arp: this.arpPart, bass: this.bassPart },
+      sounds: { chords: this.chordSound, arp: this.arpSound, bass: this.bassSound },
     });
   }
 
