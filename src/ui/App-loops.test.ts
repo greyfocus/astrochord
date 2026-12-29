@@ -31,7 +31,7 @@ afterEach(async () => {
 
 const UNDO = 'Undo';
 
-test('the menu starts with Save this loop and Your loops with their number', async () => {
+test('the menu starts with Save this loop, Your loops with their number and Export', async () => {
   const { screen } = await loopsPage(storeWith(keptLoop('A'), keptLoop('B', 2)));
   const names = () =>
     [...screen.container.querySelectorAll('.sheet .body button')].map((each) =>
@@ -40,7 +40,12 @@ test('the menu starts with Save this loop and Your loops with their number', asy
 
   await openMenu(screen);
   await expect.element(button(screen, 'Your loops · 2')).toBeVisible();
-  expect(names().slice(0, 3)).toEqual(['Save this loop', 'Your loops · 2', 'Start again']);
+  expect(names().slice(0, 4)).toEqual([
+    'Save this loop',
+    'Your loops · 2',
+    'Export',
+    'Start again',
+  ]);
   await expect.element(button(screen, 'Save this loop')).toBeEnabled();
   expect(screen.getByText('Add a chord first.').elements()).toHaveLength(0);
 });

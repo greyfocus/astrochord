@@ -15,6 +15,9 @@ export interface PrintNote {
   readonly pitch: Midi;
   readonly from: Position;
   readonly to: Position;
+  /** Whether it started on an earlier line, or goes on to a later one. */
+  readonly cutStart: boolean;
+  readonly cutEnd: boolean;
 }
 
 export interface PrintRoll {
@@ -54,11 +57,15 @@ function notesBetween(
 
   return on.map((event) => {
     const stop = position(event.start + event.length);
+    const begun = comparePlaces(event.start, start);
+    const ended = comparePlaces(stop, end);
 
     return {
       pitch: event.pitch,
-      from: position(comparePlaces(event.start, start) > 0 ? event.start - start : 0),
-      to: position((comparePlaces(stop, end) < 0 ? stop : end) - start),
+      from: position(begun > 0 ? event.start - start : 0),
+      to: position((ended < 0 ? stop : end) - start),
+      cutStart: begun < 0,
+      cutEnd: ended > 0,
     };
   });
 }

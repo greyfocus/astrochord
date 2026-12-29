@@ -1,4 +1,4 @@
-<!-- The menu: the loops, Start again, then what the sounds are and what Astrochord is. -->
+<!-- The menu: the loops and the export, Start again, then what the sounds are and what Astrochord is. -->
 <script lang="ts">
   import type { SoundInfo } from '$core/sound';
 
@@ -13,6 +13,7 @@
   } from './menu-copy.js';
   import { ADD_CHORD_FIRST, loopsEntry, SAVE_LOOP_LABEL } from './loops-copy.js';
   import MoreRow from './MoreRow.svelte';
+  import { EXPORT_LABEL } from './print-copy.js';
 
   interface Props {
     sounds: readonly SoundInfo[];
@@ -22,10 +23,11 @@
     empty: boolean;
     onsave: () => void;
     onloops: () => void;
+    onexport: () => void;
     onstartagain: () => void;
   }
 
-  const { sounds, kept, empty, onsave, onloops, onstartagain }: Props = $props();
+  const { sounds, kept, empty, onsave, onloops, onexport, onstartagain }: Props = $props();
 
   let soundsOpen = $state(false);
   let aboutOpen = $state(false);
@@ -36,6 +38,7 @@
     {SAVE_LOOP_LABEL}
   </button>
   <button type="button" class="choice" onclick={onloops}>{loopsEntry(kept)}</button>
+  <button type="button" class="choice" disabled={empty} onclick={onexport}>{EXPORT_LABEL}</button>
   {#if empty}
     <p class="hint">{ADD_CHORD_FIRST}</p>
   {/if}

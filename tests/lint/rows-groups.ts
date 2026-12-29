@@ -150,6 +150,8 @@ export const groupRows: FailRow[] = blocks
 
 // Only src/main.ts creates an AudioContext (ADR 0022), in every spelling of the constructor.
 const CONTEXT_FILES = [
+  // The page to print's wiring is not main's: it makes no sound (ADR 0033).
+  'src/print.ts',
   'src/ui/x.ts',
   // Beside the render tests: their exception is for those files alone.
   'src/ui/other.test.ts',

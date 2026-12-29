@@ -73,8 +73,12 @@ function take(pieces: PrintNote[][], event: NoteEvent, lineSteps: number): Posit
     if (piece === undefined) throw new Error(`No piece of ${JSON.stringify(event)}`);
 
     const reached = position(line * lineSteps + piece.to);
+    const goesOn = !same(reached, event.start + event.length) && same(piece.to, lineSteps);
+    const cuts = { start: line > Math.floor(stepOf(event.start) / lineSteps), end: goesOn };
 
-    if (same(reached, event.start + event.length) || !same(piece.to, lineSteps)) return reached;
+    expect({ start: piece.cutStart, end: piece.cutEnd }).toEqual(cuts);
+
+    if (!goesOn) return reached;
 
     line += 1;
     from = 0;

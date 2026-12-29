@@ -35,13 +35,17 @@ export const GAP_NAMES: Readonly<Record<StrumPace, string>> = {
   slow: 'a 1/32 note',
 };
 
+/** What follows a gap's name when short chords take another; empty when they do not. */
+export const shortGapPhrase = (short: StrumPace | undefined): string =>
+  short === undefined ? '' : `, or ${GAP_NAMES[short]} on short chords`;
+
 /** The line under a step grid for the gaps of a bar's strikes, Slow first; null when it has none. */
 export function strumLine(paces: readonly StrumPace[]): string | null {
   const [most, short] = paces;
 
   if (most === undefined) return null;
 
-  const rest = short === undefined ? '' : `, or ${GAP_NAMES[short]} on short chords`;
+  const rest = shortGapPhrase(short);
 
   return `Strummed: each note starts ${GAP_NAMES[most]} after the one below${rest}.`;
 }

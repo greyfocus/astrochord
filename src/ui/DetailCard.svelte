@@ -10,6 +10,7 @@
   import type { Actions } from './actions.js';
   import { DETAIL_TITLES } from './card-copy.js';
   import ChordCard from './ChordCard.svelte';
+  import ExportCard from './ExportCard.svelte';
   import KeyTempo from './KeyTempo.svelte';
   import type { LoopShelf } from './loop-shelf.svelte.js';
   import LoopsCard from './LoopsCard.svelte';
@@ -21,7 +22,7 @@
   import type { Studio } from './studio.svelte.js';
 
   interface Props {
-    view: 'chord' | 'key' | 'presets' | 'menu' | 'loops' | 'progression';
+    view: 'chord' | 'key' | 'presets' | 'menu' | 'loops' | 'export' | 'progression';
     studio: Studio;
     actions: Actions;
     reveal: Reveal;
@@ -51,6 +52,10 @@
   /** Your loops takes the menu's place, and closing it goes back to the menu button. */
   function openLoops(): void {
     reveal.open({ kind: 'loops' }, keyed(MENU_KEY));
+  }
+
+  function openExport(): void {
+    reveal.open({ kind: 'export' }, keyed(MENU_KEY));
   }
 
   /** Saves at once; a save that fails, or a loop kept already, opens the list all the same. */
@@ -126,11 +131,15 @@
     empty={studio.progression.length === 0}
     onsave={saveLoop}
     onloops={openLoops}
+    onexport={openExport}
     onstartagain={startAgain}
   />
 {:else if view === 'loops'}
   <h2 tabindex="-1">{DETAIL_TITLES[view]}</h2>
   <LoopsCard {shelf} empty={studio.progression.length === 0} {onfocusheading} />
+{:else if view === 'export'}
+  <h2 tabindex="-1">{DETAIL_TITLES[view]}</h2>
+  <ExportCard {shelf} />
 {:else}
   <h2 tabindex="-1">{DETAIL_TITLES.progression}</h2>
   <ProgressionCard

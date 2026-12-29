@@ -120,3 +120,16 @@ test('the close button returns focus to what opened the sheet', async () => {
   await screen.getByRole('button', { name: 'Close sheet' }).click();
   await expect.element(opener).toHaveFocus();
 });
+
+test.each([
+  ['the pane', true],
+  ['the sheet', false],
+])('Export opens in %s under its heading', async (_where, wide) => {
+  const given = view(wide);
+  const screen = await render(DetailView, given.props);
+
+  given.reveal.open({ kind: 'export' }, null);
+
+  await expect.element(screen.getByRole('heading', { name: 'Export' })).toHaveFocus();
+  await expect.element(screen.getByText('Page to print')).toBeVisible();
+});

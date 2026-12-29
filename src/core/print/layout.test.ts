@@ -103,6 +103,26 @@ describe('printLayout', () => {
     ]);
   });
 
+  /** Each piece on each line as "pitch", with a `<` or `>` where the line's end cuts it. */
+  const cutsOf = ({ lines }: PrintLayout) =>
+    lines.map((line) =>
+      (line.rolls[0]?.notes ?? []).map(
+        (n) => `${n.cutStart ? '<' : ''}${String(n.pitch)}${n.cutEnd ? '>' : ''}`,
+      ),
+    );
+
+  it('says which starts and ends are cuts', () => {
+    const laid = layout(bars(9, note(4, 4), note(60, 8, 62), note(62, 72, 64)));
+
+    expect(cutsOf(laid)).toEqual([['60', '62>', '64>'], ['<62', '<64>'], ['<64']]);
+  });
+
+  it('does not take rounding at a line’s end for a cut', () => {
+    const laid = layout(bars(5, note(60, 4.000_000_000_1), note(63.999_999_999_9, 2, 62)));
+
+    expect(cutsOf(laid)).toEqual([['60'], ['62']]);
+  });
+
   it('does not go on with a note that ends at a line’s end but for rounding', () => {
     const { lines } = layout(bars(5, note(60, 4.000_000_000_1), note(63.999_999_999_9, 2, 62)));
 

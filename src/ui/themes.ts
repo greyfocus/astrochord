@@ -25,12 +25,20 @@ export type ColourToken =
 
 export type ThemeId = 'dark';
 
-/** A theme: a value for every colour (ADR 0026). */
-export interface ThemeDef {
-  readonly id: ThemeId;
-  readonly name: string;
+/** The colours of a page: a theme, or the page to print, which is none (ADR 0033). */
+export interface PageColours {
+  readonly id: string;
   /** Tells the browser how to draw its own parts, such as form controls. */
   readonly scheme: 'dark' | 'light';
+  /** For the `theme-color` tag: the colour of the page's background. */
+  readonly themeColour: string;
+  readonly colours: Readonly<Record<string, string>>;
+}
+
+/** A theme: a value for every colour (ADR 0026). */
+export interface ThemeDef extends PageColours {
+  readonly id: ThemeId;
+  readonly name: string;
   readonly colours: Readonly<Record<ColourToken, string>>;
 }
 
@@ -38,6 +46,7 @@ const DARK: ThemeDef = {
   id: 'dark',
   name: 'Dark',
   scheme: 'dark',
+  themeColour: '#11131a',
   colours: {
     ink: '#11131a',
     panel: '#171a25',
@@ -68,19 +77,38 @@ export const THEMES: readonly ThemeDef[] = [DARK];
 
 export const DEFAULT_THEME: ThemeDef = DARK;
 
+/** Dark on white, for paper and for the screen before it, whatever theme the app has. */
+export const PRINT_PAGE: PageColours = {
+  id: 'print',
+  scheme: 'light',
+  themeColour: '#ffffff',
+  colours: {
+    'print-paper': '#ffffff',
+    'print-text': '#11131a',
+    'print-muted': '#4a5065',
+    'print-black-row': '#e7e9f0',
+    'print-bar': '#3a4058',
+    'print-count': '#878da3',
+    'print-step': '#c3c7d5',
+    'print-chords': '#2a56b0',
+    'print-arp': '#a3247f',
+    'print-bass': '#3c6a00',
+  },
+};
+
 /** What a theme puts on the page: on the root element and in the `theme-color` tag. */
-export function themePage({ id, scheme, colours }: ThemeDef) {
+export function themePage({ id, scheme, themeColour, colours }: PageColours) {
   const tokens = Object.entries(colours).map(([token, value]) => [`--${token}`, value] as const);
 
   return {
     id,
     properties: [['color-scheme', scheme] as const, ...tokens],
-    themeColour: colours.ink,
+    themeColour,
   };
 }
 
-/** Writes the theme onto the page's root element, and its background onto the `theme-color` tag. */
-export function applyTheme(root: HTMLElement, theme: ThemeDef): void {
+/** Writes the colours onto the page's root element, and their background onto the `theme-color` tag. */
+export function applyTheme(root: HTMLElement, theme: PageColours): void {
   const { id, properties, themeColour } = themePage(theme);
 
   root.dataset['theme'] = id;

@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { DEFAULT_THEME, THEMES, applyTheme } from './themes.js';
+import { DEFAULT_THEME, PRINT_PAGE, THEMES, applyTheme } from './themes.js';
 import type { ColourToken, ThemeDef } from './themes.js';
 
 const MIN_TEXT_CONTRAST = 4.5;
@@ -97,6 +97,33 @@ function faintPairs(theme: ThemeDef): string[] {
     .filter((p) => contrastRatio(theme.colours[p.front], theme.colours[p.back]) < p.min)
     .map((p) => `${p.front} on ${p.back}`);
 }
+
+test("a theme's colour for the browser is its ink", () => {
+  for (const theme of THEMES) expect(theme.themeColour).toBe(theme.colours.ink);
+});
+
+test('the page to print is no theme, and is light on its paper', () => {
+  expect(PRINT_PAGE).toMatchObject({ id: 'print', scheme: 'light' });
+  expect(THEMES.map((theme) => theme.id)).not.toContain(PRINT_PAGE.id);
+  expect(PRINT_PAGE.themeColour).toBe(PRINT_PAGE.colours['print-paper']);
+
+  for (const value of Object.values(PRINT_PAGE.colours)) {
+    expect(value).toMatch(/^#[0-9a-f]{6}$/);
+  }
+});
+
+test.each(['print-paper', 'print-black-row'])('the page to print is readable on %s', (back) => {
+  const on = (front: string) =>
+    contrastRatio(PRINT_PAGE.colours[front] ?? '', PRINT_PAGE.colours[back] ?? '');
+
+  for (const front of ['print-text', 'print-muted']) {
+    expect(on(front), front).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  }
+
+  for (const front of ['print-chords', 'print-arp', 'print-bass']) {
+    expect(on(front), front).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
+  }
+});
 
 test('the contrast measure spans 1 to 21', () => {
   expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21);

@@ -57,7 +57,8 @@ export type Detail =
   | { readonly kind: 'key' }
   | { readonly kind: 'presets' }
   | { readonly kind: 'menu' }
-  | { readonly kind: 'loops' };
+  | { readonly kind: 'loops' }
+  | { readonly kind: 'export' };
 
 // The `data-focus-key`s of the buttons there is one of.
 /** The compact layout's key button, and the key select that takes its place on wide screens. */
