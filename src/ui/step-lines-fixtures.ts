@@ -36,10 +36,10 @@ export const all = (screen: Screen, selector: string) => [
   ...screen.container.querySelectorAll<HTMLElement>(selector),
 ];
 
-/** Where the dice stands within the sheet, which may itself be scrolled. */
+/** Where the dice stands within the notes, which may itself be scrolled. */
 export const diceTop = (screen: Screen) =>
   box(chip(screen, 'Roll voicing and pattern').element()).top -
-  box(all(screen, '.sheet-body')[0] as HTMLElement).top;
+  box(all(screen, '.part-notes')[0] as HTMLElement).top;
 
 export function expectOnePlace(tops: readonly number[]): void {
   for (const top of tops) expect(top).toBeCloseTo(Number(tops[0]), 0);

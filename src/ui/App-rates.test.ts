@@ -5,7 +5,16 @@ import { DEFAULT_TEMPO, secondsPerStep } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE, SAVE_VERSION } from '$state/saved';
 
-import { chip, chooseIn, memoryStore, openLane, renderApp, setup, tapChord } from './app-fixtures';
+import {
+  chip,
+  chooseIn,
+  closeDetail,
+  memoryStore,
+  openLane,
+  renderApp,
+  setup,
+  tapChord,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 afterEach(async () => {
@@ -36,14 +45,15 @@ test('at 1/8T the arp’s grid has 12 cells and the chords’ 16', async () => {
 
   await expect.poll(() => squares(screen).length).toBe(12);
   await expect.element(screen.getByText(/^One square per triplet note\./)).toBeVisible();
-  await chip(screen, 'Chords · on').click();
+  await closeDetail(screen);
+  await openLane(screen, 'chords');
   await expect.poll(() => squares(screen).length).toBe(16);
 });
 
 test('the large roll draws the arp by its rate and the chords in sixteenths', async () => {
   const screen = await tripletArp();
 
-  // Wide, where the lanes stay in reach beside the sheet.
+  // Wide, where the lanes stay in reach beside the pane.
   await page.viewport(1280, 800);
   await screen.getByRole('button', { name: 'Larger arp notes' }).click();
 

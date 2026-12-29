@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { STORAGE_KEY } from '$state/saved';
 import {
+  closeDetail,
   LOOP,
   lane,
   memoryStore,
@@ -57,10 +58,13 @@ test('an empty progression shows Start here, the lanes and nothing else in the s
     'try-preset',
     'Chords lane',
     'lane-chords',
+    'sound-chords',
     'Arp lane',
     'lane-arp',
+    'sound-arp',
     'Bass lane',
     'lane-bass',
+    'sound-bass',
   ]);
   await expect
     .element(lane(screen, 'chords').getByText('Add chords to hear them here.'))
@@ -124,7 +128,7 @@ test('the next change removes the Loaded line', async () => {
   const { screen } = await mountLoop();
 
   await loadAxis(screen);
-  await button(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.element(loadedLine(screen)).toBeVisible();
   await tapChord(screen, 'C · I');
   await expect.element(loadedLine(screen)).not.toBeInTheDocument();
@@ -134,11 +138,11 @@ test('Clear removes the Loaded line: the undo point is Clear’s now', async () 
   const { screen } = await mountLoop();
 
   await loadAxis(screen);
-  await button(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await button(screen, 'Explain the progression').click();
   await button(screen, 'Clear').click();
   await expect.element(loadedLine(screen)).not.toBeInTheDocument();
-  await button(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.element(button(screen, UNDO)).toBeEnabled();
 });
 
@@ -147,7 +151,7 @@ test('the style last chosen stays chosen', async () => {
 
   await button(screen, 'Presets').click();
   await button(screen, 'Jazz').click();
-  await button(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await button(screen, 'Presets').click();
   await expect.element(button(screen, 'Jazz')).toHaveAttribute('aria-pressed', 'true');
 });
@@ -158,7 +162,7 @@ test('Start again empties the progression and resets the parts; Undo brings both
 
   await lane(screen, 'arp').click();
   await screen.getByRole('switch', { name: 'Arpeggiator' }).click();
-  await button(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await menu.click();
   await button(screen, 'Start again').click();
 
@@ -177,7 +181,7 @@ test('Start again while the loop plays stops it, and Undo restores what plays ne
 
   await lane(screen, 'arp').click();
   await screen.getByRole('switch', { name: 'Arpeggiator' }).click();
-  await button(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await button(screen, 'Play').click();
   await expect.element(button(screen, 'Stop')).toBeVisible();
   await button(screen, 'Menu').click();

@@ -1,13 +1,14 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { seededRandom } from '$core/random';
 import { DEFAULT_PARTS } from '$state/parts';
 import { SAVE_VERSION } from '$state/saved';
 import App from './App.svelte';
-import { BAR, memoryStore, openLane, tapChord } from './app-fixtures';
+import { BAR, memoryStore, openSound, tapChord } from './app-fixtures';
 import { BIG_SOUND, DOWNLOAD_CATALOGUE, gatedSetup } from './conductor-fixtures';
 
-/** The page with sounds to download, on the chord part's sheet with its list of sounds open. */
+/** The page with sounds to download, on the chord part's sound with its list of sounds open. */
 async function soundList(saved?: unknown) {
   const s = gatedSetup();
   const screen = await render(App, {
@@ -23,7 +24,7 @@ async function soundList(saved?: unknown) {
 
   if (saved === undefined) await tapChord(screen, 'C · I');
 
-  await openLane(screen, 'chords');
+  await openSound(screen, 'chords');
   await screen.getByRole('button', { name: /^Sound:/ }).click();
 
   return { s, screen, asked, big: screen.getByRole('button', { name: /^Big sound/ }) };
@@ -81,7 +82,9 @@ test('a size goes once Play has loaded the sound, with the list open', async () 
 test('a download can be cancelled while the arpeggiator is off', async () => {
   const { s, screen, asked } = await soundList();
 
-  await screen.getByRole('group', { name: 'Parts' }).getByRole('button', { name: /^Arp/ }).click();
+  // The open list takes its own Escape first.
+  await userEvent.keyboard('{Escape}{Escape}');
+  await openSound(screen, 'arp');
   await screen.getByRole('button', { name: 'Sound: Second test sound' }).click();
   await screen.getByRole('button', { name: /^Big sound/ }).click();
   await asked(1);

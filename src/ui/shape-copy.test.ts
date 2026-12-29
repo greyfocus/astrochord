@@ -5,7 +5,7 @@ import { ENVELOPE_HINTS, SHAPE_HINT, SHAPE_NAMES, envelopeValue } from './shape-
 test('the words are those of the plan', () => {
   expect(Object.values(SHAPE_NAMES)).toEqual(['Natural', 'Short', 'Soft', 'Long tail', 'Custom']);
   expect([SHAPE_HINT, ...Object.values(ENVELOPE_HINTS)]).toEqual([
-    'Shape: how each note starts and fades.',
+    'Shape: how each note starts and fades. Drag the curve to make your own.',
     'Attack: how fast the note starts.',
     'Decay: how fast it drops to the held level.',
     'Sustain: how loud it stays while held.',

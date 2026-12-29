@@ -136,7 +136,7 @@ test('a chord card open before Play holds the row', async () => {
   expect(scroller(screen).scrollLeft).toBe(at);
 });
 
-test('a part’s sheet does not hold the row', async () => {
+test('a part’s panel does not hold the row', async () => {
   const { screen, clock } = await mountRow();
 
   await start(screen, clock);

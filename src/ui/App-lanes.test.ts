@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import { START_DELAY } from '$playback/player';
 import { MAX_CHORDS } from '$state/progression';
 import { SAVE_VERSION, STORAGE_KEY } from '$state/saved';
@@ -9,6 +9,8 @@ import {
   chip,
   lane,
   memoryStore,
+  closeButton,
+  closeDetail,
   openLane,
   renderApp,
   setup,
@@ -46,8 +48,7 @@ async function mount(width: number, height: number, saved: object | undefined = 
   return { s, screen, store };
 }
 
-const HINT = 'Tap a lane to change how it plays.';
-const PARTS = ['chords', 'arp'] as const;
+const HINT = 'Tap a lane for its notes, its curve for its sound.';
 
 const rects = (screen: Screen, part: 'chords' | 'arp') =>
   lane(screen, part).element().querySelectorAll('rect').length;
@@ -69,8 +70,6 @@ const tileBox = (screen: Screen, position: number) =>
 const keyboardRow = (screen: Screen) =>
   screen.getByRole('button', { name: 'Keyboard', exact: true });
 
-const parts = (screen: Screen) => screen.getByRole('group', { name: 'Parts' });
-
 test('each lane draws the notes its part plays', async () => {
   const { s, screen } = await mount(414, 896);
 
@@ -89,13 +88,13 @@ test('each lane draws the notes its part plays', async () => {
   expect(rects(screen, 'arp')).toBeGreaterThan(0);
 });
 
-test('an off arpeggiator keeps an empty lane that still opens its sheet', async () => {
+test('an off arpeggiator keeps an empty lane that still opens its notes', async () => {
   const { screen } = await mount(414, 896, record(false));
 
   expect(rects(screen, 'arp')).toBe(0);
   await expect.element(screen.getByText('Off · tap to add an arpeggio')).toBeVisible();
   await openLane(screen, 'arp');
-  await expect.element(screen.getByRole('heading', { name: 'Arpeggiator' })).toHaveFocus();
+  await expect.element(screen.getByRole('heading', { name: 'Arp notes' })).toHaveFocus();
   await expect.element(lane(screen, 'arp')).toHaveAttribute('aria-expanded', 'true');
 });
 
@@ -152,10 +151,10 @@ test('the lane hint goes with the first lane tapped', async () => {
 
   // The chord hint comes first.
   await chip(screen, 'C · I, chord 1').click();
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.element(screen.getByText(HINT, { exact: false })).toBeVisible();
   await openLane(screen, 'chords');
-  await screen.getByRole('button', { name: 'Close sheet' }).click();
+  await closeDetail(screen);
   await expect.element(lane(screen, 'arp')).toBeVisible();
   expect(screen.getByText(HINT, { exact: false }).elements()).toHaveLength(0);
 });
@@ -166,30 +165,15 @@ test('with no chords there is no lane hint', async () => {
   expect(screen.getByText(HINT, { exact: false }).elements()).toHaveLength(0);
 });
 
-test('a lane tapped again closes its sheet and keeps focus', async () => {
+test('a lane tapped again closes its notes and keeps focus', async () => {
   const { screen } = await mount(414, 896);
 
   await openLane(screen, 'chords');
   await openLane(screen, 'chords');
   await expect.element(lane(screen, 'chords')).toHaveAttribute('aria-expanded', 'false');
   await expect.element(lane(screen, 'chords')).toHaveFocus();
-  expect(screen.getByRole('button', { name: 'Close sheet' }).elements()).toHaveLength(0);
+  await expect.element(closeButton(screen)).not.toBeInTheDocument();
 });
-
-test.each(PARTS)(
-  'compact: over the %s sheet the stage shows the row and that lane',
-  async (part) => {
-    const { screen } = await mount(414, 896);
-    const other = part === 'chords' ? 'arp' : 'chords';
-
-    await openLane(screen, part);
-    await expect.element(lane(screen, part)).toBeVisible();
-    await expect.element(lane(screen, other)).not.toBeVisible();
-    await expect.element(chip(screen, 'C · I, chord 1')).toBeVisible();
-    expect(keyboardRow(screen).elements()).toHaveLength(0);
-    expect(screen.getByText(HINT, { exact: false }).elements()).toHaveLength(0);
-  },
-);
 
 test.each([
   ['a chord', 'C · I, chord 1', true],
@@ -204,24 +188,12 @@ test.each([
   await expect.element(lane(screen, 'arp')).not.toBeVisible();
 });
 
-test('switching parts keeps the sheet, and closing it focuses the part’s lane', async () => {
-  const { screen } = await mount(414, 896);
-
-  await openLane(screen, 'chords');
-  await parts(screen).getByRole('button', { name: 'Arp · on' }).click();
-  await expect.element(screen.getByRole('heading', { name: 'Arpeggiator' })).toHaveFocus();
-  await expect.element(lane(screen, 'arp')).toHaveAttribute('aria-expanded', 'true');
-  await expect.element(lane(screen, 'chords')).not.toBeVisible();
-  await userEvent.keyboard('{Escape}');
-  await expect.element(lane(screen, 'arp')).toHaveFocus();
-});
-
 test('wide: a part opens in the right pane, and its ✕ gives the lane focus back', async () => {
   const { screen } = await mount(1280, 800);
   const right = () => screen.container.querySelector('[data-pane="right"]')?.textContent;
 
   await openLane(screen, 'chords');
-  await expect.element(screen.getByRole('heading', { name: 'Chord part' })).toHaveFocus();
+  await expect.element(screen.getByRole('heading', { name: 'Chord notes' })).toHaveFocus();
   expect(right()).toContain('Voicing');
   await expect.element(lane(screen, 'arp')).toBeVisible();
   await chip(screen, 'Close pane').click();
@@ -283,22 +255,4 @@ test('a chord added from the palette is drawn in the lanes', async () => {
 
   await tapChord(screen, 'C · I');
   await expect.poll(() => rects(screen, 'chords')).toBeGreaterThan(0);
-});
-
-test.each(PARTS)('at 320 by 568 the %s sheet leaves its lane clear and tappable', async (part) => {
-  const { screen } = await mount(320, 568);
-
-  window.scrollTo(0, 0);
-  await openLane(screen, part);
-
-  const sheet = screen.getByRole('region', { name: /^(Chord part|Arpeggiator)$/ });
-  const hidden = () =>
-    lane(screen, part).element().getBoundingClientRect().bottom -
-    sheet.element().getBoundingClientRect().top;
-
-  await expect.element(sheet).toBeVisible();
-  // Once the sheet has risen.
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  expect(hidden()).toBeLessThanOrEqual(0);
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });

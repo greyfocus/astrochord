@@ -1,29 +1,23 @@
 <!--
-  A part's sheet: the row of parts, to switch without closing, then what every part has (its
-  switch, purpose, level, sound and shape), its own settings and, on compact screens, its notes.
+  Which notes a part plays: its switch and purpose, its own settings, its steps and, on compact
+  screens, its notes to copy.
 -->
 <script lang="ts">
-  import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { barNotes, strumPaces } from '$core/readout';
   import { canStrum } from '$core/rhythm';
-  import type { Level, Shape, SoundId, SoundInfo } from '$core/sound';
 
   import type { Actions } from './actions.js';
   import ArpPartBody from './ArpPartBody.svelte';
   import BassPartBody from './BassPartBody.svelte';
   import ChordsPartBody from './ChordsPartBody.svelte';
   import type { Conductor } from './conductor.svelte.js';
-  import LevelSlider from './LevelSlider.svelte';
   import MoreRow from './MoreRow.svelte';
   import NoteList from './NoteList.svelte';
   import { partCells } from './part-cells.js';
-  import { PART_PURPOSES, PARTS_LABEL, partRowLabel } from './part-copy.js';
+  import { PART_PURPOSES } from './part-copy.js';
   import type { Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
-  import type { SoundChooser } from './sound-chooser.svelte.js';
-  import ShapeField from './ShapeField.svelte';
-  import SoundPicker from './SoundPicker.svelte';
   import StepGrid from './StepGrid.svelte';
   import StepLines from './StepLines.svelte';
   import Switch from './Switch.svelte';
@@ -42,19 +36,15 @@
     studio: Studio;
     conductor: Conductor;
     actions: Actions;
-    chooser: SoundChooser;
     reveal: Reveal;
     wide: boolean;
-    onpart: (part: Part) => void;
   }
 
-  const { part, studio, conductor, actions, chooser, reveal, wide, onpart }: Props = $props();
+  const { part, studio, conductor, actions, reveal, wide }: Props = $props();
 
   const meter = $derived(studio.settings.meter);
   const cells = $derived(partCells(part, studio.parts.arp, meter));
-  const notice = $derived(studio.soundNoticeOf[part]);
   const on = $derived(studio.partsOn[part]);
-  const sound = $derived(studio.soundOf[part]);
   /** Whether there is anything of this part to show as notes. */
   const sounds = $derived(studio.chords.length > 0 && on);
   const bar = $derived(shownBar(conductor.currentBar, studio.selected, reveal.keptBar));
@@ -72,10 +62,6 @@
       : null,
   );
   let notesOpen = $state(false);
-
-  function isLoaded(id: SoundId): boolean {
-    return studio.sounds.some((each) => each.id === id && chooser.isLoaded(each));
-  }
 </script>
 
 {#snippet steps()}
@@ -100,21 +86,7 @@
   {/if}
 {/snippet}
 
-<div class="sheet-body">
-  <div class="parts" role="group" aria-label={PARTS_LABEL}>
-    {#each PARTS as each (each)}
-      <button
-        type="button"
-        class="choice"
-        aria-pressed={each === part}
-        onclick={() => {
-          onpart(each);
-        }}
-      >
-        {partRowLabel(each, studio.partsOn[each])}
-      </button>
-    {/each}
-  </div>
+<div class="part-notes">
   <Switch
     label={PART_CAPTIONS[part]}
     {on}
@@ -123,44 +95,6 @@
     }}
   />
   <p class="hint">{PART_PURPOSES[part]}</p>
-  <!-- Outside what the switch disables: a part can be prepared before it is heard. -->
-  <LevelSlider
-    level={studio.parts.levels[part]}
-    onchange={(level: Level) => {
-      actions.changeLevel(part, level);
-    }}
-  />
-  {#if notice !== null}
-    <p class="hint">{notice}</p>
-  {/if}
-  <!--
-    Outside what the switch disables: a sound that is downloading must stay cancellable. Built anew
-    for each part: its open list, what it has announced and a slider being dragged belong to that part.
-  -->
-  {#key part}
-    <SoundPicker
-      {sound}
-      sounds={studio.sounds}
-      load={chooser.loads[part]}
-      {isLoaded}
-      onchoose={(chosen: SoundInfo) => {
-        chooser.choose(part, chosen);
-      }}
-      oncancel={() => {
-        chooser.cancel(part);
-      }}
-      onretry={() => {
-        chooser.retry(part);
-      }}
-    />
-    <ShapeField
-      shape={studio.parts.shapes[part]}
-      own={sound.envelope}
-      onchange={(shape: Shape) => {
-        actions.changeShape(part, shape);
-      }}
-    />
-  {/key}
   <fieldset disabled={!on}>
     {#if part === 'chords'}
       <ChordsPartBody
@@ -221,17 +155,11 @@
 </div>
 
 <style>
-  .sheet-body {
+  .part-notes {
     display: flex;
     flex-direction: column;
     gap: var(--space-s);
     min-width: 0;
-  }
-
-  .parts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-s);
   }
 
   fieldset {

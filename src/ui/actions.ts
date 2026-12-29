@@ -16,8 +16,8 @@ import type { Conductor } from './conductor.svelte.js';
 import { ideaLine } from './idea-copy.js';
 import { Ideas } from './ideas.js';
 import { loadedPreset } from './preset-copy.js';
-import { START_IDEA_KEY, keyed, laneKey, tileKey } from './reveal.svelte.js';
-import type { Detail, Reveal } from './reveal.svelte.js';
+import { START_IDEA_KEY, keyed, tileKey } from './reveal.svelte.js';
+import type { Detail, PartSide, Reveal } from './reveal.svelte.js';
 import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
 
@@ -188,7 +188,7 @@ export class Actions {
 
   /** Opens a detail that is not a chord, or closes it when it is the one open. */
   toggleDetail = (detail: Exclude<Detail, { kind: 'chord' }>, opener: HTMLElement): void => {
-    // A part's sheet that takes a chord card's place keeps showing that chord's bar.
+    // A part's detail that takes a chord card's place keeps showing that chord's bar.
     const bar = this.reveal.detail?.kind === 'chord' ? this.studio.selected : null;
 
     this.reveal.toggle(detail, opener);
@@ -198,15 +198,10 @@ export class Actions {
     this.followSelection();
   };
 
-  /** Opens a part's sheet from its lane, or closes it when it is the one open. */
-  openLane = (part: Part, opener: HTMLElement): void => {
+  /** Opens a part's sound or notes from its lane, or closes what is open when that is it. */
+  openLane = (part: Part, side: PartSide, opener: HTMLElement): void => {
     this.reveal.laneTapped = true;
-    this.toggleDetail({ kind: 'part', part }, opener);
-  };
-
-  /** Moves the open sheet to another part; closing it then returns to that part's lane. */
-  switchPart = (part: Part): void => {
-    this.reveal.open({ kind: 'part', part }, keyed(laneKey(part)));
+    this.toggleDetail({ kind: 'part', part, side }, opener);
   };
 
   /** Closes what is open; closing the chord card also leaves no chord selected. */

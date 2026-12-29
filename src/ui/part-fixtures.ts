@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import type { Part } from '$core/arrangement';
 import type { Degree } from '$core/theory';
 import type { Parts } from '$state/parts';
@@ -9,8 +8,8 @@ import { Conductor } from './conductor.svelte.js';
 import { Reveal } from './reveal.svelte.js';
 import { studioOf } from './views-fixtures';
 
-/** What a part's sheet is given, on the compact layout. */
-export function sheetProps(
+/** What a part's sound and notes are given, on the compact layout. */
+export function partProps(
   part: Part,
   parts: Partial<Parts> = {},
   degrees: readonly Degree[] = C_AND_G,
@@ -27,6 +26,5 @@ export function sheetProps(
     reveal,
     ...controls(link, studio, conductor, reveal),
     wide: false,
-    onpart: vi.fn(),
   };
 }

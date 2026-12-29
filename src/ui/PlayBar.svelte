@@ -1,7 +1,7 @@
 <!-- Play or Stop, where the loop is, and what the sound is doing. -->
 <script lang="ts">
   import { PLAY_KEY } from './reveal.svelte.js';
-  import { PLAY_HINT } from './stage-copy.js';
+  import { BACK_LABEL, PLAY_HINT } from './stage-copy.js';
 
   interface Props {
     playing: boolean;
@@ -18,6 +18,8 @@
      */
     hintBeside?: boolean;
     ontoggle: () => void;
+    /** Closes the panel over the page: a button within a thumb's reach. */
+    onclose?: (() => void) | undefined;
   }
 
   const {
@@ -28,11 +30,12 @@
     quiet,
     hintBeside = false,
     ontoggle,
+    onclose,
   }: Props = $props();
 </script>
 
-<div class="play">
-  <button type="button" class="choice" data-focus-key={PLAY_KEY} {disabled} onclick={ontoggle}>
+<div class="play" class:closable={onclose !== undefined}>
+  <button type="button" class="choice go" data-focus-key={PLAY_KEY} {disabled} onclick={ontoggle}>
     {playing ? 'Stop' : 'Play'}
   </button>
   {#if position !== '' && (quiet || !hintBeside)}<p class="position">{position}</p>{/if}
@@ -41,6 +44,9 @@
     {#if disabled && quiet && !hintBeside}<p class="hint">{PLAY_HINT}</p>{/if}
     <p class="hint" class:visually-hidden={quiet} role="status">{status}</p>
   </div>
+  {#if onclose !== undefined}
+    <button type="button" class="choice close" aria-label={BACK_LABEL} onclick={onclose}>✕</button>
+  {/if}
 </div>
 
 <style>
@@ -50,7 +56,7 @@
     column-gap: var(--space-m);
   }
 
-  button.choice {
+  button.go {
     /* Large text can make the words beside it taller: they grow upwards, and it stays put. */
     align-self: flex-end;
     min-width: 7rem;
@@ -60,7 +66,7 @@
     font-weight: bold;
   }
 
-  button.choice:disabled {
+  button.go:disabled {
     border-color: var(--border);
     background: var(--surface);
     color: var(--text);
@@ -79,5 +85,22 @@
   .messages p {
     font-size: 0.8rem;
     line-height: 1.1;
+  }
+
+  .close {
+    flex-shrink: 0;
+    align-self: flex-end;
+  }
+
+  /* On the narrowest phones the words beside the button must not make the bar taller. */
+  @media (max-width: 22.5rem) {
+    .closable {
+      column-gap: var(--space-s);
+    }
+
+    .closable p {
+      font-size: 0.7rem;
+      line-height: 1.1;
+    }
   }
 </style>

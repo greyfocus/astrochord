@@ -6,19 +6,33 @@ import type { StepCount } from '$core/time';
 import type { VoicingStyle } from '$core/voicing';
 import type { ArpPartSettings } from '$state/parts';
 
-/** How each part is named on its lane and in the sheet's row of parts. */
+import type { PartSide } from './reveal.svelte.js';
+
+/** How each part is named on its lane. */
 export const LANE_NAMES: Readonly<Record<Part, string>> = {
   chords: 'Chords',
   arp: 'Arp',
   bass: 'Bass',
 };
 
-/** The names of the lanes' dots, which differ from the sheet's switches, on screen beside them. */
+/** The names of the lanes' dots, which differ from the switches in the notes, on screen beside them. */
 export const LANE_SWITCH_LABELS: Readonly<Record<Part, string>> = {
   chords: 'Chords lane',
   arp: 'Arp lane',
   bass: 'Bass lane',
 };
+
+const DETAIL_NAMES: Readonly<Record<Part, string>> = { ...LANE_NAMES, chords: 'Chord' };
+
+/** The heading of a part's sound or notes: `Arp sound`. */
+export const partTitle = (part: Part, side: PartSide): string => `${DETAIL_NAMES[part]} ${side}`;
+
+/** The name of a lane's sound button: `Arp sound: Pluck, Long tail`. */
+export const soundButtonLabel = (part: Part, sound: string, shape: string): string =>
+  `${partTitle(part, 'sound')}: ${sound}, ${shape}`;
+
+/** Beside the heading of an off part's sound. */
+export const TURN_ON_LABEL = 'Turn on';
 
 export const PART_PURPOSES: Readonly<Record<Part, string>> = {
   chords: 'The chords themselves, struck in a rhythm.',
@@ -38,9 +52,10 @@ export const LEVEL_HINT = 'Level: how loud this part is against the others.';
 /** A level as its slider says it, such as `80%`. */
 export const percentLabel = (level: Level): string => `${String(level)}%`;
 
+/** The row of parts over the full-screen notes. */
 export const PARTS_LABEL = 'Parts';
 
-/** A part in the sheet's row, saying whether it plays. */
+/** A part in that row, saying whether it plays. */
 export const partRowLabel = (part: Part, on: boolean): string =>
   `${LANE_NAMES[part]} · ${on ? 'on' : 'off'}`;
 

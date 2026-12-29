@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { IN_BAR_2, lane, mountLoop, openLane } from './app-fixtures';
+import { closeDetail, IN_BAR_2, lane, mountLoop, openLane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import {
   PHONE,
@@ -52,7 +52,7 @@ test('opens at the bar the step grid shows', async () => {
   await opensAt(3);
   await openLane(screen, 'chords');
   await opensAt(3);
-  await screen.getByRole('button', { name: 'Close sheet' }).click();
+  await closeDetail(screen);
   await screen.getByRole('button', { name: 'Play' }).click();
   await expect.poll(() => s.player.isPlaying()).toBe(true);
   s.at(IN_BAR_2);
@@ -104,7 +104,7 @@ test('switched to another part, focus returns to that lane', async () => {
   await expect.poll(() => document.activeElement).toBe(expander(screen, 'bass'));
 });
 
-test('over a sheet, where one lane shows, focus returns to the lane that opened it', async () => {
+test('over a panel, where one lane is in use, focus returns to the lane that opened it', async () => {
   const { screen } = await mount();
 
   await openLane(screen, 'arp');

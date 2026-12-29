@@ -4,7 +4,7 @@ import { page } from 'vitest/browser';
 
 import { SAVE_VERSION } from '$state/saved';
 
-import { chip, openLane } from './app-fixtures';
+import { chip, closeDetail, openLane } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { BARS, RINGING, all, diceTop, expectOnePlace, mountBars } from './step-lines-fixtures';
 
@@ -44,9 +44,9 @@ const listed = (screen: Screen) => all(screen, '.notes li').map((item) => item.t
 test('wide: the line, the squares, Notes to copy and the outlined keys say what rings', async () => {
   const { screen } = await mountBars(1280, 800, RECORD);
 
-  // The third bar last, so that the sheet keeps it.
+  // The third bar last, so that the notes keep it.
   for (const bar of BARS) {
-    // A chord's card takes the sheet's place; the sheet, opened after it, keeps its bar.
+    // A chord's card takes the notes' place; the notes, opened after it, keep its bar.
     await chip(screen, CHIPS[bar] ?? '').click();
     await openLane(screen, 'chords');
     await expect.poll(() => line(screen)).toBe(LINES[bar]);
@@ -136,13 +136,14 @@ test('at 360 px a line that wraps in one bar alone does not move the dice', asyn
   expectOnePlace(tops);
 });
 
-test('the arpeggiator’s sheet has no line, and nor has another rhythm', async () => {
+test('the arpeggiator’s notes have no line, and nor has another rhythm', async () => {
   const { screen } = await mountBars(360, 740, RECORD);
 
   await openLane(screen, 'arp');
   await expect.element(screen.getByText('Arpeggiator, bar 1 of 3')).toBeVisible();
   expect(all(screen, '.step-lines')).toHaveLength(0);
-  await chip(screen, 'Chords · on').click();
+  await closeDetail(screen);
+  await openLane(screen, 'chords');
   await expect.poll(() => all(screen, '.step-lines').length).toBe(1);
   await screen.getByRole('combobox', { name: 'Rhythm' }).selectOptions('Block');
   await expect.poll(() => all(screen, '.step-lines').length).toBe(0);

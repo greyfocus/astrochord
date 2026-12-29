@@ -64,9 +64,26 @@ export function lane(screen: Screen, part: Part) {
   return page.elementLocator(found);
 }
 
-/** Opens a part's sheet by tapping its lane. */
+/** Opens a part's notes by tapping its lane. */
 export async function openLane(screen: Screen, part: Part): Promise<void> {
   await lane(screen, part).click();
+}
+
+/** Opens a part's sound with the button on its lane. */
+export async function openSound(screen: Screen, part: Part): Promise<void> {
+  const name = new RegExp(`^${{ chords: 'Chord', arp: 'Arp', bass: 'Bass' }[part]} sound`);
+
+  await screen.getByRole('button', { name }).click();
+}
+
+/** The close button of whatever is open: a sheet, a part's panel or, when wide, the pane. */
+export const closeButton = (screen: Screen) =>
+  screen.getByRole('button', { name: /^Close (sheet|pane|panel)$/ });
+
+/** Closes it, and waits until a panel has moved away. */
+export async function closeDetail(screen: Screen): Promise<void> {
+  await closeButton(screen).click();
+  await expect.element(closeButton(screen)).not.toBeInTheDocument();
 }
 
 /** Opens the key and tempo sheet of the compact layout, which the tests run in by default. */
@@ -91,7 +108,7 @@ export async function presetsUnstyled(screen: Screen): Promise<void> {
 export async function clearProgression(screen: Screen): Promise<void> {
   await screen.getByRole('button', { name: 'Explain the progression' }).click();
   await screen.getByRole('button', { name: 'Clear', exact: true }).click();
-  await screen.getByRole('button', { name: 'Close sheet' }).click();
+  await closeDetail(screen);
 }
 
 /** An in-memory store, so no test touches the real `localStorage`. */

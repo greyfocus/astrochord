@@ -3,9 +3,10 @@
   bottom. Wide: the top bar over three panes that scroll on their own.
 -->
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import type { Snippet } from 'svelte';
 
+  import { keepFocus } from './layout-focus.svelte.js';
   import type { Reveal } from './reveal.svelte.js';
 
   interface Props {
@@ -13,6 +14,8 @@
     reveal: Reveal;
     /** Whether a sheet covers the lower part of the page, which must still scroll above it. */
     covered: boolean;
+    /** Whether a part's panel is open, behind which only the part's lane stays in use. */
+    paneled: boolean;
     /** Whether the window is too short for the usual sheet. */
     short: boolean;
     top: Snippet;
@@ -24,8 +27,19 @@
     bottom: Snippet;
   }
 
-  const { wide, reveal, covered, short, top, stage, chords, views, detail, bottom }: Props =
-    $props();
+  const {
+    wide,
+    reveal,
+    covered,
+    paneled,
+    short,
+    top,
+    stage,
+    chords,
+    views,
+    detail,
+    bottom,
+  }: Props = $props();
 
   let barHeight = $state(0);
   let stageHeight = $state(0);
@@ -51,25 +65,10 @@
     if (covered) void tick().then(measure);
   });
 
-  // A change of layout builds some controls anew: focus on one of them moves to its counterpart.
-  let builtWide = untrack(() => wide);
-
-  $effect.pre(() => {
-    if (wide === builtWide) return;
-
-    builtWide = wide;
-
-    const focused = document.activeElement;
-
-    // The detail looks after focus inside it.
-    if (!(focused instanceof HTMLElement) || focused === document.body) return;
-
-    if (focused.closest('[data-pane="right"]') !== null) return;
-
-    void tick().then(() => {
-      if (!focused.isConnected) reveal.refocus(focused);
-    });
-  });
+  keepFocus(
+    () => wide,
+    () => reveal,
+  );
 </script>
 
 <svelte:window onscroll={measure} onresize={measure} />
@@ -82,7 +81,7 @@
   style:--play-bar={wide ? undefined : `${String(barHeight)}px`}
   style:--pinned={covered ? `${String(stageHeight)}px` : undefined}
 >
-  <div class="top">{@render top()}</div>
+  <div class="top" inert={paneled}>{@render top()}</div>
   <div class="pane" data-pane="middle" bind:this={stagePane} bind:offsetHeight={null, resized}>
     {@render stage()}
   </div>
@@ -90,7 +89,7 @@
     <!-- Holds the stage's place, so that neither the page's height nor its scroll changes. -->
     <div class="held" style:height="{Math.max(restHeight - (short ? 0 : stageHeight), 0)}px"></div>
   {/if}
-  <div class="pane" data-pane="left">{@render chords()}</div>
+  <div class="pane" data-pane="left" inert={paneled}>{@render chords()}</div>
   {#if wide}
     <div class="pane" data-pane="views">{@render views()}</div>
   {/if}
@@ -105,15 +104,6 @@
 </main>
 
 <style>
-  /*
-   * The browser must not scroll the page to follow the stage when it is pinned or let go, nor
-   * bounce it at its ends.
-   */
-  :global(html) {
-    overflow-anchor: none;
-    overscroll-behavior: none;
-  }
-
   main {
     box-sizing: border-box;
     min-height: 100dvh;
@@ -131,6 +121,17 @@
     gap: var(--region-gap);
     /* Where the sheet's top rests at half height. */
     --half-top: max(calc(100dvh - var(--sheet-half)), var(--stage-bottom, 0px));
+  }
+
+  /* A phone on its side: more room under a lane that is at the top. */
+  @media (max-height: 30rem) {
+    main[data-layout='compact'] {
+      --lane-height: 2.5rem;
+    }
+
+    main[data-layout='compact'] .bottom {
+      padding-block: var(--space-xs) max(var(--space-xs), env(safe-area-inset-bottom, 0px));
+    }
   }
 
   .held {
@@ -168,9 +169,9 @@
    * A short window: the sheet gets all there is under the stage, which is pinned over the top bar
    * with no more than the tiles and a lane.
    */
-  .short {
+  main.short {
     --half-top: var(--stage-bottom, 0px);
-    --lane-height: 2.5rem;
+    --lane-height: 1.75rem;
     --stage-gap: var(--space-xs);
   }
 
@@ -187,8 +188,7 @@
   }
 
   .short .bottom {
-    padding-top: var(--space-xs);
-    padding-bottom: max(var(--space-xs), env(safe-area-inset-bottom, 0px));
+    padding-block: var(--space-xs) max(var(--space-xs), env(safe-area-inset-bottom, 0px));
   }
 
   /* What takes focus here scrolls out from under the pinned stage and the sheet. */
@@ -229,9 +229,10 @@
   }
 
   /* A short wide window: lower lanes and closer rows, so that both show without scrolling the stage. */
-  @media (max-height: 46rem) {
+  @media (max-height: 47rem) {
     main[data-layout='wide'] {
-      --lane-height: 2rem;
+      /* All that is left to the three of them, down to 600 pixels. */
+      --lane-height: clamp(1.375rem, 1.375rem + (100vh - 37.5rem) / 3, 2rem);
       --stage-gap: var(--space-xs);
       --views-height: 6.5rem;
     }

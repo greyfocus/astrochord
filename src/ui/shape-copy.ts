@@ -1,8 +1,14 @@
-import type { EnvelopeField, NamedShape } from '$core/sound';
+import type { EnvelopeField, NamedShape, Shape } from '$core/sound';
 import { MS_PER_SECOND } from '$core/time';
 
 export const SHAPE_LABEL = 'Shape';
-export const SHAPE_HINT = 'Shape: how each note starts and fades.';
+export const SHAPE_HINT = 'Shape: how each note starts and fades. Drag the curve to make your own.';
+
+/** On the curve, where the note is let go and starts to fade. */
+export const NOTE_ENDS = 'note ends';
+
+/** The group of Custom's four values. */
+export const VALUES_LABEL = 'Values';
 
 export const SHAPE_NAMES: Readonly<Record<NamedShape | 'custom', string>> = {
   natural: 'Natural',
@@ -11,6 +17,9 @@ export const SHAPE_NAMES: Readonly<Record<NamedShape | 'custom', string>> = {
   'long-tail': 'Long tail',
   custom: 'Custom',
 };
+
+export const shapeName = (shape: Shape): string =>
+  SHAPE_NAMES[typeof shape === 'string' ? shape : 'custom'];
 
 export const ENVELOPE_LABELS: Readonly<Record<EnvelopeField, string>> = {
   attack: 'Attack',

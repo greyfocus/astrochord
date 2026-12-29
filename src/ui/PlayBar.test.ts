@@ -1,5 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import PlayBar from './PlayBar.svelte';
 // For the styles that keep a quiet status off the screen.
 import './Theme.svelte';
@@ -46,6 +47,24 @@ test.each([
   expect(shown.width > 1).toBe(!quiet);
   expect(screen.getByText('4 bars').elements()).toHaveLength(quiet ? 1 : 0);
 });
+
+test.each(['Sound on.', "Sound couldn't start. You can still build a progression."])(
+  'at the foot of the narrowest phone, with a button to go back, "%s" adds no height',
+  async (status) => {
+    await page.viewport(320, 568);
+
+    const quiet = status === 'Sound on.';
+    const given = { ...props, status, quiet, hintBeside: true, onclose: vi.fn() };
+    const screen = await render(PlayBar, given);
+
+    screen.container.style.width = '296px';
+
+    const play = screen.getByRole('button', { name: 'Play' }).element().getBoundingClientRect();
+
+    expect(screen.container.getBoundingClientRect().height).toBe(play.height);
+    await page.viewport(414, 896);
+  },
+);
 
 test('shows Stop while playing', async () => {
   const screen = await render(PlayBar, { ...props, playing: true, position: 'Bar 2 of 4 · Am' });

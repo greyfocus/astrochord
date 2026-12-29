@@ -3,7 +3,15 @@ import { page } from 'vitest/browser';
 import { START_DELAY } from '$playback/player';
 import { displayName } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
-import { BAR, INTO_BAR, chip, openLane, tapChord, presetsUnstyled } from './app-fixtures';
+import {
+  closeDetail,
+  BAR,
+  INTO_BAR,
+  chip,
+  openLane,
+  tapChord,
+  presetsUnstyled,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import {
   BASS_ON,
@@ -215,7 +223,7 @@ async function loadFifties(screen: Screen): Promise<void> {
   // The parts stay as they were.
   await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Fifties/ }).click();
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.poll(() => firstKey(screen)).toBe(C1 - OCTAVE);
   await starts(screen, 'chords');
 }
@@ -257,8 +265,9 @@ test('a phone: closing a sheet counts as appearing, and leaves the page where it
   scrollToEnd(screen);
   window.scrollTo(0, PAGE_SCROLL);
   expect(window.scrollY).toBe(PAGE_SCROLL);
-  await openLane(screen, 'chords');
-  await chip(screen, 'Close sheet').click();
+  // By script, which does not scroll to it as a click here would.
+  screen.container.querySelector<HTMLElement>('.tile')?.click();
+  await closeDetail(screen);
   await starts(screen, 'chords');
   expect(window.scrollY).toBe(PAGE_SCROLL);
 });

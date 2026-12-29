@@ -17,6 +17,8 @@ export const CLOSE_SHEET_LABEL = 'Close sheet';
 
 export const CLOSE_PANE_LABEL = 'Close pane';
 
+export const CLOSE_PANEL_LABEL = 'Close panel';
+
 export const EXPAND_LABEL = 'Expand sheet';
 
 export const SHRINK_LABEL = 'Shrink sheet';

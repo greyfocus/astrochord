@@ -1,5 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { BIG_SOUND } from './conductor-fixtures';
 import type { SoundLoad } from './sound-chooser.svelte.js';
@@ -178,20 +179,74 @@ test('cancelling the download of the part\u2019s own sound does not say it is re
   await expect.element(screen.getByRole('status')).toHaveTextContent('');
 });
 
-test('the sounds hang from the field in one box, under the label Sound', async () => {
+test('the sounds hang from the field, over what is below it, under the label Sound', async () => {
   const screen = await render(SoundPicker, props());
   const field = toggle(screen).element();
   const box = field.parentElement as HTMLElement;
 
   await expect.element(screen.getByText('Sound', { exact: true })).toBeVisible();
   expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  const closed = box.getBoundingClientRect().height;
+
   await toggle(screen).click();
 
   const list = screen.getByRole('list', { name: 'Sound', exact: true }).element();
 
   expect(box.contains(list)).toBe(true);
-  expect(list.getBoundingClientRect().top).toBeCloseTo(field.getBoundingClientRect().bottom, 0);
-  expect(list.getBoundingClientRect().width).toBeCloseTo(field.getBoundingClientRect().width, 0);
+  expect(box.getBoundingClientRect().height).toBe(closed);
+  expect(list.getBoundingClientRect().top).toBeGreaterThan(box.getBoundingClientRect().bottom);
+  expect(list.getBoundingClientRect().top).toBeLessThan(box.getBoundingClientRect().bottom + 5);
   expect(getComputedStyle(box).borderTopStyle).toBe('solid');
   expect(getComputedStyle(field).borderTopWidth).toBe('0px');
+});
+
+test('a sound that is ready closes the list and gives the field the focus', async () => {
+  const given = props();
+  const screen = await render(SoundPicker, given);
+
+  await toggle(screen).click();
+  await row(screen, 'Test sound').click();
+  expect(given.onchoose).toHaveBeenCalledWith(TEST_SOUND);
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(toggle(screen)).toHaveFocus();
+});
+
+test('a tap outside the list closes it, and Escape closes nothing else', async () => {
+  const onkeydown = vi.fn((event: KeyboardEvent) => event.defaultPrevented);
+  const screen = await render(SoundPicker, props());
+
+  window.addEventListener('keydown', onkeydown);
+  await toggle(screen).click();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(toggle(screen)).toHaveFocus();
+  expect(onkeydown).toHaveLastReturnedWith(true);
+  // With the list closed it is the page's.
+  await userEvent.keyboard('{Escape}');
+  expect(onkeydown).toHaveLastReturnedWith(false);
+  window.removeEventListener('keydown', onkeydown);
+
+  await toggle(screen).click();
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('the focus leaving the list closes it, but not for Play', async () => {
+  const screen = await render(SoundPicker, props());
+  const outside = document.createElement('button');
+  const play = document.createElement('div');
+
+  play.className = 'play';
+  play.innerHTML = '<button>Play</button>';
+  screen.container.append(play, outside);
+  await toggle(screen).click();
+  row(screen, 'Big sound').element().focus();
+  play.querySelector('button')?.focus();
+  // Escape there is for what holds the picker.
+  await userEvent.keyboard('{Escape}');
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'true');
+  row(screen, 'Big sound').element().focus();
+  outside.focus();
+  await expect.element(toggle(screen)).toHaveAttribute('aria-expanded', 'false');
+  expect(document.activeElement).toBe(outside);
 });

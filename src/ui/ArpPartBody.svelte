@@ -1,4 +1,4 @@
-<!-- The arpeggiator's own part of its sheet: settings, steps, dice and More. -->
+<!-- The arpeggiator's own part of its notes: settings, steps, dice and More. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 

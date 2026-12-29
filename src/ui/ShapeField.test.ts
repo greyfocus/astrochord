@@ -21,12 +21,20 @@ const CUSTOM: Envelope = {
   release: seconds(0.4),
 };
 
+type Screen = Awaited<ReturnType<typeof render>>;
+
 async function mount(shape: Shape) {
   const onchange = vi.fn();
 
   await render(Theme);
 
-  const screen = await render(ShapeField, { shape, own: PAD, onchange });
+  const screen = await render(ShapeField, {
+    shape,
+    own: PAD,
+    aside: null,
+    onchange,
+    onuse: vi.fn(),
+  });
   const choices = screen.getByRole('group', { name: 'Shape' });
 
   return {
@@ -63,27 +71,32 @@ test('Custom starts from the values of the shape before it', async () => {
   expect(onchange).toHaveBeenCalledExactlyOnceWith(envelopeOf('soft', PAD));
 });
 
-test('Custom shows the four values, and tapped again changes nothing', async () => {
+const value = (screen: Screen, name: string) =>
+  screen
+    .getByRole('group', { name: 'Values' })
+    .getByRole('button', { name: new RegExp(`^${name}`) });
+
+test('Custom shows the four values and a slider for the one chosen', async () => {
   const { screen, onchange, choice, slider } = await mount(CUSTOM);
-  const sliders = screen.getByRole('slider').elements();
+  const values = screen.getByRole('group', { name: 'Values' }).getByRole('button');
 
-  expect(sliders.map((s) => s.getAttribute('aria-valuetext'))).toEqual([
-    '2.0 ms',
-    '500 ms',
-    '35%',
-    '400 ms',
+  expect(values.elements().map((each) => each.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+    'Attack 2.0 ms',
+    'Decay 500 ms',
+    'Sustain 35%',
+    'Release 400 ms',
   ]);
+  expect(screen.getByRole('slider').elements()).toHaveLength(1);
   await expect.element(slider('Attack')).toHaveAttribute('aria-valuetext', '2.0 ms');
-  await expect.element(slider('Release')).toHaveAttribute('aria-valuetext', '400 ms');
+  await value(screen, 'Decay').click();
+  await expect.element(value(screen, 'Decay')).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(slider('Decay')).toHaveAttribute('aria-valuetext', '500 ms');
   await expect.element(slider('Decay')).toHaveAccessibleDescription(ENVELOPE_HINTS.decay);
-  sliders.forEach((s) => {
-    expect(s.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-  });
 
+  // Tapped again, Custom changes nothing.
   await expect.element(choice('Custom')).toHaveAttribute('aria-pressed', 'true');
   await choice('Custom').click();
   expect(onchange).not.toHaveBeenCalled();
-
   await choice('Natural').click();
   expect(onchange).toHaveBeenCalledExactlyOnceWith('natural');
 });
@@ -104,11 +117,80 @@ test('an arrow key moves the fastest attack, and its text with it', async () => 
 });
 
 test('a slider leaves the other values as they were, unrounded', async () => {
-  const { onchange, slider } = await mount(CUSTOM);
+  const { screen, onchange, slider } = await mount(CUSTOM);
+
+  await value(screen, 'Release').click();
+
   const input = slider('Release').element() as HTMLInputElement;
 
   input.value = '100';
   input.dispatchEvent(new Event('input', { bubbles: true }));
 
   expect(onchange).toHaveBeenCalledExactlyOnceWith({ ...CUSTOM, release: 3 });
+});
+
+const handle = (screen: Screen, name: string) => {
+  const found = screen.container.querySelector<HTMLElement>(`[data-handle="${name}"]`);
+
+  if (found === null) throw new Error(`no ${name} handle`);
+
+  return found;
+};
+
+/** Pointer events on a handle and then the window, by this much from the handle's middle. */
+function drag(knob: HTMLElement, steps: readonly (readonly [number, number])[], end = 'pointerup') {
+  const box = knob.getBoundingClientRect();
+  const at = (dx: number, dy: number, pointerId = 1) => ({
+    bubbles: true,
+    pointerId,
+    clientX: box.x + box.width / 2 + dx,
+    clientY: box.y + box.height / 2 + dy,
+  });
+
+  knob.dispatchEvent(new PointerEvent('pointerdown', at(0, 0)));
+  // Another finger has no say in it.
+  window.dispatchEvent(new PointerEvent('pointermove', at(90, 90, 2)));
+
+  for (const [dx, dy] of steps) window.dispatchEvent(new PointerEvent('pointermove', at(dx, dy)));
+
+  window.dispatchEvent(new PointerEvent(end, at(0, 0)));
+  window.dispatchEvent(new PointerEvent('pointermove', at(50, 50)));
+}
+
+test('dragging the curve of a named shape makes it Custom, and there and back is where it was', async () => {
+  const { screen, onchange } = await mount('soft');
+  const soft = envelopeOf('soft', PAD);
+
+  drag(handle(screen, 'release'), [
+    [-40, 0],
+    [0, 0],
+  ]);
+
+  const [[shorter], [back]] = onchange.mock.calls as [[Envelope], [Envelope]];
+
+  expect(onchange).toHaveBeenCalledTimes(2);
+  expect(shorter.release).toBeLessThan(soft.release);
+  expect({ ...shorter, release: soft.release }).toEqual(soft);
+  expect(back).toEqual(soft);
+});
+
+test('a tap on a handle, and a drag called off, do nothing more', async () => {
+  const { screen, onchange } = await mount('soft');
+
+  drag(handle(screen, 'attack'), [[1, 2]]);
+  expect(onchange).not.toHaveBeenCalled();
+  drag(handle(screen, 'attack'), [[10, 0]], 'pointercancel');
+  expect(onchange).toHaveBeenCalledTimes(1);
+});
+
+test('the value shown follows the handle dragged', async () => {
+  const { screen, slider } = await mount(CUSTOM);
+
+  drag(handle(screen, 'decay'), [[2, -30]]);
+  await expect.element(slider('Sustain')).toBeVisible();
+  expect(handle(screen, 'decay').classList).toContain('active');
+  drag(handle(screen, 'decay'), [[30, 2]]);
+  await expect.element(slider('Decay')).toBeVisible();
+  drag(handle(screen, 'release'), [[-20, 0]]);
+  await expect.element(slider('Release')).toBeVisible();
 });

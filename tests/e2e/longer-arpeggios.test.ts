@@ -4,15 +4,14 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import {
+  closeDetail,
   grid,
-  gridSquares,
   horizontalOverflow,
   onOff,
-  openChord,
+  lane,
   openLane,
   openSaved,
   progressionChips,
-  switchPart,
   tap,
   watchPage,
 } from './helpers.ts';
@@ -46,22 +45,27 @@ async function setUp(page: Page): Promise<void> {
   await page.getByRole('combobox', { name: 'Rate' }).selectOption('1/8T');
 }
 
-/** The squares of each bar's grid in turn: a bar is shown once its chord has been opened. */
-async function bars(page: Page, chord = 'C · I', cells = CELLS): Promise<(string | null)[][]> {
-  const shown: (string | null)[][] = [];
+/**
+ * The notes of each bar on the arpeggiator's lane, as steps into the bar and pitches, with the
+ * arpeggiator's notes open: their grid has this many squares.
+ */
+async function bars(page: Page, cells = CELLS): Promise<string[][]> {
+  await expect(grid(page, `Arpeggiator, bar 1 of ${String(BARS)}`)).toHaveCount(cells);
 
-  for (let bar = 1; bar <= BARS; bar += 1) {
-    const caption = `Arpeggiator, bar ${String(bar)} of ${String(BARS)}`;
+  const notes = await lane(page, 'arp')
+    .locator('rect')
+    .evaluateAll((rects) =>
+      rects.map((rect) => ({
+        x: Number(rect.getAttribute('x')),
+        pitch: rect.getAttribute('data-pitch'),
+      })),
+    );
 
-    // The chords' sheet takes the card's place and keeps its bar; its row of parts keeps it too.
-    await openChord(page, `${chord}, chord ${String(bar)}`);
-    await openLane(page, 'chords');
-    await switchPart(page, /^Arp/);
-    await expect(grid(page, caption)).toHaveCount(cells);
-    shown.push(await gridSquares(page, caption));
-  }
-
-  return shown;
+  return Array.from({ length: BARS }, (_, bar) =>
+    notes
+      .filter(({ x }) => Math.floor(x / SIXTEENTHS) === bar)
+      .map(({ x, pitch }) => `${(x % SIXTEENTHS).toFixed(1)}: ${String(pitch)}`),
+  );
 }
 
 test('a four-bar Invent in triplets varies by bar and is kept', async ({ page }) => {
@@ -85,7 +89,7 @@ test('its large notes open, play and close, and nothing overflows at 360 px', as
   await setUp(page);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
-  await tap(page, 'Close sheet');
+  await closeDetail(page);
   await openRoll(page, 'arp');
   await expect(dialog(page).locator('[data-note]')).toHaveCount(CELLS * BARS);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -98,7 +102,7 @@ test('its large notes open, play and close, and nothing overflows at 360 px', as
 });
 
 test('Lift varies the bars of Up, and switches off while it plays, for good', async ({ page }) => {
-  const seventhBars = () => bars(page, 'Cmaj7 · Imaj7', SIXTEENTHS);
+  const seventhBars = () => bars(page, SIXTEENTHS);
 
   await openSaved(page, sameChord(true));
   await expect(progressionChips(page)).toHaveCount(BARS);

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { button, closeDetail, lane, tap, underSheet, watchPage } from './helpers.ts';
+import { button, closeDetail, lane, openSound, tap, underSheet, watchPage } from './helpers.ts';
 
 /** Both too short to leave a sheet its usual share of the page. */
 const SHORT = [
@@ -56,12 +56,31 @@ for (const size of SHORT) {
     const chords = lane(page, 'chords');
 
     await openAndClose(page, tile, [tile, chords]);
-    await openAndClose(page, chords, [chords]);
-    await openAndClose(page, chords, [chords]);
-    await openAndClose(page, lane(page, 'arp'), [lane(page, 'arp')]);
     await openAndClose(page, page.getByRole('button', { name: /▾$/ }), []);
     await openAndClose(page, button(page, 'Menu'), []);
     await openAndClose(page, button(page, 'Presets'), [button(page, 'Am · vi, chord 2')]);
+  });
+
+  test(`at ${String(size.width)} by ${String(size.height)} a part's sound fits without scrolling`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await tap(page, 'C · I');
+
+    for (const part of ['chords', 'arp', 'bass'] as const) {
+      await openSound(page, part);
+      await button(page, 'Custom').click();
+      await expect(page.getByRole('slider', { name: 'Attack' })).toBeInViewport({ ratio: 1 });
+
+      const spare = await page
+        .locator('.part-panel .body')
+        .evaluate((element) => element.clientHeight - element.scrollHeight);
+
+      expect(spare).toBe(0);
+      expect(await underSheet(page, lane(page, part))).toBeLessThanOrEqual(0);
+      await closeDetail(page);
+    }
   });
 
   test(`at ${String(size.width)} by ${String(size.height)} a loaded preset says so clear of the sheet`, async ({

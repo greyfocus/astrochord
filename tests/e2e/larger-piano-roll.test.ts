@@ -127,7 +127,7 @@ test('plays and turns its pages', async ({ page }) => {
   await expect(inDialog(page, 'Play')).toBeVisible();
 });
 
-test('opens over a sheet and leaves it open', async ({ page, hasTouch }) => {
+test("opens over a part's panel and leaves it open", async ({ page, hasTouch }) => {
   await openLoop(page);
   await openLane(page, 'chords');
   await openRoll(page, 'chords');
@@ -137,7 +137,7 @@ test('opens over a sheet and leaves it open', async ({ page, hasTouch }) => {
   else await page.keyboard.press('Escape');
 
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Parts', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chord notes', exact: true })).toBeVisible();
   await expect(lane(page, 'chords')).toHaveAttribute('aria-expanded', 'true');
   await expect(expander(page, 'chords')).toBeFocused();
 });

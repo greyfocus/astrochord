@@ -37,11 +37,20 @@ export function stillHolds(
   );
 }
 
-/** Something that opens in the sheet or the right pane. The chord card shows the selected chord. */
+/** What a part's detail is about: how it sounds, or which notes it plays. */
+export type PartSide = 'sound' | 'notes';
+
+export interface PartDetail {
+  readonly kind: 'part';
+  readonly part: Part;
+  readonly side: PartSide;
+}
+
+/** Something that opens in a sheet, a panel or the right pane. The chord card shows the selected chord. */
 export type Detail =
   | { readonly kind: 'chord' }
   | { readonly kind: 'progression' }
-  | { readonly kind: 'part'; readonly part: Part }
+  | PartDetail
   | { readonly kind: 'key' }
   | { readonly kind: 'presets' }
   | { readonly kind: 'menu' };
@@ -70,14 +79,17 @@ export const tileKey = (index: number): string => `tile-${String(index)}`;
 /** The `data-focus-key` of a part's lane. */
 export const laneKey = (part: Part): string => `lane-${part}`;
 
+/** The `data-focus-key` of a lane's sound button. */
+export const soundKey = (part: Part): string => `sound-${part}`;
+
 const ROLL_PREFIX = 'roll-';
 
 /** The `data-focus-key` of a lane's ⤢, which opens the part's large notes. */
 export const rollKey = (part: Part): string => `${ROLL_PREFIX}${part}`;
 
-/** Whether an element is on the page and takes room, so that focus can go to it. */
+/** Whether an element is on the page, takes room and is not covered, so that focus can go to it. */
 const hasBox = (element: HTMLElement | null): element is HTMLElement =>
-  element !== null && element.getClientRects().length > 0;
+  element !== null && element.getClientRects().length > 0 && element.closest('[inert]') === null;
 
 /** The element carrying this `data-focus-key`, if it is on the page. */
 export const keyed = (key: string): HTMLElement | null =>
@@ -95,7 +107,7 @@ function focusInPlace(element: HTMLElement): void {
 }
 
 function sameDetail(a: Detail, b: Detail): boolean {
-  if (a.kind === 'part') return b.kind === 'part' && a.part === b.part;
+  if (a.kind === 'part') return b.kind === 'part' && a.part === b.part && a.side === b.side;
 
   return a.kind === b.kind;
 }
@@ -111,7 +123,7 @@ export class Reveal {
   /** Whether a preset also applies its style. */
   presetStyled = $state(true);
   loaded: Loaded | null = $state.raw(null);
-  /** The bar of the chord card that a part sheet took the place of, while that sheet is open. */
+  /** The bar of the chord card that a part's detail took the place of, while that is open. */
   keptBar: number | null = $state(null);
   /** The part whose large notes cover the page; null when closed. */
   roll: Part | null = $state(null);
@@ -132,6 +144,11 @@ export class Reveal {
 
   isOpen(detail: Detail): boolean {
     return this.detail !== null && sameDetail(this.detail, detail);
+  }
+
+  /** Which of a part's details is open. */
+  sideOf(part: Part): PartSide | null {
+    return this.detail?.kind === 'part' && this.detail.part === part ? this.detail.side : null;
   }
 
   /** Closes what is open and gives focus back to its opener, if that is still on the page. */

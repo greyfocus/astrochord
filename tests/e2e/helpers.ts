@@ -13,15 +13,15 @@ export function collectErrors(page: Page): string[] {
 }
 
 /**
- * How many pixels the page, the body of an open sheet or an open dialog is wider than it shows; 0
- * or less means no overflow. The sheet and the dialog are fixed, which the page's width does not
+ * How many pixels the page, the body of an open sheet or panel, or an open dialog is wider than it shows; 0
+ * or less means no overflow. They are fixed, which the page's width does not
  * see.
  */
 export function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => {
     const boxes = [
       document.documentElement,
-      ...document.querySelectorAll('.sheet > .body, dialog[open]'),
+      ...document.querySelectorAll('.sheet > .body, .part-panel > .body, dialog[open]'),
     ];
 
     return Math.max(...boxes.map((box) => box.scrollWidth - box.clientWidth));
@@ -274,18 +274,38 @@ export function lane(page: Page, part: 'chords' | 'arp' | 'bass') {
   return page.locator(`[data-focus-key="lane-${part}"]`);
 }
 
-/** Opens a part's sheet from its lane; over another part's sheet, use its row of parts. */
-export async function openLane(page: Page, part: 'chords' | 'arp' | 'bass'): Promise<void> {
-  await lane(page, part).click();
-  await expect(page.getByRole('group', { name: 'Parts', exact: true })).toBeVisible();
+type Part = 'chords' | 'arp' | 'bass';
+
+const TITLES = { chords: 'Chord', arp: 'Arp', bass: 'Bass' } as const;
+
+/** A lane's button for its part's sound. */
+export function soundButton(page: Page, part: Part): Locator {
+  return page.locator(`[data-focus-key="sound-${part}"]`);
 }
 
-/** Switches the open part sheet to another part. */
-export async function switchPart(page: Page, name: RegExp): Promise<void> {
-  await page
-    .getByRole('group', { name: 'Parts', exact: true })
-    .getByRole('button', { name })
-    .click();
+/** Waits until no part's panel is on its way in or out. */
+async function panelRests(page: Page): Promise<void> {
+  await expect(page.locator('.part-panel:is(.opening, [inert])')).toHaveCount(0);
+}
+
+/** Opens one side of a part from its lane, after closing the panel of another part over it. */
+async function openPart(page: Page, opener: Locator, title: string): Promise<void> {
+  if (await opener.evaluate((element) => element.closest('[inert]') !== null))
+    await closeDetail(page);
+
+  await opener.click();
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await panelRests(page);
+}
+
+/** Opens a part's notes by tapping its lane. */
+export async function openLane(page: Page, part: Part): Promise<void> {
+  await openPart(page, lane(page, part), `${TITLES[part]} notes`);
+}
+
+/** Opens a part's sound. */
+export async function openSound(page: Page, part: Part): Promise<void> {
+  await openPart(page, soundButton(page, part), `${TITLES[part]} sound`);
 }
 
 /** Shows the lit keyboard, after closing any sheet: compact keeps it behind a row. */
@@ -297,7 +317,7 @@ export async function showKeyboard(page: Page): Promise<void> {
   if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
 }
 
-/** The lines of Notes to copy: under the keyboard on wide, a row of the open part sheet else. */
+/** The lines of Notes to copy: under the keyboard on wide, a row of the open part's notes else. */
 export async function noteLines(page: Page): Promise<Locator> {
   if (!(await isWide(page))) {
     const row = button(page, 'Notes to copy');
@@ -316,7 +336,8 @@ export async function openExplain(page: Page): Promise<void> {
 
 /** Closes what is open. */
 export async function closeDetail(page: Page): Promise<void> {
-  await tap(page, (await isWide(page)) ? 'Close pane' : 'Close sheet');
+  await page.getByRole('button', { name: /^Close (sheet|pane|panel)$/ }).click();
+  await expect(page.locator('.part-panel')).toHaveCount(0);
 }
 
 /** Clears the progression from its card, then closes the sheet; the wide pane keeps the card. */
@@ -341,10 +362,10 @@ export async function rollChords(page: Page): Promise<void> {
   await page.locator('#chord-buttons').getByRole('button', { name: 'Roll chords' }).click();
 }
 
-/** How far the element reaches under the sheet; 0 or less means it is clear of it. */
+/** How far the element reaches under the sheet or panel; 0 or less means it is clear of it. */
 export async function underSheet(page: Page, element: Locator): Promise<number> {
   const box = await element.boundingBox();
-  const sheet = await page.locator('.sheet').boundingBox();
+  const sheet = await page.locator('.sheet, .part-panel').boundingBox();
 
   return (box?.y ?? 0) + (box?.height ?? 0) - (sheet?.y ?? 0);
 }

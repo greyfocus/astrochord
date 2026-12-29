@@ -3,7 +3,7 @@
 A small, playful browser toy for finding chord progressions and ways of playing them, for hobby producers with little music theory.
 The live site will be linked here once Cloudflare Pages is connected.
 
-The progression and a lane per part stay on screen, and every detail is one tap away: in a sheet from the bottom on a phone or an upright tablet, in a pane on the right on a desktop or a tablet on its side.
+The progression and a lane per part stay on screen, and every detail is one tap away: on a phone or an upright tablet in a sheet from the bottom, a part's sound or notes in a panel under its lane; in a pane on the right on a desktop or a tablet on its side.
 
 What you can try now:
 
@@ -13,8 +13,8 @@ What you can try now:
 - Play the chords as close, open or spread voicings, with or without voice leading, in one of twenty rhythms, one of which makes up its own, and strummed if you like.
 - Switch on an arpeggiator beside them: sixteen modes in four groups (including Invent, which makes up a riff from a seed), six rates from 1/4 to 1/32, triplets included, a length of one, two or four bars before the pattern starts again (a longer riff brings its idea back with a new ending; the other patterns, except Random, lift up the chord's notes for half a bar at a time, or carry on over the bar line), one to three octaves and three gate lengths, and Hits and Rotate to play only some of a bar's steps, spread as a Euclidean rhythm (3 of 8 is the tresillo).
 - Add a bass line under the chords. Play the root (the note a chord is named after), the root and its fifth (five notes up the scale), or octaves, in one of five rhythms: held, on the beat, eighths, offbeat or push. Or choose Walking, which moves from note to note into the next chord: roll for a new line, and note down its seed to get that line back.
-- Switch any part on or off, the chords included, from the dot on its lane or in its sheet, and give each a level against the others.
-- Give each part a shape, from short and dry to a long tail, or set its attack, decay, sustain and release yourself.
+- Switch any part on or off, the chords included, from the dot on its lane or in its notes, and give each a level against the others.
+- Give each part a shape, from short and dry to a long tail, or make your own by dragging its curve or setting its attack, decay, sustain and release. The button on its lane that shows the curve opens its sound.
 - Pick a sound for each part (electric piano, soft pad, pluck or round bass).
 - See what plays: a lane per part under the progression, showing its notes over the loop, and a keyboard that lights the notes sounding now. Tap a lane for that part's settings, its steps in one bar and its notes to copy. Tap ⤢ on a lane to see its notes full screen, with names, a keyboard and bar and count numbers, to copy into a DAW.
 - Ask where a chord can go next: strong, smooth or twist moves, each with a reason that names the notes, and a button to hear the pair.

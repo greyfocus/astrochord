@@ -15,11 +15,11 @@ import {
   noteLines,
   openKey,
   openLane,
+  openSound,
   play,
   PLAYING_WAIT,
   showKeyboard,
   STORAGE_KEY,
-  switchPart,
   tap,
   watchPage,
   onOff,
@@ -85,11 +85,13 @@ test('shows a pattern on the grid and keeps it across meters', async ({ page }) 
 
   await expect(cells.nth(0)).toHaveText('C3');
   await expect(cells.nth(FIFTH_SQUARE)).toHaveText('E3 G3');
+
+  if (!(await isWide(page))) await closeDetail(page);
+
   await openKey(page);
   await tap(page, '3/4');
   await closeKey(page);
 
-  // Compact's key sheet took the part sheet's place; wide's controls left it open.
   if (!(await isWide(page))) await openLane(page, 'chords');
 
   await expect(cells).toHaveCount(TWELVE_STEPS);
@@ -130,7 +132,7 @@ test('changes a sound while playing', async ({ page }) => {
   await tap(page, 'C · I');
   await play(page);
   await expectSoundOnOnce(page);
-  await openLane(page, 'chords');
+  await openSound(page, 'chords');
   await chooseSound(page, 'Soft pad');
   await expect(soundControl(page, 'Soft pad')).toBeVisible();
   await closeDetail(page);
@@ -147,8 +149,9 @@ test('finds the parts again on the next visit', async ({ page }) => {
   await openLane(page, 'chords');
   await toggle(page, 'Voicing', 'Spread').click();
   await field(page, 'Rhythm').selectOption({ label: 'Boom-chick' });
+  await openSound(page, 'chords');
   await chooseSound(page, 'Soft pad');
-  await switchPart(page, /^Arp/);
+  await openLane(page, 'arp');
   await onOff(page, 'Arpeggiator').click();
   await field(page, 'More orders').selectOption({ label: 'Pedal' });
   await toggle(page, 'Octaves', '2').click();
@@ -158,8 +161,9 @@ test('finds the parts again on the next visit', async ({ page }) => {
   await openLane(page, 'chords');
   await expect(toggle(page, 'Voicing', 'Spread')).toHaveAttribute('aria-pressed', 'true');
   await expect(field(page, 'Rhythm')).toHaveValue('Boom-chick');
+  await openSound(page, 'chords');
   await expect(soundControl(page, 'Soft pad')).toBeVisible();
-  await switchPart(page, /^Arp · on/);
+  await openLane(page, 'arp');
   await expect(onOff(page, 'Arpeggiator')).toHaveAttribute('aria-checked', 'true');
   await expect(field(page, 'More orders')).toHaveValue('Pedal');
   await expect(toggle(page, 'Octaves', '2')).toHaveAttribute('aria-pressed', 'true');
@@ -178,8 +182,9 @@ test('replaces a saved sound the engine lacks and says so', async ({ page }) => 
   const notice = 'Electric piano is playing instead.';
 
   await expect(lane(page, 'chords').getByText(notice)).toBeVisible();
-  await openLane(page, 'chords');
-  await expect(page.getByText(notice).filter({ visible: true })).toHaveCount(2);
+  await openSound(page, 'chords');
+  // Still in sight, over the panel.
+  await expect(lane(page, 'chords').getByText(notice)).toBeInViewport();
   await expect(soundControl(page, 'Electric piano')).toBeVisible();
 });
 
@@ -188,7 +193,7 @@ async function expectFitsPhone(page: Page): Promise<void> {
   await expectTouchTargets(page);
 }
 
-test('fits a narrow phone with every part sheet and row open', async ({ page }) => {
+test('fits a narrow phone with every panel and row open', async ({ page }) => {
   await page.setViewportSize(NARROW);
   // No rising sheet: a box measured mid-animation is a rounding error short of its size.
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -199,12 +204,15 @@ test('fits a narrow phone with every part sheet and row open', async ({ page }) 
 
   await openLane(page, 'chords');
   await toggle(page, 'Voicing', 'Spread').click();
-  await page.getByRole('button', { name: /^Sound: / }).click();
-  await expect(page.getByText('Warm and bell-like, for chords.')).toBeVisible();
   await noteLines(page);
   await expectFitsPhone(page);
 
-  await switchPart(page, /^Arp/);
+  await openSound(page, 'chords');
+  await page.getByRole('button', { name: /^Sound: / }).click();
+  await expect(page.getByText('Warm and bell-like, for chords.')).toBeVisible();
+  await expectFitsPhone(page);
+
+  await openLane(page, 'arp');
   await onOff(page, 'Arpeggiator').click();
   await toggle(page, 'Octaves', '3').click();
   await field(page, 'More orders').selectOption({ label: 'Invent' });

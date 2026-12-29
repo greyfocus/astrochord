@@ -21,6 +21,8 @@
     /** The index of the chord whose card is open, or null. */
     selected: number | null;
     full: boolean;
+    /** Whether a part's panel covers it. */
+    inert: boolean;
     /** Whether Explain's card is open. */
     explaining: boolean;
     /** Whether the presets are open. */
@@ -37,6 +39,7 @@
     current,
     selected,
     full,
+    inert,
     explaining,
     choosingPreset,
     onpreset,
@@ -47,7 +50,7 @@
   }: Props = $props();
 </script>
 
-<div class="title">
+<div class="title" {inert}>
   <h2 id="progression-title" tabindex="-1">{PROGRESSION_TITLE}</h2>
   <button
     type="button"
@@ -74,9 +77,9 @@
   {/if}
 </div>
 {#if chords.length === 0}
-  <StartHere {choosingPreset} {onpreset} {onidea} />
+  <StartHere {inert} {choosingPreset} {onpreset} {onidea} />
 {:else}
-  <ol style:grid-column="1 / span {chords.length}">
+  <ol {inert} style:grid-column="1 / span {chords.length}">
     {#each chords as chord, index (index)}
       <li aria-current={current === index ? 'true' : undefined}>
         <button

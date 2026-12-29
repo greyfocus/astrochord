@@ -1,8 +1,17 @@
 import { tick } from 'svelte';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-import { LOOP, lane, memoryStore, mountLoop, progression, renderApp, setup } from './app-fixtures';
-import { chip, openKey, openLane, tapChord } from './app-fixtures';
+import {
+  closeDetail,
+  LOOP,
+  lane,
+  memoryStore,
+  mountLoop,
+  progression,
+  renderApp,
+  setup,
+} from './app-fixtures';
+import { chip, openKey, openLane, openSound, tapChord } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const UNDO = 'Undo: bring back what was replaced or cleared';
@@ -154,9 +163,9 @@ test('a level leaves the line and its Undo', async () => {
   const { screen } = await mountLoop();
 
   await newIdea(screen);
-  await openLane(screen, 'chords');
+  await openSound(screen, 'chords');
   await screen.getByRole('slider', { name: 'Level' }).fill('5');
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.element(line(screen)).toBeVisible();
   await expect.element(chip(screen, UNDO)).toBeEnabled();
 });
@@ -166,10 +175,10 @@ test('a level leaves the line of a loaded preset too', async () => {
 
   await chip(screen, 'Presets').click();
   await screen.getByRole('button', { name: /^Axis/ }).click();
-  await chip(screen, 'Close sheet').click();
-  await openLane(screen, 'chords');
+  await closeDetail(screen);
+  await openSound(screen, 'chords');
   await screen.getByRole('slider', { name: 'Level' }).fill('5');
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.element(screen.getByText('Loaded "Axis".')).toBeVisible();
 });
 
@@ -179,7 +188,7 @@ test('a tempo change takes the line and the Undo away', async () => {
   await newIdea(screen);
   await openKey(screen);
   await chip(screen, 'Faster').click();
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.element(line(screen)).not.toBeInTheDocument();
   await expect.element(chip(screen, UNDO)).toBeDisabled();
 });
@@ -237,5 +246,5 @@ test('wide: an open bass sheet stays and shows the new values', async () => {
   await expect.element(bass).toHaveAttribute('aria-checked', 'false');
   await newIdea(screen);
   await expect.element(bass).toHaveAttribute('aria-checked', 'true');
-  await expect.element(screen.getByRole('group', { name: 'Parts' })).toBeVisible();
+  await expect.element(screen.getByRole('heading', { name: 'Bass notes' })).toBeVisible();
 });

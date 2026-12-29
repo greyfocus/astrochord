@@ -61,7 +61,10 @@
 
   const settings = $derived(studio.settings);
   const status = $derived(STATUS_TEXT[link.status]);
-  const covered = $derived(!layout.wide && reveal.detail !== null);
+  /** Compact with a part's panel open, which leaves the page as it is and takes it out of use. */
+  const paneled = $derived(!layout.wide && reveal.detail?.kind === 'part');
+  /** Compact with a sheet open, which pins the stage over it. */
+  const covered = $derived(!layout.wide && reveal.detail !== null && !paneled);
   /** Only a status that asks for something shows; screen readers hear every one. */
   const quiet = $derived(!['failed', 'paused'].includes(link.status));
 
@@ -104,7 +107,7 @@
 <svelte:window onkeydown={shortcut} />
 <Theme />
 
-<Shell wide={layout.wide} short={layout.short} {reveal} {covered}>
+<Shell wide={layout.wide} short={layout.short} {reveal} {covered} {paneled}>
   {#snippet top()}
     <TopBar {studio} {conductor} {actions} {reveal} wide={layout.wide} {status} {quiet} />
   {/snippet}
@@ -117,6 +120,7 @@
       wide={layout.wide}
       short={layout.short}
       {covered}
+      {paneled}
     />
   {/snippet}
   {#snippet views()}
@@ -156,6 +160,7 @@
       {status}
       {quiet}
       hintBeside
+      onclose={paneled ? actions.closeDetail : undefined}
       ontoggle={actions.toggle}
     />
   {/snippet}

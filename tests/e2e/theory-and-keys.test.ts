@@ -13,7 +13,6 @@ import {
   NARROW,
   openChord,
   openLane,
-  switchPart,
   openKey,
   showBorrowed,
   play,
@@ -149,7 +148,7 @@ test('fits a narrow phone with sevenths, sixteen chords and borrowed chords', as
   await openLane(page, 'chords');
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await expectTouchTargets(page);
-  await switchPart(page, /^Arp/);
+  await openLane(page, 'arp');
   await expectSoundOnOnce(page);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 

@@ -25,6 +25,7 @@ function props(degrees: readonly Degree[], wide = false, covered = false) {
     wide,
     short: false,
     covered,
+    paneled: false,
   };
 }
 

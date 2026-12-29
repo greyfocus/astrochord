@@ -1,4 +1,4 @@
-<!-- The chord part's own part of its sheet: settings, steps and dice. -->
+<!-- The chord part's own part of its notes: settings, steps and dice. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 

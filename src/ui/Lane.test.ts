@@ -1,43 +1,11 @@
-import { render } from 'vitest-browser-svelte';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import type { Part } from '$core/arrangement';
 import { position } from '$core/time';
-import type { Position } from '$core/time';
-import { DEFAULT_PARTS } from '$state/parts';
-import Lane from './Lane.svelte';
 import './Theme.svelte';
 import { studioOf } from './views-fixtures';
+import { DEFAULT_PARTS } from '$state/parts';
 import { lane } from './app-fixtures';
-
-const studio = studioOf([1, 5], { arp: { ...DEFAULT_PARTS.arp, on: true } });
-const empty = studioOf([]);
-
-function props(part: Part, from = studio) {
-  return {
-    part,
-    bars: from.chords.length,
-    sequence: from.sequence,
-    meter: from.settings.meter,
-    position: null as Position | null,
-    on: true,
-    notice: null as string | null,
-    expanded: false,
-    hidden: false,
-    onopen: vi.fn(),
-    ontoggle: vi.fn(),
-    onexpand: vi.fn(),
-  };
-}
-
-/** A lane in a grid, as the stage holds it: it takes its width from its columns. */
-async function mount(given: ReturnType<typeof props>) {
-  const screen = await render(Lane, given);
-
-  screen.container.style.display = 'grid';
-
-  return screen;
-}
+import { empty, hit, mount, props, studio } from './lane-fixtures';
 
 const rects = (container: Element) => [...container.querySelectorAll('rect')];
 
@@ -62,8 +30,8 @@ test('is a button named for its part, with a decorative roll, that opens from it
   await expect.element(button).toHaveAttribute('aria-expanded', 'false');
   expect(screen.container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   await button.click();
-  expect(given.onopen).toHaveBeenCalledWith(button.element());
-  await screen.rerender({ ...given, expanded: true });
+  expect(given.onopen).toHaveBeenCalledWith('notes', button.element());
+  await screen.rerender({ ...given, side: 'notes' });
   await expect.element(button).toHaveAttribute('aria-expanded', 'true');
 });
 
@@ -134,11 +102,6 @@ test('the dot is a switch of its own', async () => {
   await screen.rerender({ ...given, on: false });
   await expect.element(dot).toHaveAttribute('aria-checked', 'false');
 });
-
-/** What is hit at a point of a box, as fractions of its width and height. */
-function hit(box: DOMRect, x: number, y: number): Element | null {
-  return document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
-}
 
 test('a tap anywhere else opens the lane', async () => {
   const screen = await mount(props('arp'));

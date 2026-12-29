@@ -20,13 +20,16 @@ export function valueAt(field: EnvelopeField, place: number): number {
   return field === 'sustain' ? low + (high - low) * part : low * (high / low) ** part;
 }
 
+/** How far along its slider a value is, from 0 to 1. */
+export function shareOf(field: EnvelopeField, value: number): number {
+  const { low, high } = ENVELOPE_RANGES[field];
+
+  return field === 'sustain'
+    ? (value - low) / (high - low)
+    : Math.log(value / low) / Math.log(high / low);
+}
+
 /** The whole place nearest to a value. */
 export function placeOf(field: EnvelopeField, value: number): number {
-  const { low, high } = ENVELOPE_RANGES[field];
-  const part =
-    field === 'sustain'
-      ? (value - low) / (high - low)
-      : Math.log(value / low) / Math.log(high / low);
-
-  return Math.round(part * SLIDER_END);
+  return Math.round(shareOf(field, value) * SLIDER_END);
 }
