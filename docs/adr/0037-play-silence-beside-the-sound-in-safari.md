@@ -25,10 +25,10 @@ The cause lies in Safari and is not known to us.
 
 - **In Safari on a Mac the page plays silence in an audio element while
   its context exists.** The element plays a stream of the context fed
-  only zeros: WebKit takes nothing from a stream that no source feeds,
-  and the element may then never start its output. It starts in the first tap, is started
-  again on a later one if it has stopped, and ends when the context is
-  closed.
+  only zeros. The tests above worked without them; they are a
+  precaution, since WebKit takes no samples from a stream that no source
+  feeds. It starts in the first tap, is started again on a later one if
+  it has stopped, and ends when the context is closed.
 - **The sound itself keeps going to the context's destination,** never
   through the element.
 - **Safari on a Mac is known by what it has:** the Audio Session API,

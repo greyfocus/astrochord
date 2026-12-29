@@ -29,7 +29,7 @@ export function createSilentPlayer(
   const zeros = context.createConstantSource();
   const destination = context.createMediaStreamDestination();
 
-  // WebKit takes nothing from a destination that no source feeds, and the element would not start.
+  // To be safe: WebKit takes no samples from a destination that no source feeds.
   zeros.offset.value = 0;
   zeros.connect(destination);
   zeros.start();
