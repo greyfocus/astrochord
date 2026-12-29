@@ -6,6 +6,8 @@ import type { SavedState } from './parse';
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  /** Optional, since only the kept loops take anything out again. */
+  removeItem?(key: string): void;
 }
 
 /** Reads the saved state; any failure (no store, no record, bad JSON) gives the defaults. */
