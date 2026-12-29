@@ -2,6 +2,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
 
+  import { afterFrame } from './after-frame.js';
   import BackupRow from './BackupRow.svelte';
   import LoopRow from './LoopRow.svelte';
   import type { LoopShelf } from './loop-shelf.svelte.js';
@@ -36,6 +37,8 @@
   let mounted = $state(false);
   let undoButton = $state<HTMLButtonElement>();
   let notice = $state<HTMLElement>();
+  /** What the notice's region holds now. */
+  let words = $state('');
 
   const saved = $derived.by(() => {
     if (empty) return ADD_CHORD_FIRST;
@@ -55,6 +58,23 @@
     };
   });
 
+  /** A new one each time something is said, even the same words again. */
+  const saying = $derived({ times: shelf.timesSaid, words: shelf.notice ?? '' });
+
+  /**
+   * The region is emptied and filled once that has been drawn, on arriving and at each saying,
+   * so that the same words are announced again.
+   */
+  $effect(() => {
+    const next = saying.words;
+
+    words = '';
+
+    return afterFrame(() => {
+      words = next;
+    });
+  });
+
   async function focusLoop(loop: string): Promise<void> {
     await tick();
     keyed(loopKey(loop))?.focus();
@@ -62,6 +82,9 @@
 
   /** The notice is at the top, which a short screen may have scrolled away. */
   async function showNotice(): Promise<void> {
+    await tick();
+    // Queued after the region's own filling, so that there are words to bring into view.
+    await new Promise<void>((resolve) => void afterFrame(resolve));
     await tick();
     notice?.scrollIntoView({ block: 'nearest' });
   }
@@ -121,7 +144,7 @@
       </button>
       <p role="status">{mounted ? saved : ''}</p>
     </div>
-    <p bind:this={notice} class="notice" role="status">{mounted ? (shelf.notice ?? '') : ''}</p>
+    <p bind:this={notice} class="notice" role="status">{words}</p>
     <!-- Here from the start, so that a list that stops being ready while open is announced. -->
     <p class="unready" role="status">{unready}</p>
   </div>

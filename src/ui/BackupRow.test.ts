@@ -5,9 +5,17 @@ import { LOOPS_KEY } from '$state/loops';
 import type { KeyValueStore } from '$state/saved';
 
 import { memoryStore } from './app-fixtures';
-import { backupOf, found, full, listText, NO_ROOM, shelfOn } from './loop-shelf-fixtures';
+import { backupOf, DAMAGED, found, full, listText, NO_ROOM, shelfOn } from './loop-shelf-fixtures';
 import LoopsCard from './LoopsCard.svelte';
-import { button, keptLoop, NEWER, rowNames, storeWith, timesSaid } from './loops-page-fixtures';
+import {
+  button,
+  frames,
+  keptLoop,
+  NEWER,
+  rowNames,
+  storeWith,
+  timesSaid,
+} from './loops-page-fixtures';
 
 const NOT_LOOPS = 'That file has no Astrochord loops.';
 const NEWER_FILE = 'That file is from a newer Astrochord. Reload the page and try again.';
@@ -31,22 +39,6 @@ function phone(share: () => Promise<void>) {
   Object.defineProperty(navigator, 'share', { configurable: true, value: shared });
 
   return shared;
-}
-
-/** What the notice holds at each frame from now on. */
-function frames(container: Element) {
-  const notice = found(container.querySelector('.notice'));
-  const seen: string[] = [];
-
-  const look = () => {
-    seen.push(notice.textContent);
-
-    if (notice.isConnected) requestAnimationFrame(look);
-  };
-
-  requestAnimationFrame(look);
-
-  return seen;
 }
 
 async function card(store: KeyValueStore = memoryStore()) {
@@ -225,6 +217,28 @@ test('a share closed without sharing says nothing and downloads nothing', async 
   expect(said.mock.calls).toEqual([['']]);
   expect(shelf.notice).toBeNull();
   expect(asked).toEqual([]);
+});
+
+test('a share closed without sharing does not say the damaged notice again', async () => {
+  const share = phone(() => Promise.reject(new DOMException('closed', 'AbortError')));
+  const store = memoryStore();
+
+  store.setItem(LOOPS_KEY, 'no list');
+
+  const { screen } = await card(store);
+
+  // Saving sets the damaged list aside, which the notice then says.
+  await button(screen, 'Save this loop').click();
+  await expect.poll(() => screen.container.querySelector('.notice')?.textContent).toBe(DAMAGED);
+
+  const seen = frames(screen.container);
+
+  await button(screen, 'Back up to a file').click();
+  await expect.poll(() => share.mock.calls.length).toBe(1);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  expect(seen).not.toContain('');
+  expect(seen.at(-1)).toBe(DAMAGED);
 });
 
 test('a second tap while the share is open is ignored, and a later one is not', async () => {

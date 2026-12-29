@@ -9,6 +9,7 @@ import LoopsCard from './LoopsCard.svelte';
 import {
   button,
   EMPTY_LIST,
+  frames,
   KEPT,
   keptLoop,
   NEWER,
@@ -155,4 +156,49 @@ test('a rename that fails keeps the field and what was typed', async () => {
   await userEvent.keyboard('New{Enter}');
   await expect.element(screen.getByText(NO_ROOM)).toBeVisible();
   await expect.element(screen.getByRole('textbox')).toHaveValue('New');
+});
+
+/** A store that keeps what is saved until the room runs out. */
+function filling(store: KeyValueStore) {
+  let room = true;
+
+  return {
+    fill: () => {
+      room = false;
+    },
+    getItem: (key: string) => store.getItem(key),
+    setItem: (key: string, value: string) => {
+      if (!room) throw new Error('full');
+
+      store.setItem(key, value);
+    },
+  };
+}
+
+test.each([
+  ['Save', ['Save this loop'], 'Save this loop'],
+  ['Delete', ['Delete Kept'], 'Delete Kept'],
+  ['Save name', ['Rename Kept', 'Save name Kept'], 'Save name Kept'],
+  ['Undo', ['Delete Other', 'Undo'], 'Undo'],
+])('a second %s with no room is announced again', async (_case, first, again) => {
+  const store = filling(storeWith(keptLoop('Kept', 2), keptLoop('Other')));
+  const { screen } = await card(store, [1, 5]);
+  const press = (name: string) => button(screen, name).click();
+  const [before, ...rest] = first;
+
+  if (again !== 'Undo') store.fill();
+
+  await press(found(before));
+
+  if (again === 'Undo') store.fill();
+
+  for (const name of rest) await press(name);
+
+  await expect.element(screen.getByText(NO_ROOM)).toBeVisible();
+
+  const seen = frames(screen.container);
+
+  await press(again);
+  await expect.poll(() => seen.includes('')).toBe(true);
+  await expect.poll(() => seen.at(-1)).toBe(NO_ROOM);
 });

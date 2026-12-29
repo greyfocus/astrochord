@@ -9,7 +9,7 @@ import { page } from 'vitest/browser';
 
 import { memoryStore, renderApp, setup, tapChord, LOOP } from './app-fixtures';
 import type { Screen } from './app-fixtures';
-import { listText } from './loop-shelf-fixtures';
+import { found, listText } from './loop-shelf-fixtures';
 
 export const NEWER = "Your loops can't be read by this version. Reload the page and try again.";
 export const EMPTY_LIST = 'No loops yet. Save one to come back to it later.';
@@ -91,3 +91,19 @@ export const rowNames = (screen: Screen) =>
 /** How often the page says `text`. */
 export const timesSaid = (screen: Screen, text: string) =>
   screen.container.textContent.split(text).length - 1;
+
+/** What the notice holds at each frame from now on. */
+export function frames(container: Element) {
+  const notice = found(container.querySelector('.notice'));
+  const seen: string[] = [];
+
+  const look = () => {
+    seen.push(notice.textContent);
+
+    if (notice.isConnected) requestAnimationFrame(look);
+  };
+
+  requestAnimationFrame(look);
+
+  return seen;
+}

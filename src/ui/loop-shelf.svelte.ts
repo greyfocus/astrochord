@@ -57,6 +57,7 @@ export class LoopShelf {
   private list: LoopList = $state.raw({ status: 'ready', records: [] });
   private removed: Removed | null = $state.raw(null);
   private said: string | null = $state.raw(null);
+  private tellings = $state(0);
   /**
    * The rename in hand, kept here so that a tablet turned loses nothing. There is one at a time:
    * renaming another loop ends it, its name unchanged.
@@ -102,6 +103,11 @@ export class LoopShelf {
   readonly notice: string | null = $derived(
     [this.setAside ? DAMAGED_LIST : null, this.said].filter(Boolean).join(' ') || null,
   );
+
+  /** Grows with each thing said, so that the same words said again can be told apart. */
+  get timesSaid(): number {
+    return this.tellings;
+  }
 
   constructor(studio: Studio, store: KeyValueStore | null, keeper: Keeper, takeover: Takeover) {
     this.studio = studio;
@@ -208,7 +214,7 @@ export class LoopShelf {
     const file = readBackup(text);
 
     if (file.status !== 'read') {
-      this.said = file.status === 'newer' ? NEWER_FILE : NOT_LOOPS;
+      this.tell(file.status === 'newer' ? NEWER_FILE : NOT_LOOPS);
       this.refresh();
 
       return;
@@ -232,11 +238,11 @@ export class LoopShelf {
     // A restore that added nothing has changed no loop, so the Undo of a delete stays.
     if (added === 0) this.removed = removed;
 
-    this.said = done;
+    this.tell(done);
   }
 
   say(notice: string): void {
-    this.said = notice;
+    this.tell(notice);
   }
 
   /** Your loops closed: its Undo, its notice and a rename in hand go. */
@@ -245,6 +251,13 @@ export class LoopShelf {
     this.removed = null;
     this.said = null;
     this.setAside = false;
+  }
+
+  /** Empty words only clear the notice: nothing has been said. */
+  private tell(words: string): void {
+    this.said = words;
+
+    if (words !== '') this.tellings += 1;
   }
 
   /** Reads the list again; the loop it shows with this identity, if it still does. */
@@ -273,7 +286,7 @@ export class LoopShelf {
       this.said = null;
       this.setAside ||= damaged;
     } else if (result === 'no-room') {
-      this.said = NO_ROOM;
+      this.tell(NO_ROOM);
     }
 
     this.refresh();
