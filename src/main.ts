@@ -3,11 +3,14 @@ import { seededRandom } from '$core/random';
 import { seconds } from '$core/time';
 import type { ContextControls } from '$playback/audio-session';
 import { controlContext, setPlaybackSession } from '$playback/audio-session';
-import { Player, TICK_INTERVAL_MS, createIntervalTicker } from '$playback/player';
+import { Player, TICK_INTERVAL_MS, createSteadyTicker, createTickWorker } from '$playback/player';
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import App from '$ui/App.svelte';
 import type { AudioRig, ConnectAudio } from '$ui/audio-link.svelte.js';
 import { DEFAULT_THEME, applyTheme } from '$ui/themes';
+
+/** One for all rigs, made with the page so that it is there by the first Play. */
+const tickWorker = createTickWorker();
 
 async function buildRig(context: AudioContext, controls: ContextControls): Promise<AudioRig> {
   const { createSynthEngine } = await import('$playback/synth-sounds');
@@ -15,7 +18,7 @@ async function buildRig(context: AudioContext, controls: ContextControls): Promi
   const player = new Player({
     engine,
     clock: { now: () => seconds(context.currentTime) },
-    ticker: createIntervalTicker(TICK_INTERVAL_MS),
+    ticker: createSteadyTicker(TICK_INTERVAL_MS, tickWorker),
   });
 
   return {
