@@ -5,7 +5,7 @@ import { DEFAULT_PARTS, sameShapes } from '$state/parts';
 import type { Parts } from '$state/parts';
 import type { Settings } from '$state/settings';
 
-import { differs } from './session';
+import { differs, named } from './session';
 import type { Session } from './session';
 
 /** The idea's parts over the current ones. */
@@ -31,9 +31,9 @@ function partsOf(idea: Idea, current: Parts): Parts {
 /**
  * Replaces the chords, the settings and the parts with the idea's, keeping the levels, the
  * shapes of the parts it leaves off and one undo point; the same session when they are all equal
- * already.
+ * already. `origin` names what the idea came from.
  */
-export function applyIdea(session: Session, idea: Idea): Session {
+export function applyIdea(session: Session, idea: Idea, origin: string): Session {
   const { saved } = session;
   const { tonic, scale, meter, tempo, chordKind, progression } = idea;
   const settings: Settings = { tonic, scale, meter, tempo, chordKind };
@@ -47,7 +47,7 @@ export function applyIdea(session: Session, idea: Idea): Session {
     !differs(bass, parts.bass) &&
     sameShapes(shapes, parts.shapes);
 
-  if (same) return session;
+  if (same) return named(session, origin);
 
   return {
     saved: { ...saved, progression: progression.map((ref) => ({ ...ref })), settings, parts },
@@ -56,6 +56,9 @@ export function applyIdea(session: Session, idea: Idea): Session {
       progression: saved.progression,
       settings: saved.settings,
       parts: { chords, arp, bass, shapes },
+      origin: session.origin,
+      opened: false,
     },
+    origin,
   };
 }

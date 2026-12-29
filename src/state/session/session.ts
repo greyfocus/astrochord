@@ -28,10 +28,17 @@ export interface Session {
   readonly saved: SavedState;
   readonly selected: number | null;
   readonly undo: UndoPoint | null;
+  /** The name of what the loop started from in this visit; null when nothing names it. */
+  readonly origin: string | null;
 }
 
 export function sessionFrom(saved: SavedState): Session {
-  return { saved, selected: null, undo: null };
+  return { saved, selected: null, undo: null, origin: null };
+}
+
+/** The session with that origin; the same session when it has it already. */
+export function named(session: Session, origin: string | null): Session {
+  return session.origin === origin ? session : { ...session, origin };
 }
 
 export function differs<T extends object>(current: T, change: Partial<T>): boolean {
@@ -66,7 +73,7 @@ function withProgression(
   progression: Progression,
   selected: number | null,
 ): Session {
-  return { saved: { ...session.saved, progression }, selected, undo: null };
+  return { ...session, saved: { ...session.saved, progression }, selected, undo: null };
 }
 
 export function setTonic(session: Session, tonic: PitchClass): Session {
@@ -191,22 +198,27 @@ function undoPoint(session: Session): UndoPoint {
     progression: session.saved.progression,
     settings: { scale: session.saved.settings.scale },
     parts: {},
+    origin: session.origin,
+    opened: false,
   };
 }
 
 /**
- * Replaces the progression (and the scale, when given), keeping one undo point. The chords are
- * copied: the row tells a replacement from an added chord by which objects it keeps, and a
- * preset's chords would be the ones it put there before.
+ * Replaces the progression (and the scale, when given), keeping one undo point; `to` is null
+ * after Roll chords. The chords are copied: the row tells a replacement from an added chord by
+ * which objects it keeps, and a preset's chords would be the ones it put there before.
  */
 export function replaceProgression(
   session: Session,
   progression: Progression,
-  scale: ScaleName = session.saved.settings.scale,
+  to: { readonly scale: ScaleName; readonly origin: string } | null,
 ): Session {
   const { settings } = session.saved;
+  const scale = to?.scale ?? settings.scale;
+  const origin = to?.origin ?? null;
 
-  if (scale === settings.scale && sameRefs(progression, session.saved.progression)) return session;
+  if (scale === settings.scale && sameRefs(progression, session.saved.progression))
+    return named(session, origin);
 
   return {
     saved: {
@@ -216,13 +228,15 @@ export function replaceProgression(
     },
     selected: null,
     undo: undoPoint(session),
+    origin,
   };
 }
 
 export function clear(session: Session): Session {
-  if (session.saved.progression.length === 0 && session.selected === null) return session;
+  if (session.saved.progression.length === 0 && session.selected === null)
+    return named(session, null);
 
-  return { ...withProgression(session, [], null), undo: undoPoint(session) };
+  return { ...withProgression(session, [], null), undo: undoPoint(session), origin: null };
 }
 
 /** Clears the progression and resets the parts, keeping the settings and one undo point. */
@@ -235,12 +249,13 @@ export function startAgain(session: Session): Session {
     differs(parts.levels, DEFAULT_PARTS.levels) ||
     !sameShapes(parts.shapes, DEFAULT_PARTS.shapes);
 
-  if (progression.length === 0 && !partsChanged) return session;
+  if (progression.length === 0 && !partsChanged) return named(session, null);
 
   return {
     saved: { ...session.saved, progression: [], parts: DEFAULT_PARTS },
     selected: null,
     undo: { ...undoPoint(session), parts },
+    origin: null,
   };
 }
 
@@ -264,6 +279,7 @@ export function undo(session: Session): Session {
     },
     selected: null,
     undo: null,
+    origin: point.origin,
   };
 }
 

@@ -18,15 +18,16 @@ import type { Bpm, Meter } from '$core/time';
 import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
 import { sequenceOf, voicingsOf } from '$state/arranged';
-import { rollBassRhythm, rollChordPart, rollInvention, rollLineSeed, rollSeed } from '$state/parts';
+import { rollChordPart, rollInvention, rollSeed } from '$state/parts';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
+import type { LoopContent } from '$state/records';
 import * as transitions from '$state/session';
 import type { Session, UndoPoint } from '$state/session';
 import { DEFAULT_STATE } from '$state/saved';
 import type { SavedState } from '$state/saved';
 import { keyOf } from '$state/settings';
 
-import { walkingPitches } from './bass-pitches.js';
+import { rolledBass } from './bass-roll.js';
 import { soundNotice } from './part-copy.js';
 
 /** The order in which parts are taken as the one to outline and list. */
@@ -100,6 +101,8 @@ export class Studio {
   /** What Undo would bring back, if anything: one object for each change that can be undone. */
   readonly undoPoint: UndoPoint | null = $derived(this.session.undo);
   readonly canUndo = $derived(this.undoPoint !== null);
+  /** The name of what the loop started from in this visit, if anything names it. */
+  readonly origin = $derived(this.session.origin);
   /** The explored chord in close position, as the tap preview voices a first chord. */
   readonly builtVoicing: readonly VoicedNote[] = $derived(
     this.explored === null ? [] : this.tapVoicing(this.explored),
@@ -226,13 +229,15 @@ export class Studio {
   }
 
   loadPreset(preset: Preset): boolean {
-    return this.apply(transitions.replaceProgression(this.session, preset.chords, preset.scale));
+    const to = { scale: preset.scale, origin: preset.name };
+
+    return this.apply(transitions.replaceProgression(this.session, preset.chords, to));
   }
 
   rollProgression(): boolean {
     const rolled = randomProgression(this.key, this.settings.chordKind, this.random);
 
-    return this.apply(transitions.replaceProgression(this.session, rolled));
+    return this.apply(transitions.replaceProgression(this.session, rolled, null));
   }
 
   rollChordPart(): boolean {
@@ -247,14 +252,7 @@ export class Studio {
     return this.setArp({ seed: rollSeed(this.parts.arp.seed, this.random) });
   }
 
-  /** Walking draws another line through the chords; the other patterns, another rhythm. */
   rollBass(): boolean {
-    const { pattern, rhythm, seed } = this.parts.bass;
-
-    if (pattern !== 'walking') return this.setBass({ rhythm: rollBassRhythm(rhythm, this.random) });
-
-    if (this.chords.length === 0) return this.setBass({ seed: rollSeed(seed, this.random) });
-
     const line = {
       key: this.key,
       chords: this.chords,
@@ -262,14 +260,17 @@ export class Studio {
       settings: this.parts.bass,
       range: this.bassSound.range,
     };
-    const playing = walkingPitches({ ...line, seed });
-    const sameLine = (other: number) => walkingPitches({ ...line, seed: other }) === playing;
 
-    return this.setBass({ seed: rollLineSeed(seed, this.random, sameLine) });
+    return this.setBass(rolledBass(line, this.random));
   }
 
-  applyIdea(idea: Idea): boolean {
-    return this.apply(transitions.applyIdea(this.session, idea));
+  /** `origin` is the preset's name when the idea is a preset's. */
+  applyIdea(idea: Idea, origin = idea.recipe.name): boolean {
+    return this.apply(transitions.applyIdea(this.session, idea, origin));
+  }
+
+  openLoop(name: string, content: LoopContent): boolean {
+    return this.apply(transitions.openLoop(this.session, name, content));
   }
 
   undo(): boolean {

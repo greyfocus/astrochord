@@ -55,3 +55,30 @@ test('gives a part the idea uses a sound that exists, and leaves the others thei
   expect(studio.soundNoticeOf.chords).toBeNull();
   expect(studio.parts.bass.sound).toBe(soundId('gone'));
 });
+
+test('opens a loop, saving it once, and names what it started from', () => {
+  const save = vi.fn();
+  const studio = new Studio(LOST, save, TEST_CATALOGUE, seededRandom(1));
+  const content = { ...DEFAULT_STATE, progression: IDEA.progression };
+
+  expect(studio.origin).toBeNull();
+  expect(studio.openLoop('Mine', content)).toBe(true);
+  expect(save).toHaveBeenCalledOnce();
+  expect(studio.parts).toEqual(content.parts);
+  expect(studio.origin).toBe('Mine');
+  expect(studio.openLoop('Twin', content)).toBe(false);
+  expect(studio.origin).toBe('Twin');
+  expect(studio.undo()).toBe(true);
+  expect(studio.session.saved).toEqual(LOST);
+  expect(studio.origin).toBeNull();
+});
+
+test('names an idea by its recipe, or as told', () => {
+  const studio = new Studio(LOST, vi.fn(), TEST_CATALOGUE, seededRandom(1));
+
+  studio.applyIdea(IDEA);
+  expect(studio.origin).toBe(IDEA.recipe.name);
+
+  studio.applyIdea(IDEA, 'Axis');
+  expect(studio.origin).toBe('Axis');
+});
