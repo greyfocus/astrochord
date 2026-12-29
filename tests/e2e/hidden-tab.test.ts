@@ -50,6 +50,8 @@ test('the loop keeps time when the page’s timers run once a second, as in a hi
   const times = all.filter((time) => time > 0 && time < LISTEN_MS / 1000).sort((a, b) => a - b);
   const gaps = times.slice(1).map((time, index) => time - (times[index] ?? 0));
 
+  // It plays to the end of the listening.
+  expect(times.at(-1)).toBeGreaterThan(LISTEN_MS / 1000 - 2 * LONGEST_GAP);
   expect(times.length).toBeGreaterThan(LISTEN_MS / 1000 / LONGEST_GAP);
   expect(Math.max(...gaps)).toBeLessThan(LONGEST_GAP);
 });

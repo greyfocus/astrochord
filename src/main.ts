@@ -43,7 +43,7 @@ const connectAudio: ConnectAudio = () => {
   const awake = controlContext(context);
   // Safari on a Mac can leave it running unheard (ADR 0037).
   const controls = canRunUnheard(navigator)
-    ? playSilenceBeside(awake, createSilentPlayer(context))
+    ? playSilenceBeside(awake, () => createSilentPlayer(context))
     : awake;
 
   // The next tap starts over with a new context, so one that got no engine is closed.

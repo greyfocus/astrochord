@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { expect, vi, onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { Part, SoundCatalogue } from '$core/arrangement';
@@ -269,4 +269,12 @@ export async function mountLoop(width = 414, height = 896) {
   for (const chord of LOOP) await tapChord(screen, chord);
 
   return { s, screen };
+}
+
+/** Until the test ends, letters as wide as those GitHub's machines draw for `system-ui`. */
+export function widenLetters(): void {
+  document.body.style.fontFamily = "'DejaVu Sans', Verdana, sans-serif";
+  onTestFinished(() => {
+    document.body.style.fontFamily = '';
+  });
 }

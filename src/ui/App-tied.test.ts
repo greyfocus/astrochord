@@ -111,7 +111,7 @@ const SHARPS = {
   parts: { chords: { voicing: 'spread', voiceLeading: true, pattern: 'tied' } },
 };
 
-test('at 360 px a line that wraps in one bar alone does not move the dice', async () => {
+test('at 375 px a line that wraps in one bar alone does not move the dice', async () => {
   const { screen, playTo } = await mountBars(375, 740, SHARPS);
 
   await openLane(screen, 'chords');

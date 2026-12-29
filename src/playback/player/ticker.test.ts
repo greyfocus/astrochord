@@ -78,6 +78,43 @@ describe('createSteadyTicker', () => {
     post();
     expect(tick).toHaveBeenCalledOnce();
   });
+
+  it('one stopped late leaves the worker to the one started since', () => {
+    const worker = idleWorker();
+    const old = createSteadyTicker(25, worker);
+    const next = createSteadyTicker(25, worker);
+
+    old.start(vi.fn());
+    next.start(vi.fn());
+    old.stop();
+    expect(worker.onmessage).not.toBeNull();
+    expect(worker.postMessage).toHaveBeenLastCalledWith(25);
+    next.stop();
+    expect(worker.onmessage).toBeNull();
+  });
+
+  it('does with the page’s timer where there is no worker', () => {
+    const ticker = createSteadyTicker(25, null);
+    const tick = vi.fn();
+
+    ticker.start(tick);
+    vi.advanceTimersByTime(50);
+    expect(tick).toHaveBeenCalledTimes(2);
+    ticker.stop();
+    vi.advanceTimersByTime(50);
+    expect(tick).toHaveBeenCalledTimes(2);
+  });
+});
+
+it('there is no worker where the browser refuses one', () => {
+  vi.stubGlobal(
+    'Worker',
+    vi.fn(() => {
+      throw new Error('refused');
+    }),
+  );
+  expect(createTickWorker()).toBeNull();
+  vi.unstubAllGlobals();
 });
 
 it('the worker is a module of its own', () => {

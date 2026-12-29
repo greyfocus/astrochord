@@ -26,10 +26,19 @@ async function openIn(page: Page, touchPoints: number): Promise<void> {
   await openSaved(page, LOOP);
 }
 
-/** Whether each player that the page has made is playing. */
+/**
+ * Whether each player that the page has made plays a live track. Its clock moves only once the
+ * stream has given it sound, if only zeros.
+ */
 const playing = (page: Page): Promise<boolean[]> =>
   page.evaluate(() =>
-    (window as unknown as { players: HTMLAudioElement[] }).players.map((each) => !each.paused),
+    (window as unknown as { players: HTMLAudioElement[] }).players.map(
+      (each) =>
+        !each.paused &&
+        each.currentTime > 0 &&
+        each.srcObject instanceof MediaStream &&
+        each.srcObject.getAudioTracks()[0]?.readyState === 'live',
+    ),
   );
 
 test('Safari on a Mac gets one silent player, from the first Play on', async ({ page }) => {

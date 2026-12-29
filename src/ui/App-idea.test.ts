@@ -11,7 +11,7 @@ import {
   renderApp,
   setup,
 } from './app-fixtures';
-import { chip, openKey, openLane, openSound, tapChord } from './app-fixtures';
+import { chip, openKey, openLane, openSound, tapChord, widenLetters } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const UNDO = 'Undo: bring back what was replaced or cleared';
@@ -89,7 +89,9 @@ test.each([
   [390, 844],
   [1024, 768],
   [1280, 800],
-])('at %i wide New idea stays where it is, idea after idea', async (width, height) => {
+])('at %i wide New idea stays where it is, in wide letters too', async (width, height) => {
+  widenLetters();
+
   const screen = await empty(width, height);
   const button = () => chordButtons(screen).querySelector('button') as HTMLElement;
   const kinds = new Set<string>();

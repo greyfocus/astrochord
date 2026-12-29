@@ -14,6 +14,7 @@ import {
   openLane,
   renderApp,
   setup,
+  widenLetters,
 } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import {
@@ -160,15 +161,20 @@ test.each([
 test.each([
   [320, 640],
   [1024, 768],
-])('at %i by %i both hints fit the one message line', async (width, height) => {
-  const { screen } = await mountLoop(width, height);
-  const text = screen.getByText(`${CHORD_HINT} ${LANE_HINT}`).element();
-  const line = text.parentElement as HTMLElement;
+])(
+  'at %i by %i both hints fit the one message line, in wide letters too',
+  async (width, height) => {
+    widenLetters();
 
-  expect(line.getBoundingClientRect().height).toBe(TOUCH_TARGET);
-  expect(text.getBoundingClientRect().height).toBeLessThanOrEqual(TOUCH_TARGET);
-  expect(line.scrollHeight).toBeLessThanOrEqual(TOUCH_TARGET);
-});
+    const { screen } = await mountLoop(width, height);
+    const text = screen.getByText(`${CHORD_HINT} ${LANE_HINT}`).element();
+    const line = text.parentElement as HTMLElement;
+
+    expect(line.getBoundingClientRect().height).toBe(TOUCH_TARGET);
+    expect(text.getBoundingClientRect().height).toBeLessThanOrEqual(TOUCH_TARGET);
+    expect(line.scrollHeight).toBeLessThanOrEqual(TOUCH_TARGET);
+  },
+);
 
 test('at 1024 by 768 the position and a hint fit the line while playing', async () => {
   await page.viewport(1024, 768);
