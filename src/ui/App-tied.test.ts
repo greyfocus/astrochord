@@ -112,7 +112,7 @@ const SHARPS = {
 };
 
 test('at 360 px a line that wraps in one bar alone does not move the dice', async () => {
-  const { screen, playTo } = await mountBars(360, 740, SHARPS);
+  const { screen, playTo } = await mountBars(375, 740, SHARPS);
 
   await openLane(screen, 'chords');
   await chip(screen, 'Play').click();

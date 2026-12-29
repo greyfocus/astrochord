@@ -132,7 +132,7 @@ test.each([1280, 1024])('wide %i shows both lanes in full at 600 high', async (w
 });
 
 const CHORD_HINT = 'Tap a chord to explore it.';
-const LANE_HINT = 'Tap a lane for its notes, its curve for its sound.';
+const LANE_HINT = 'Tap a lane for notes, its curve for sound.';
 
 const hints = (screen: Screen) =>
   [CHORD_HINT, LANE_HINT].map((hint) => screen.getByText(hint, { exact: false }).elements().length);

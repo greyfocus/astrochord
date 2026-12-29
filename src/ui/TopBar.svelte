@@ -123,7 +123,7 @@
     }
 
     h1 {
-      font-size: var(--body-text);
+      font-size: var(--small-text);
     }
 
     .key {
