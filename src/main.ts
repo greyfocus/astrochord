@@ -2,7 +2,13 @@ import { mount } from 'svelte';
 import { seededRandom } from '$core/random';
 import { seconds } from '$core/time';
 import type { ContextControls } from '$playback/audio-session';
-import { controlContext, setPlaybackSession } from '$playback/audio-session';
+import {
+  canRunUnheard,
+  controlContext,
+  createSilentPlayer,
+  playSilenceBeside,
+  setPlaybackSession,
+} from '$playback/audio-session';
 import { Player, TICK_INTERVAL_MS, createSteadyTicker, createTickWorker } from '$playback/player';
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import App from '$ui/App.svelte';
@@ -34,7 +40,11 @@ const connectAudio: ConnectAudio = () => {
   const context = new AudioContext({ latencyHint: 'interactive' });
 
   // The first resume is not awaited: one that stays pending or fails is retried on the next tap.
-  const controls = controlContext(context);
+  const awake = controlContext(context);
+  // Safari on a Mac can leave it running unheard (ADR 0037).
+  const controls = canRunUnheard(navigator)
+    ? playSilenceBeside(awake, createSilentPlayer(context))
+    : awake;
 
   // The next tap starts over with a new context, so one that got no engine is closed.
   return buildRig(context, controls).catch((error: unknown) => {
