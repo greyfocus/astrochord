@@ -117,7 +117,7 @@ test('the Rotate hint and the named rhythm hint show when fewer than all play', 
   await expect.element(screen.getByText('The West African bell pattern.')).toBeVisible();
 });
 
-/** The sheet's room on a 360px phone, less its margins. */
+/** The panel's room on a 360px phone, less its margins. */
 const ROOM = 328;
 /** A rounding difference between two boxes that are meant to meet. */
 const NEAR = 0.5;

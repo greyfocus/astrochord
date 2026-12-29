@@ -10,12 +10,12 @@ import {
   NARROW,
   onOff,
   openLane,
+  openSound,
   openSaved,
   peak,
   play,
   progressionChips,
   row,
-  switchPart,
   tap,
   tile,
   watchPage,
@@ -89,7 +89,7 @@ test('a level is heard at once, and silent is silent', async ({ page }) => {
   await play(page);
   await expectHeard(page);
 
-  await openLane(page, 'chords');
+  await openSound(page, 'chords');
   await slider(page).press('Home');
   await expectSilence(page);
   await slider(page).press('End');
@@ -102,12 +102,12 @@ test('one part silent leaves the other, in one sound', async ({ page }) => {
   await play(page);
   await expectHeard(page);
 
-  await openLane(page, 'arp');
+  await openSound(page, 'arp');
   await slider(page).press('Home');
   await hearAnew(page);
   await expectHeard(page);
 
-  await switchPart(page, /^Chords/);
+  await openSound(page, 'chords');
   await slider(page).press('Home');
   await expectSilence(page);
 });
@@ -134,7 +134,7 @@ test('switches parts from their lanes and keeps them', async ({ page }) => {
   await expect(page.getByText(ALL_OFF)).toBeVisible();
   await expect(button(page, 'Stop')).toBeVisible();
 
-  await openLane(page, 'arp');
+  await openSound(page, 'arp');
   await slider(page).fill('50');
   await expect(slider(page)).toHaveValue('50');
   await expect(button(page, 'Stop')).toBeVisible();
@@ -142,7 +142,7 @@ test('switches parts from their lanes and keeps them', async ({ page }) => {
   await page.reload();
   await expect(dot(page, 'Chords')).toHaveAttribute('aria-checked', 'false');
   await expect(dot(page, 'Arp')).toHaveAttribute('aria-checked', 'false');
-  await openLane(page, 'arp');
+  await openSound(page, 'arp');
   await expect(slider(page)).toHaveValue('50');
 });
 
@@ -184,7 +184,7 @@ test("a tap on a lane's dot leaves the row where it is", async ({ page, hasTouch
   await expect(dot(page, 'Chords')).toHaveAttribute('aria-checked', 'false');
   await expect(dot(page, 'Arp')).toHaveAttribute('aria-checked', 'true');
   await expect(dot(page, 'Chords')).toBeFocused();
-  await expect(page.locator('.sheet')).toHaveCount(0);
+  await expect(page.locator('.sheet, .part-panel')).toHaveCount(0);
   await expect(lane(page, 'chords')).toHaveAttribute('aria-expanded', 'false');
   expect(await scrollOf(page)).toEqual(before);
 });
@@ -216,8 +216,10 @@ test('fits a narrow phone with every part off', async ({ page }) => {
   await test.step('nothing open', expectFits);
 
   for (const part of ['chords', 'arp'] as const) {
-    await test.step(`the ${part} sheet`, async () => {
+    await test.step(`the ${part} panels`, async () => {
       await openLane(page, part);
+      await expectFits();
+      await openSound(page, part);
       await expect(slider(page)).toBeVisible();
       await expectFits();
       await closeDetail(page);

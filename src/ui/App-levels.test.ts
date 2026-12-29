@@ -10,7 +10,7 @@ import {
   INTO_BAR,
   chip,
   memoryStore,
-  openLane,
+  openSound,
   renderApp,
   setup,
   tapChord,
@@ -124,12 +124,12 @@ test('the levels are kept for the next visit', async () => {
   const first = await mount(store);
   const slider = () => page.getByRole('slider', { name: 'Level' });
 
-  await openLane(first.screen, 'arp');
+  await openSound(first.screen, 'arp');
   await slider().fill('40');
   await first.screen.unmount();
 
   const again = await mount(store);
 
-  await openLane(again.screen, 'arp');
+  await openSound(again.screen, 'arp');
   await expect.element(slider()).toHaveValue('40');
 });

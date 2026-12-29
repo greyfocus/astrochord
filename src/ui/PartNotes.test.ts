@@ -1,12 +1,11 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
-import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { Parts } from '$state/parts';
 import { expectInOrder } from './order-fixtures';
 import { PART_PURPOSES } from './part-copy';
-import { sheetProps as props } from './part-sheet-fixtures';
-import PartSheet from './PartSheet.svelte';
+import { partProps as props } from './part-fixtures';
+import PartNotes from './PartNotes.svelte';
 import Theme from './Theme.svelte';
 
 const ARP_ON: Partial<Parts> = { arp: { ...DEFAULT_PARTS.arp, on: true } };
@@ -20,23 +19,9 @@ const notesRow = (screen: Screen) => screen.getByRole('button', { name: 'Notes t
 const listed = (screen: Screen) =>
   [...screen.container.querySelectorAll('.notes li')].map((li) => li.textContent.trim());
 
-test('the row of parts marks this one and asks for another', async () => {
-  const given = props('chords');
-  const screen = await render(PartSheet, given);
-  const row = screen.getByRole('group', { name: 'Parts' });
+test('the chord part shows its settings, the shown bar’s steps and the dice', async () => {
+  const screen = await render(PartNotes, props('chords', ARP_ON));
 
-  await expect
-    .element(row.getByRole('button', { name: 'Chords · on' }))
-    .toHaveAttribute('aria-pressed', 'true');
-  await row.getByRole('button', { name: 'Arp · off' }).click();
-  expect(given.onpart).toHaveBeenCalledWith('arp');
-});
-
-test('the chord part shows its sound, settings, the shown bar’s steps and the dice', async () => {
-  const screen = await render(PartSheet, props('chords', ARP_ON));
-
-  await expect.element(chip(screen, 'Arp · on')).toBeVisible();
-  await expect.element(chip(screen, 'Sound: Test sound')).toBeVisible();
   await expect.element(screen.getByRole('group', { name: 'Voicing' })).toBeVisible();
   await expect.element(screen.getByRole('combobox', { name: 'Rhythm' })).toBeVisible();
   await expect.element(screen.getByRole('heading', { name: 'Steps in one bar' })).toBeVisible();
@@ -45,7 +30,7 @@ test('the chord part shows its sound, settings, the shown bar’s steps and the 
 });
 
 test('Notes to copy is closed until tapped, and lists the chord part alone', async () => {
-  const screen = await render(PartSheet, props('chords', ARP_ON));
+  const screen = await render(PartNotes, props('chords', ARP_ON));
 
   expect(listed(screen)).toEqual([]);
   await notesRow(screen).click();
@@ -54,7 +39,7 @@ test('Notes to copy is closed until tapped, and lists the chord part alone', asy
 
 test('an arpeggiator that is on lists its own notes and shows its own steps', async () => {
   const given = props('arp', ARP_ON);
-  const screen = await render(PartSheet, given);
+  const screen = await render(PartNotes, given);
 
   await expect.element(screen.getByText('Arpeggiator, bar 1 of 2')).toBeVisible();
   await notesRow(screen).click();
@@ -62,41 +47,28 @@ test('an arpeggiator that is on lists its own notes and shows its own steps', as
 });
 
 test('with no chords there are no steps or notes', async () => {
-  const screen = await render(PartSheet, props('chords', {}, []));
+  const screen = await render(PartNotes, props('chords', {}, []));
 
   expect(screen.getByRole('heading', { name: 'Steps in one bar' }).elements()).toHaveLength(0);
   expect(notesRow(screen).elements()).toHaveLength(0);
 });
 
 test('wide has no Notes to copy row: the notes are under the keyboard', async () => {
-  const screen = await render(PartSheet, { ...props('chords'), wide: true });
+  const screen = await render(PartNotes, { ...props('chords'), wide: true });
 
   expect(notesRow(screen).elements()).toHaveLength(0);
 });
 
-test('a replaced sound is said above the Sound control', async () => {
-  const replaced = { chords: { ...DEFAULT_PARTS.chords, sound: 'harpsichord' } } as const;
-  const screen = await render(PartSheet, props('chords', replaced as Partial<Parts>));
-  const notice = screen.getByText('Test sound is playing instead.');
-
-  await expect.element(notice).toBeVisible();
-  expectInOrder(
-    screen.getByText(PART_PURPOSES.chords).element(),
-    notice.element(),
-    chip(screen, 'Sound: Test sound').element(),
-  );
-});
-
 test('More opens and closes, and the visit remembers it', async () => {
   const given = props('arp', ARP_ON);
-  const screen = await render(PartSheet, given);
+  const screen = await render(PartNotes, given);
 
   await chip(screen, 'More').click();
   expect(given.reveal.moreOpen.arp).toBe(true);
   await expect.element(screen.getByRole('combobox', { name: 'Hits' })).toBeVisible();
   await screen.unmount();
 
-  const again = await render(PartSheet, given);
+  const again = await render(PartNotes, given);
 
   await expect.element(again.getByRole('combobox', { name: 'Hits' })).toBeVisible();
   await chip(again, 'More').click();
@@ -105,27 +77,13 @@ test('More opens and closes, and the visit remembers it', async () => {
 
 test('a change in a body reaches the studio', async () => {
   const given = props('arp', ARP_ON);
-  const screen = await render(PartSheet, given);
+  const screen = await render(PartNotes, given);
 
   await chip(screen, 'Down').click();
   expect(given.studio.parts.arp.mode).toBe('down');
   await screen.rerender({ ...given, part: 'chords' });
   await chip(screen, 'Spread').click();
   expect(given.studio.parts.chords.voicing).toBe('spread');
-});
-
-test('the Sound list sits in each part and a choice reaches that part', async () => {
-  const given = props('chords', ARP_ON);
-  const screen = await render(PartSheet, given);
-
-  await chip(screen, 'Sound: Test sound').click();
-  await screen.getByRole('button', { name: /^Second test sound/ }).click();
-  expect(given.studio.parts.chords.sound).toBe(TEST_SOUND_2.id);
-  await screen.rerender({ ...given, part: 'arp' });
-  await chip(screen, 'Sound: Second test sound').click();
-  await screen.getByRole('button', { name: /^Test sound/ }).click();
-  expect(given.studio.parts.arp.sound).toBe(TEST_SOUND.id);
-  expect(given.studio.parts.chords.sound).toBe(TEST_SOUND_2.id);
 });
 
 const PART_CASES = [
@@ -139,25 +97,30 @@ const partsOff = {
 } as const;
 
 test.each(PART_CASES)(
-  'the $part sheet begins with its switch, then the purpose, then Sound',
+  'the $part notes begin with their switch, then the purpose, and have nothing of the sound',
   async ({ part, name }) => {
-    const screen = await render(PartSheet, props(part, ARP_ON));
+    const screen = await render(PartNotes, props(part, ARP_ON));
     const toggle = screen.getByRole('switch', { name, exact: true });
 
     await expect.element(toggle).toHaveAttribute('aria-checked', 'true');
     expectInOrder(
-      screen.getByRole('group', { name: 'Parts' }).element(),
       toggle.element(),
       screen.getByText(PART_PURPOSES[part]).element(),
-      screen.getByRole('button', { name: /^Sound:/ }).element(),
       screen.getByRole('group', { name: part === 'chords' ? 'Voicing' : 'Order' }).element(),
     );
+
+    for (const gone of [
+      screen.getByRole('button', { name: /^Sound:/ }),
+      screen.getByRole('slider', { name: 'Level' }),
+      screen.getByRole('group', { name: 'Shape' }),
+    ])
+      expect(gone.elements()).toHaveLength(0);
   },
 );
 
 test.each(PART_CASES)('the $part switch reaches the studio', async ({ part, name }) => {
   const given = props(part, ARP_ON);
-  const screen = await render(PartSheet, given);
+  const screen = await render(PartNotes, given);
   const toggle = screen.getByRole('switch', { name, exact: true });
 
   await toggle.click();
@@ -168,15 +131,14 @@ test.each(PART_CASES)('the $part switch reaches the studio', async ({ part, name
 });
 
 test.each(PART_CASES)(
-  'off, the $part settings are disabled, Sound is not, and there are no steps or notes',
+  'off, the $part settings are disabled, and there are no steps or notes',
   async ({ part, name, setting }) => {
-    const screen = await render(PartSheet, props(part, partsOff[part]));
+    const screen = await render(PartNotes, props(part, partsOff[part]));
 
     await expect
       .element(screen.getByRole('switch', { name, exact: true }))
       .toHaveAttribute('aria-checked', 'false');
     await expect.element(chip(screen, setting)).toBeDisabled();
-    await expect.element(screen.getByRole('button', { name: /^Sound:/ })).toBeEnabled();
     expect(screen.getByRole('heading', { name: 'Steps in one bar' }).elements()).toHaveLength(0);
     expect(notesRow(screen).elements()).toHaveLength(0);
   },
@@ -187,7 +149,7 @@ test('off, every control of the arpeggiator is disabled, those under More too', 
 
   given.reveal.moreOpen.arp = true;
 
-  const screen = await render(PartSheet, given);
+  const screen = await render(PartNotes, given);
 
   for (const name of ['Up', '3', 'Long']) {
     await expect.element(chip(screen, name)).toBeDisabled();
@@ -212,53 +174,7 @@ function seenOpacity(element: Element): number {
 test('the buttons of an off part are dimmed once, not twice', async () => {
   await render(Theme);
 
-  const screen = await render(PartSheet, props('arp'));
+  const screen = await render(PartNotes, props('arp'));
 
   expect(seenOpacity(chip(screen, 'Long').element())).toBe(0.5);
 });
-
-test('an open Sound list closes when the sheet switches parts', async () => {
-  const given = props('chords', ARP_ON);
-  const screen = await render(PartSheet, given);
-  const load = { sound: TEST_SOUND_2.id, status: 'loading', fraction: 0.5 } as const;
-
-  await chip(screen, 'Sound: Test sound').click();
-  given.chooser.loads = { chords: load, arp: null, bass: null };
-  await expect.element(screen.getByRole('progressbar')).toBeVisible();
-  await screen.rerender({ ...given, part: 'arp' });
-
-  await expect
-    .element(chip(screen, 'Sound: Second test sound'))
-    .toHaveAttribute('aria-expanded', 'false');
-  expect(screen.getByRole('progressbar').elements()).toHaveLength(0);
-  // Nothing of the first part's download is announced in the second.
-  expect(screen.getByRole('status').element().textContent).toBe('');
-});
-
-const levelSlider = (screen: Screen) => screen.getByRole('slider', { name: 'Level' });
-
-test.each(PART_CASES)('Level stands under the purpose in the $part sheet', async ({ part }) => {
-  const screen = await render(PartSheet, props(part, ARP_ON));
-
-  expectInOrder(
-    screen.getByText(PART_PURPOSES[part]).element(),
-    levelSlider(screen).element(),
-    screen.getByRole('button', { name: /^Sound:/ }).element(),
-  );
-});
-
-test.each(PART_CASES)(
-  'the $part level stays in use while off and changes its own part',
-  async ({ part }) => {
-    const off = {
-      chords: { ...DEFAULT_PARTS.chords, on: false },
-      arp: DEFAULT_PARTS.arp,
-    };
-    const given = props(part, off);
-    const screen = await render(PartSheet, given);
-
-    await expect.element(levelSlider(screen)).toBeEnabled();
-    await levelSlider(screen).fill('40');
-    expect(given.studio.parts.levels).toEqual({ chords: 100, arp: 100, bass: 100, [part]: 40 });
-  },
-);

@@ -16,7 +16,7 @@ async function mount() {
   return { screen, onchange, slider: screen.getByRole('slider', { name: 'Level' }) };
 }
 
-test('it says the level as a percentage, with its range and hint', async () => {
+test('it says the level as a percentage, with its range, and is described', async () => {
   const { screen, slider } = await mount();
 
   await expect.element(slider).toHaveValue('80');
@@ -25,7 +25,7 @@ test('it says the level as a percentage, with its range and hint', async () => {
   await expect.element(slider).toHaveAttribute('step', '5');
   await expect.element(slider).toHaveAttribute('aria-valuetext', '80%');
   await expect.element(screen.getByText('80%', { exact: true })).toBeVisible();
-  await expect.element(screen.getByText(LEVEL_HINT)).toBeVisible();
+  await expect.element(slider).toHaveAccessibleDescription(LEVEL_HINT);
   expect(slider.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 });
 

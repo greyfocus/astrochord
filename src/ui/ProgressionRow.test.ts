@@ -30,6 +30,7 @@ function props(
     current: null,
     selected: null,
     full: false,
+    inert: false,
     explaining: false,
     choosingPreset: false,
     onpreset: vi.fn(),

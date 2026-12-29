@@ -1,10 +1,8 @@
-<!--
-  The ⤢ at the end of a lane, which shows its part's notes large. It lies over the lane's button,
-  not in it.
--->
+<!-- The ⤢ at the end of a lane, which shows its part's notes large. -->
 <script lang="ts">
   import type { Part } from '$core/arrangement';
 
+  import LaneTool from './LaneTool.svelte';
   import { rollKey } from './reveal.svelte.js';
   import { expandLabel } from './roll-copy.js';
 
@@ -16,44 +14,24 @@
   const { part, onexpand }: Props = $props();
 </script>
 
-<button
-  type="button"
+<LaneTool
+  place={0}
+  onpress={onexpand}
   data-focus-key={rollKey(part)}
   aria-label={expandLabel(part)}
   aria-haspopup="dialog"
-  onclick={(event) => {
-    onexpand(event.currentTarget);
-  }}
 >
-  <span aria-hidden="true">⤢</span>
-</button>
+  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14">
+    <path d="M8.5 1.5h4v4M12.5 1.5L8 6M5.5 12.5h-4v-4M1.5 12.5L6 8" />
+  </svg>
+</LaneTool>
 
 <style>
-  /* In view while a long row scrolls, over its fades, as the dot at the start is. */
-  button {
-    position: sticky;
-    right: 0;
-    z-index: 2;
-    align-self: start;
-    justify-self: end;
-    /* It lies in the row's scroll padding: without this, WebKit scrolls the row to focus it. */
-    scroll-margin-inline-end: calc(-1 * var(--row-fade));
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    padding: var(--head-padding) 0 0;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    /* The text of the lane's head, whose first line the sign is level with. */
-    font: inherit;
-    font-size: var(--small-text);
-  }
-
-  /* Inside the target, whose edge is the lane's. */
-  button:focus-visible {
-    outline-offset: calc(-1 * var(--marker-width));
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 </style>

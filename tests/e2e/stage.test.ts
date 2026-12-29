@@ -15,8 +15,10 @@ import {
   openExplain,
   openKey,
   openLane,
+  openSound,
   play,
   progressionChips,
+  soundButton,
   tap,
   underSheet,
   watchPage,
@@ -26,7 +28,7 @@ const AXIS = ['C · I', 'G · V', 'Am · vi', 'F · IV'];
 /** The smallest phone the layout is made for. */
 const SMALL = { width: 320, height: 568 };
 
-type Opening = readonly [string, () => Promise<void>, ('chords' | 'arp')?];
+type Opening = readonly [string, () => Promise<void>, 'chords'?];
 
 watchPage();
 
@@ -41,9 +43,9 @@ async function addChords(page: Page, ...names: string[]): Promise<void> {
   for (const name of names) await tap(page, name);
 }
 
-/** The heading of the open part's sheet or pane. */
+/** The heading of the open part's notes. */
 function partHeading(page: Page) {
-  return page.getByRole('heading', { name: 'Arpeggiator', exact: true });
+  return page.getByRole('heading', { name: 'Arp notes', exact: true });
 }
 
 test('goes from the first visit to a playing loop in two taps', async ({ page }) => {
@@ -143,7 +145,7 @@ test('changes the key and the tiles follow', async ({ page }) => {
   await expectSoundOnOnce(page);
 });
 
-test('keeps the arp sheet open when an iPad turns', async ({ page }, info) => {
+test("keeps the arp's notes open when an iPad turns", async ({ page }, info) => {
   test.skip(!info.project.name.startsWith('ipad'), 'only the iPad turns into the wide layout');
   await page.goto('/');
   await tap(page, 'C · I');
@@ -155,14 +157,14 @@ test('keeps the arp sheet open when an iPad turns', async ({ page }, info) => {
   await expect(main).toHaveAttribute('data-layout', 'compact');
   await page.setViewportSize({ width: portrait.height, height: portrait.width });
   await expect(main).toHaveAttribute('data-layout', 'wide');
-  await expect(page.locator('.sheet')).toHaveCount(0);
+  await expect(page.locator('.part-panel')).toHaveCount(0);
   await expect(page.locator('[data-pane="right"]').locator(partHeading(page))).toBeVisible();
   await expect(onOff(page, 'Arpeggiator')).toBeVisible();
   await expect(lane(page, 'arp')).toHaveAttribute('aria-expanded', 'true');
 
   await page.setViewportSize(portrait);
   await expect(main).toHaveAttribute('data-layout', 'compact');
-  await expect(page.locator('.sheet').locator(partHeading(page))).toBeVisible();
+  await expect(page.locator('.part-panel').locator(partHeading(page))).toBeVisible();
   await expectSoundOnOnce(page);
 });
 
@@ -177,8 +179,6 @@ test('keeps the row in reach with each detail open on the smallest phone', async
   const details: readonly Opening[] = [
     ['chord', () => openChord(page, 'C · I, chord 1'), 'chords'],
     ['progression', () => openExplain(page), 'chords'],
-    ['chord part', () => openLane(page, 'chords'), 'chords'],
-    ['arp', () => openLane(page, 'arp'), 'arp'],
     ['key', () => openKey(page)],
     ['presets', () => tap(page, 'Presets')],
     ['menu', () => tap(page, 'Menu')],
@@ -200,6 +200,31 @@ test('keeps the row in reach with each detail open on the smallest phone', async
   }
 
   await expectSoundOnOnce(page);
+});
+
+test("a part's panels lie under its lane on the smallest phone", async ({ page }) => {
+  await page.setViewportSize(SMALL);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await addChords(page, 'C · I', 'Am · vi', 'F · IV', 'G · V');
+
+  for (const part of ['chords', 'arp', 'bass'] as const)
+    for (const open of [openSound, openLane]) {
+      // A click scrolls to what it is on first.
+      await soundButton(page, part).scrollIntoViewIfNeeded();
+      await lane(page, part).scrollIntoViewIfNeeded();
+
+      const before = await page.evaluate(() => window.scrollY);
+
+      await open(page, part);
+      await expectInReach(page, lane(page, part));
+      await expectInReach(page, soundButton(page, part));
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await expectTouchTargets(page);
+      await tap(page, 'Back to the page');
+      await expect(page.locator('.part-panel')).toHaveCount(0);
+      expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    }
 });
 
 test('closes a detail on Escape and returns focus to its tile or lane', async ({ page }) => {

@@ -20,7 +20,9 @@
     --step-size: 2.75rem;
     --min-key-width: 14px;
     --key-height: 7rem;
-    --lane-height: 4rem;
+    --lane-height: 3.5rem;
+    /* The target of a button at a lane's end. */
+    --tool-width: 3rem;
     --cell-text-size: 0.7rem;
     --key-label-size: 0.5rem;
     --marker-width: 2px;
@@ -55,6 +57,20 @@
 
   :global([data-part='bass']) {
     --part: var(--bass-part);
+  }
+
+  /*
+   * The browser must not scroll the page to follow the stage when it is pinned or let go, nor
+   * bounce it at its ends.
+   */
+  :global(html) {
+    overflow-anchor: none;
+    overscroll-behavior: none;
+  }
+
+  /* A scroll bar that takes room has it kept, so that nothing shifts when what is open changes. */
+  :global(html:has(main[data-layout='compact'])) {
+    scrollbar-gutter: stable;
   }
 
   :global(html),

@@ -113,10 +113,10 @@ test('a rhythm that cannot strum has no line, and keeps the choice for the next 
   await expect.element(strumButton(screen, 'Slow')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the arpeggiator’s sheet has no strum line', async () => {
-  const { screen } = await mount('block', 'fast');
+test('the arpeggiator’s notes have no strum line', async () => {
+  const { screen } = await mountBars(360, 740, record('block', 'fast'));
 
-  await chip(screen, 'Arp · on').click();
+  await openLane(screen, 'arp');
   await expect.element(screen.getByText('Arpeggiator, bar 1 of 3')).toBeVisible();
   expect(lines(screen)).toEqual([]);
 });

@@ -19,7 +19,7 @@
   import { UNDO_TEXT } from './preset-copy.js';
   import ProgressionRow from './ProgressionRow.svelte';
   import { stillHolds } from './reveal.svelte.js';
-  import type { Reveal } from './reveal.svelte.js';
+  import type { PartSide, Reveal } from './reveal.svelte.js';
   import { shownBar } from './shown-bar.js';
   import { ALL_OFF_NOTE, LANE_HINT, positionLabel, TILE_HINT } from './stage-copy.js';
   import StageScroller from './StageScroller.svelte';
@@ -36,9 +36,11 @@
     short: boolean;
     /** Whether a sheet covers the page: the stage then shows the row and one lane at most. */
     covered: boolean;
+    /** Whether a part's panel is open: only the part's lane stays in use, and nothing moves. */
+    paneled: boolean;
   }
 
-  const { studio, conductor, actions, reveal, wide, short, covered }: Props = $props();
+  const { studio, conductor, actions, reveal, wide, short, covered, paneled }: Props = $props();
 
   /** The columns of an empty stage: three tiles' width for what to start from. */
   const START_TILES = 3;
@@ -53,13 +55,11 @@
     `repeat(${String(bars || START_TILES)}, minmax(var(--touch-target), 1fr))`,
   );
 
-  /** The only lane to show over a sheet: the one the open detail concerns, if any. */
+  /** The only lane to show over a sheet: the chords', if it is about them. */
   const pinned = $derived.by((): Part | null => {
-    const { detail } = reveal;
+    const kind = reveal.detail?.kind;
 
-    if (detail?.kind === 'part') return detail.part;
-
-    return detail?.kind === 'chord' || detail?.kind === 'progression' ? 'chords' : null;
+    return kind === 'chord' || kind === 'progression' ? 'chords' : null;
   });
 
   /** A loop with bars that nothing plays. */
@@ -149,6 +149,7 @@
         current={conductor.currentBar}
         selected={studio.selected}
         {full}
+        inert={paneled}
         explaining={reveal.isOpen({ kind: 'progression' })}
         onopen={actions.openChord}
         onexplain={(opener: HTMLElement) => {
@@ -170,10 +171,12 @@
         {#if announced !== null}
           <!-- Not where the line is unseen: focus must not go to a button out of sight. -->
           {#if !aside}
-            <button type="button" class="choice" onclick={undoLoad}>{UNDO_TEXT}</button>
+            <button type="button" class="choice" inert={paneled} onclick={undoLoad}>
+              {UNDO_TEXT}
+            </button>
           {/if}
         {:else if hint !== ''}
-          <p>{hint}</p>
+          <p inert={paneled}>{hint}</p>
         {/if}
         <!-- Such a line, or the all-off one, leaves it no room at 1024 wide. -->
         {#if wide && bars > 0 && message === ''}
@@ -189,10 +192,13 @@
           position={lanePosition}
           on={studio.partsOn[part]}
           notice={studio.soundNoticeOf[part]}
-          expanded={reveal.isOpen({ kind: 'part', part })}
+          sound={studio.soundOf[part]}
+          shape={studio.parts.shapes[part]}
+          side={reveal.sideOf(part)}
           hidden={covered && pinned !== part}
-          onopen={(opener: HTMLElement) => {
-            actions.openLane(part, opener);
+          inert={paneled && reveal.sideOf(part) === null}
+          onopen={(side: PartSide, opener: HTMLElement) => {
+            actions.openLane(part, side, opener);
           }}
           ontoggle={() => {
             actions.togglePart(part);
@@ -209,7 +215,7 @@
       With no chord the row is unseen but keeps its place, open or shut, so that the first chord
       moves nothing under the stage.
     -->
-    <div class:unseen={bars === 0}>
+    <div class:unseen={bars === 0} inert={paneled}>
       <MoreRow
         label={KEYBOARD_TITLE}
         open={studio.keyboardOpen}

@@ -40,7 +40,7 @@ function record(arpSound: string, voicing = 'spread') {
 }
 
 /** Plays one loop and lists each note as pitch, step and length in steps. */
-/** The wide layout, where the notes and the keyboard show beside a part's sheet. */
+/** The wide layout, where the notes and the keyboard show beside a part's own. */
 const wide = () => page.viewport(1280, 800);
 
 async function engineNotes(s: ReturnType<typeof setup>, screen: Screen): Promise<string[]> {

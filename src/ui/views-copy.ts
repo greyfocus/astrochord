@@ -5,7 +5,7 @@ import { displayName } from '$core/theory';
 import { STEPS_PER_QUARTER, stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
 
-/** How each part is named above its step grid and as its sheet's heading. */
+/** How each part is named above its step grid and on the switch in its notes. */
 export const PART_CAPTIONS: Readonly<Record<Part, string>> = {
   chords: 'Chord part',
   arp: 'Arpeggiator',

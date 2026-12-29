@@ -4,7 +4,8 @@ import {
   closeDetail,
   expectTouchTargets,
   horizontalOverflow,
-  openLane,
+  lane,
+  openSound,
   openSaved,
   PLAYING_WAIT,
   play,
@@ -30,15 +31,22 @@ function shape(page: Page, name: string): Locator {
     .getByRole('button', { name, exact: true });
 }
 
+/** One of Custom's four values, which the slider then sets. */
+function value(page: Page, name: string): Locator {
+  return page
+    .getByRole('group', { name: 'Values', exact: true })
+    .getByRole('button', { name: new RegExp(`^${name}`) });
+}
+
 function slider(page: Page, name: string): Locator {
   return page.getByRole('slider', { name, exact: true });
 }
 
-/** Which square of the step grid is marked as sounding; it moves on while the loop plays. */
+/** Where the playhead stands on the arpeggiator's lane; it moves on while the loop plays. */
 function here(page: Page): Promise<number> {
-  return page
-    .locator('figure .cell')
-    .evaluateAll((cells) => cells.findIndex((cell) => cell.hasAttribute('aria-current')));
+  return lane(page, 'arp').evaluate((element) =>
+    Number(element.querySelector('.playhead')?.getAttribute('x1') ?? Number.NaN),
+  );
 }
 
 async function expectMovesOn(page: Page): Promise<void> {
@@ -53,7 +61,7 @@ test('a part is shaped by name and by hand while it plays, and keeps it', async 
   await openSaved(page, LOOP);
   await play(page);
   await expect(button(page, 'Stop')).toBeVisible();
-  await openLane(page, 'arp');
+  await openSound(page, 'arp');
   await expect(shape(page, 'Natural')).toHaveAttribute('aria-pressed', 'true');
 
   await shape(page, 'Long tail').click();
@@ -61,6 +69,7 @@ test('a part is shaped by name and by hand while it plays, and keeps it', async 
   await expect(slider(page, 'Release')).toHaveCount(0);
 
   await shape(page, 'Custom').click();
+  await value(page, 'Release').click();
 
   const release = slider(page, 'Release');
   const longTail = await release.getAttribute('aria-valuetext');
@@ -77,8 +86,9 @@ test('a part is shaped by name and by hand while it plays, and keeps it', async 
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
   await page.reload();
-  await openLane(page, 'arp');
+  await openSound(page, 'arp');
   await expect(shape(page, 'Custom')).toHaveAttribute('aria-pressed', 'true');
+  await value(page, 'Release').click();
   await expect(release).toHaveAttribute('aria-valuetext', changed ?? '');
 
   await shape(page, 'Natural').click();
@@ -87,16 +97,48 @@ test('a part is shaped by name and by hand while it plays, and keeps it', async 
 
 test('a new idea makes a shaped part Natural, and Undo brings the shape back', async ({ page }) => {
   await openSaved(page, LOOP);
-  await openLane(page, 'chords');
+  await openSound(page, 'chords');
   await shape(page, 'Soft').click();
   await closeDetail(page);
 
   await page.getByRole('button', { name: 'New idea' }).first().click();
-  await openLane(page, 'chords');
+  await openSound(page, 'chords');
   await expect(shape(page, 'Natural')).toHaveAttribute('aria-pressed', 'true');
   await closeDetail(page);
 
   await tap(page, UNDO);
-  await openLane(page, 'chords');
+  await openSound(page, 'chords');
   await expect(shape(page, 'Soft')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the curve is dragged while the loop plays, which makes the shape Custom', async ({
+  page,
+}) => {
+  await openSaved(page, LOOP);
+  await play(page);
+  await expect(button(page, 'Stop')).toBeVisible();
+  await openSound(page, 'arp');
+
+  const handle = page.locator('[data-handle="decay"]');
+  const box = await handle.boundingBox();
+  const middle = {
+    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+  };
+  const scrolled = await page.evaluate(() => window.scrollY);
+  const notes = await lane(page, 'arp').locator('rect').count();
+
+  // The pluck holds nothing: pulled up, it does.
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + 4, middle.y - 30, { steps: 5 });
+  await page.mouse.up();
+
+  await expect(shape(page, 'Custom')).toHaveAttribute('aria-pressed', 'true');
+  await expect(value(page, 'Sustain')).toHaveAttribute('aria-pressed', 'true');
+  await expect(slider(page, 'Sustain')).not.toHaveValue('0');
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('');
+  expect(await lane(page, 'arp').locator('rect').count()).toBe(notes);
+  await expectMovesOn(page);
 });

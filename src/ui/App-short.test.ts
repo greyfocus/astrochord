@@ -67,8 +67,6 @@ test.each(SHORT)(
     const { screen } = await mountLoop(width, height);
     const openers = [
       () => chip(screen, 'Am · vi, chord 2'),
-      () => lane(screen, 'chords'),
-      () => lane(screen, 'arp'),
       () => screen.getByRole('button', { name: /▾$/ }),
     ];
 
@@ -103,10 +101,10 @@ test.each(SHORT)(
   },
 );
 
-test('short: over a sheet the pinned stage is the tiles and the lane, at the very top', async () => {
+test('short: over a sheet the pinned stage is the tiles and the chord lane, at the very top', async () => {
   const { screen } = await mountLoop(852, 393);
 
-  await openLane(screen, 'arp');
+  await chip(screen, 'Am · vi, chord 2').click();
   await risen();
 
   const tile = chip(screen, 'C · I, chord 1').element().getBoundingClientRect();
@@ -116,7 +114,7 @@ test('short: over a sheet the pinned stage is the tiles and the lane, at the ver
   expect(seen(screen.container.querySelector('[data-focus-key="explain"]') as HTMLElement)).toBe(
     false,
   );
-  expect(hidden(lane(screen, 'arp').element())).toBeLessThanOrEqual(0);
+  expect(hidden(lane(screen, 'chords').element())).toBeLessThanOrEqual(0);
   await close(screen).click();
   await expect.element(title(screen)).toBeVisible();
   expect(seen(title(screen).element().parentElement as Element)).toBe(true);
@@ -171,12 +169,13 @@ test('short: behind a sheet the all-off line is for screen readers, and takes no
   const stage = () =>
     screen.getByRole('region', { name: 'Your progression' }).element().getBoundingClientRect();
 
-  await openLane(screen, 'chords');
+  // Off by its lane's dot: over a sheet the chords' lane stays in use.
+  await chip(screen, 'Am · vi, chord 2').click();
   await risen();
 
   const height = stage().height;
 
-  await screen.getByRole('switch', { name: 'Chord part' }).click();
+  await screen.getByRole('switch', { name: LANE_SWITCH_LABELS.chords, exact: true }).click();
 
   const region = screen.getByText(ALL_OFF_NOTE).element().closest('[role="status"]');
   const line = region?.parentElement as Element;
@@ -205,7 +204,7 @@ test('short: behind another sheet a loaded preset’s line has no Undo to focus'
 
   await close(screen).click();
   await settle();
-  await openLane(screen, 'chords');
+  await chip(screen, 'C · I, chord 1').click();
   await risen();
   expect(seen(line())).toBe(false);
   expect(region().textContent).toBe('Loaded "Axis".');

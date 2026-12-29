@@ -1,4 +1,4 @@
-/** What the chord part's sheet says. */
+/** What the chord part's notes say. */
 import { CHORD_SEED } from '$core/rhythm';
 import type { PatternGroup, PatternId, Strum } from '$core/rhythm';
 

@@ -1,6 +1,6 @@
 <!--
-  A part's Sound control: a field naming its sound, which opens in place onto the catalogue's
-  sounds. The field and its list share one box, so that the sounds read as the field's choices.
+  A part's Sound control: a field naming its sound, which opens a list of the catalogue's sounds
+  over what is below it.
   A sound being downloaded says so in its row.
 -->
 <script lang="ts">
@@ -38,8 +38,41 @@
   const { sound, sounds, load, isLoaded, onchoose, oncancel, onretry }: Props = $props();
   const id = $props.id();
 
-  // A download under way, or failed, is in sight when the sheet opens.
+  // A download under way, or failed, is in sight when the part's sound opens.
   let open = $state(untrack(() => load !== null));
+  let box = $state<HTMLElement>();
+  let toggle = $state<HTMLElement>();
+
+  function close(): void {
+    open = false;
+    toggle?.focus({ preventScroll: true });
+  }
+
+  /** One that must be downloaded first keeps the list open, which shows how far it is. */
+  function choose(chosen: SoundInfo): void {
+    if (chosen.downloadBytes === 0 || isLoaded(chosen.id)) close();
+
+    onchoose(chosen);
+  }
+
+  /** Play lets the sounds be heard as they are chosen, so using it leaves the list as it is. */
+  const atPlay = (target: Element): boolean => target.closest('.play') !== null;
+
+  function leave(target: EventTarget | null): void {
+    if (!(target instanceof Element) || atPlay(target)) return;
+
+    if (box?.contains(target) === false) open = false;
+  }
+
+  /** Before the page's own Escape, which closes the panel. */
+  function escape(event: KeyboardEvent): void {
+    if (!open || event.key !== 'Escape') return;
+
+    if (event.target instanceof Element && atPlay(event.target)) return;
+
+    event.preventDefault();
+    close();
+  }
 
   /** Changes when a row gains or loses its button, not with each step of progress. */
   const stage = $derived(load === null ? '' : `${load.sound} ${load.status}`);
@@ -84,12 +117,26 @@
   });
 </script>
 
+<svelte:window
+  onpointerdown={(event: PointerEvent) => {
+    leave(event.target);
+  }}
+  onkeydowncapture={escape}
+/>
+
 <div class="field">
   <span id="{id}-label">{SOUND_FIELD_LABEL}</span>
-  <div class="box">
+  <div
+    class="box"
+    bind:this={box}
+    onfocusout={(event: FocusEvent) => {
+      leave(event.relatedTarget);
+    }}
+  >
     <button
       type="button"
       class="choice toggle"
+      bind:this={toggle}
       class:open
       aria-label="{soundLabel(sound.name)}{summary}"
       aria-expanded={open}
@@ -109,7 +156,7 @@
               class="choice"
               aria-pressed={each.id === sound.id}
               onclick={() => {
-                onchoose(each);
+                choose(each);
               }}
             >
               <span class="name">{each.name}</span>
@@ -150,13 +197,14 @@
 
 <style>
   .box {
+    position: relative;
     border: var(--control-border);
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--text);
   }
 
-  /* The box has the border: neither the field nor a sound in it is a button of its own to see. */
+  /* The box and the list have the borders: no button in them looks like one of its own. */
   .box button.toggle,
   li button[aria-pressed] {
     width: 100%;
@@ -172,6 +220,14 @@
     gap: var(--space-s);
   }
 
+  /* On one line, whatever it says: the list hangs from it and must fit the panel. */
+  .toggle span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .arrow {
     color: var(--muted);
   }
@@ -181,12 +237,28 @@
   }
 
   ul {
+    /* What stands above it in a panel, whose height it must not pass. */
+    --above: 5.5rem;
+
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + var(--space-xs));
+    left: -1px;
+    box-sizing: border-box;
+    width: min(20rem, 100cqw);
+    max-height: calc(100cqh - var(--above));
+    overflow: auto;
+    overscroll-behavior: contain;
     margin: 0;
     padding: 0;
+    border: var(--control-border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 0 var(--space-m) var(--shade);
     list-style: none;
   }
 
-  li {
+  li + li {
     border-top: var(--control-border);
   }
 

@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-import { chooseIn, mountLoop, openKey, openLane, presetsUnstyled, tapChord } from './app-fixtures';
+import {
+  closeDetail,
+  chooseIn,
+  mountLoop,
+  openKey,
+  openLane,
+  presetsUnstyled,
+  tapChord,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const UNDO = 'Undo: bring back what was replaced or cleared';
@@ -18,13 +26,11 @@ async function loaded() {
   // In its style, a change would take the Undo too.
   await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
-  await button(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await expect.element(line(screen)).toBeVisible();
 
   return screen;
 }
-
-const close = (screen: Screen) => button(screen, 'Close sheet').click();
 
 const CHANGES: readonly [string, (screen: Screen) => Promise<void>][] = [
   [
@@ -32,7 +38,7 @@ const CHANGES: readonly [string, (screen: Screen) => Promise<void>][] = [
     async (screen) => {
       await openKey(screen);
       await button(screen, 'Faster').click();
-      await close(screen);
+      await closeDetail(screen);
     },
   ],
   [
@@ -40,7 +46,7 @@ const CHANGES: readonly [string, (screen: Screen) => Promise<void>][] = [
     async (screen) => {
       await openKey(screen);
       await chooseIn(screen, 'Time signature', '3/4');
-      await close(screen);
+      await closeDetail(screen);
     },
   ],
   [
@@ -54,7 +60,7 @@ const CHANGES: readonly [string, (screen: Screen) => Promise<void>][] = [
     async (screen) => {
       await openLane(screen, 'arp');
       await screen.getByRole('switch', { name: 'Arpeggiator' }).click();
-      await close(screen);
+      await closeDetail(screen);
     },
   ],
   [
@@ -62,7 +68,7 @@ const CHANGES: readonly [string, (screen: Screen) => Promise<void>][] = [
     async (screen) => {
       await openLane(screen, 'chords');
       await screen.getByRole('combobox', { name: 'Rhythm' }).selectOptions('Pulse');
-      await close(screen);
+      await closeDetail(screen);
     },
   ],
 ];

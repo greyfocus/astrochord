@@ -72,17 +72,16 @@ test('the third lane says the bass is off, and its dot is named for it', async (
   ]);
 });
 
-test('its sheet has the switch, the purpose, Level and Sound, in that order', async () => {
+test('its notes have the switch, the purpose and the patterns, in that order', async () => {
   const { screen } = await mount();
 
   await openLane(screen, 'bass');
-  await expect.element(chip(screen, 'Bass · off')).toHaveAttribute('aria-pressed', 'true');
+  await expect.element(screen.getByRole('heading', { name: 'Bass notes' })).toHaveFocus();
 
   const inOrder = [
     bassSwitch(screen),
     screen.getByText('Play a bass line. The left hand: low notes under the chords.'),
-    screen.getByRole('slider', { name: 'Level' }),
-    screen.getByRole('button', { name: /^Sound/ }),
+    screen.getByRole('group', { name: 'Pattern' }),
   ].map((found) => found.element());
 
   expectInOrder(...inOrder);

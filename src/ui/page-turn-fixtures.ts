@@ -6,7 +6,16 @@ import { START_DELAY } from '$playback/player';
 import { MAX_CHORDS } from '$state/progression';
 import { SAVE_VERSION } from '$state/saved';
 
-import { BAR, INTO_BAR, chip, memoryStore, renderApp, settle, setup } from './app-fixtures';
+import {
+  closeButton,
+  BAR,
+  INTO_BAR,
+  chip,
+  memoryStore,
+  renderApp,
+  settle,
+  setup,
+} from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { tileKey } from './reveal.svelte.js';
 import { SETTLE_MS } from './row-hold.js';
@@ -182,5 +191,4 @@ export async function openCard(screen: Screen, position: number): Promise<void> 
 export const removeButton = (screen: Screen, position: number) =>
   chip(screen, `Remove C · I, chord ${String(position)}`);
 
-export const closeCard = (screen: Screen) =>
-  screen.getByRole('button', { name: /^Close (sheet|pane)$/ }).click();
+export const closeCard = (screen: Screen) => closeButton(screen).click();

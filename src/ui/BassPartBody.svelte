@@ -1,4 +1,4 @@
-<!-- The bass line's own part of its sheet: pattern, rhythm, steps, the roll and More. -->
+<!-- The bass line's own part of its notes: pattern, rhythm, steps, the roll and More. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 

@@ -178,14 +178,14 @@ test('a new idea closes an open chord card', async () => {
   expect(studio.selected).toBeNull();
 });
 
-test('a new idea leaves a part’s sheet open', async () => {
+test('a new idea leaves a part’s notes open', async () => {
   const { studio, link, conductor } = await playing();
   const reveal = new Reveal();
   const { actions } = controls(link, studio, conductor, reveal);
 
-  reveal.open({ kind: 'part', part: 'bass' }, null);
+  reveal.open({ kind: 'part', part: 'bass', side: 'notes' }, null);
   actions.newIdea();
-  expect(reveal.detail).toEqual({ kind: 'part', part: 'bass' });
+  expect(reveal.detail).toEqual({ kind: 'part', part: 'bass', side: 'notes' });
 });
 
 /** C G playing, stopped in bar 2, with the conductor's two ways of changing the loop watched. */

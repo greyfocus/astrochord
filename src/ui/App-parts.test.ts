@@ -11,7 +11,10 @@ import {
   chip,
   lane,
   memoryStore,
+  closeButton,
+  closeDetail,
   openLane,
+  openSound,
   progression,
   renderApp,
   setup,
@@ -74,7 +77,7 @@ test('both lanes start closed and are at least as tall as a touch target', async
     expect(button.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   }
 
-  expect(screen.getByRole('button', { name: 'Close sheet' }).elements()).toHaveLength(0);
+  expect(closeButton(screen).elements()).toHaveLength(0);
 });
 
 test('turning the arpeggiator on while playing sounds it from the next step, in its own sound', async () => {
@@ -118,7 +121,8 @@ test('reloading with the same store keeps the parts', async () => {
   await openChordPart(first);
   await chip(first, 'Open').click();
   await first.getByRole('combobox', { name: 'Rhythm' }).selectOptions('Pulse');
-  await chip(first, 'Arp · off').click();
+  await closeDetail(first);
+  await openArp(first);
   await arpSwitch(first).click();
   await first.getByRole('combobox', { name: 'More orders' }).selectOptions('Pedal');
   await chip(first, '3').click();
@@ -135,7 +139,8 @@ test('reloading with the same store keeps the parts', async () => {
   await expect
     .element(second.getByRole('combobox', { name: 'Rhythm' }))
     .toHaveDisplayValue('Pulse');
-  await chip(second, 'Arp · on').click();
+  await closeDetail(second);
+  await openArp(second);
   await expect
     .element(second.getByRole('combobox', { name: 'More orders' }))
     .toHaveDisplayValue('Pedal');
@@ -163,8 +168,8 @@ test('a saved harpsichord shows the notice, and the chord part plays the fallbac
   expect(s.sounding(0.25)).toEqual(ledPitches(triads(C, G), 0));
 
   await openChordPart(screen);
-  // In the lane and above the Sound control in its sheet.
-  expect(screen.getByText('Test sound is playing instead.').elements()).toHaveLength(2);
+  // In the lane alone, which is in sight over the panel.
+  expect(screen.getByText('Test sound is playing instead.').elements()).toHaveLength(1);
   await chip(screen, 'Close').click();
   await expect.element(screen.getByText(/is playing instead/)).not.toBeInTheDocument();
   expect(savedParts(store)?.chords?.sound).toBe(TEST_SOUND.id);
@@ -214,7 +219,7 @@ test('changing the chord sound while playing moves the chords to it and releases
 
   const release = vi.spyOn(s.engine, 'releaseAll');
 
-  await openChordPart(screen);
+  await openSound(screen, 'chords');
   await screen.getByRole('button', { name: 'Sound: Test sound' }).click();
   await screen.getByRole('button', { name: /^Second test sound/ }).click();
   await vi.waitFor(() => {

@@ -12,6 +12,7 @@ import {
   chip,
   lane,
   memoryStore,
+  closeDetail,
   openLane,
   renderApp,
   settle,
@@ -70,11 +71,11 @@ async function mount(saved: Saved, size: readonly [number, number] = [414, 896])
 const partSwitch = (screen: Screen, part: Part) =>
   screen.getByRole('switch', { name: PART_CAPTIONS[part], exact: true });
 
-/** Switches a part in its sheet or pane, then closes it. */
-async function toggle(screen: Screen, part: Part, close = 'Close sheet'): Promise<void> {
+/** Switches a part in its notes, then closes them. */
+async function toggle(screen: Screen, part: Part): Promise<void> {
   await openLane(screen, part);
   await partSwitch(screen, part).click();
-  await chip(screen, close).click();
+  await closeDetail(screen);
 }
 
 async function play(screen: Screen): Promise<void> {
@@ -154,7 +155,7 @@ test('a loaded preset’s line goes before the all-off line', async () => {
   // In its style the preset would switch parts on.
   await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
 
   await expect.element(screen.getByText(/^Loaded "Axis"\./)).toBeVisible();
   expect(allOff(screen).elements()).toHaveLength(0);
@@ -168,7 +169,7 @@ test('while such a preset plays the all-off line says why it is silent', async (
   // In its style the preset would switch parts on.
   await presetsUnstyled(screen);
   await screen.getByRole('button', { name: /^Axis/ }).click();
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await play(screen);
 
   await expect.element(allOff(screen)).toBeVisible();
@@ -216,7 +217,7 @@ test.each([
 
   if (!wide) return;
 
-  await toggle(screen, 'chords', 'Close pane');
+  await toggle(screen, 'chords');
   await expect.poll(() => position()?.textContent).toBe('Bar 16 of 16 · G♭maj7');
 });
 
@@ -281,7 +282,7 @@ test('Space on the dot switches the part, not Play', async () => {
   await expect.element(chip(screen, 'Play')).toBeVisible();
 });
 
-test('over a part’s sheet the dot and the sheet’s switch stay in step', async () => {
+test('over a part’s notes the dot and their switch stay in step', async () => {
   const { screen } = await mount({ on: BOTH_ON });
 
   const both = async (checked: string) => {

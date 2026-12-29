@@ -5,16 +5,18 @@
   import { START_HERE, TRY_PRESET_LABEL } from './stage-copy.js';
 
   interface Props {
+    /** Whether a part's panel covers it. */
+    inert: boolean;
     /** Whether the presets are open. */
     choosingPreset: boolean;
     onpreset: (opener: HTMLElement) => void;
     onidea: () => void;
   }
 
-  const { choosingPreset, onpreset, onidea }: Props = $props();
+  const { inert, choosingPreset, onpreset, onidea }: Props = $props();
 </script>
 
-<div class="start">
+<div class="start" {inert}>
   <p>{START_HERE}</p>
   <button type="button" class="choice" data-focus-key={START_IDEA_KEY} onclick={onidea}>
     {NEW_IDEA_LABEL}

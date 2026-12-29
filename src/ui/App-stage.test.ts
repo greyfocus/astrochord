@@ -56,7 +56,7 @@ test.each([
   await chip(screen, 'Stop').click();
   await expect.poll(() => steps(screen)).toBe('Chord part, bar 3 of 4');
 
-  // Until the part sheet closes.
+  // Until the part's notes close.
   await closeCard(screen);
   await openLane(screen, 'chords');
   await expect.poll(() => steps(screen)).toBe('Chord part, bar 1 of 4');
@@ -132,7 +132,7 @@ test.each([1280, 1024])('wide %i shows both lanes in full at 600 high', async (w
 });
 
 const CHORD_HINT = 'Tap a chord to explore it.';
-const LANE_HINT = 'Tap a lane to change how it plays.';
+const LANE_HINT = 'Tap a lane for its notes, its curve for its sound.';
 
 const hints = (screen: Screen) =>
   [CHORD_HINT, LANE_HINT].map((hint) => screen.getByText(hint, { exact: false }).elements().length);

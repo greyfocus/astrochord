@@ -3,8 +3,8 @@ import { expect, test } from 'vitest';
 import { displayName } from '$core/theory';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { BassPartSettings } from '$state/parts';
-import { sheetProps } from './part-sheet-fixtures';
-import PartSheet from './PartSheet.svelte';
+import { partProps } from './part-fixtures';
+import PartNotes from './PartNotes.svelte';
 
 const bassPart = (change: Partial<BassPartSettings> = {}) => ({
   bass: { ...DEFAULT_PARTS.bass, on: true, ...change },
@@ -15,8 +15,8 @@ type Screen = Awaited<ReturnType<typeof render>>;
 const chip = (screen: Screen, name: string) => screen.getByRole('button', { name, exact: true });
 
 test('a change and a roll in the bass body reach the studio', async () => {
-  const given = sheetProps('bass', bassPart());
-  const screen = await render(PartSheet, given);
+  const given = partProps('bass', bassPart());
+  const screen = await render(PartNotes, given);
 
   await chip(screen, 'Roll a new line').click();
   expect(given.studio.parts.bass.rhythm).not.toBe('beat');
@@ -25,14 +25,14 @@ test('a change and a roll in the bass body reach the studio', async () => {
 });
 
 test('the bass More opens and closes, and the visit remembers it apart from the arp', async () => {
-  const given = sheetProps('bass', bassPart({ pattern: 'walking' }));
-  const screen = await render(PartSheet, given);
+  const given = partProps('bass', bassPart({ pattern: 'walking' }));
+  const screen = await render(PartNotes, given);
 
   await chip(screen, 'More').click();
   expect(given.reveal.moreOpen).toEqual({ chords: false, arp: false, bass: true });
   await screen.unmount();
 
-  const again = await render(PartSheet, given);
+  const again = await render(PartNotes, given);
 
   await expect.element(again.getByRole('textbox', { name: 'Seed' })).toBeVisible();
   await chip(again, 'More').click();
@@ -40,11 +40,11 @@ test('the bass More opens and closes, and the visit remembers it apart from the 
 });
 
 test('off, every setting of the bass is disabled, those under More too', async () => {
-  const given = sheetProps('bass', bassPart({ pattern: 'walking', on: false }));
+  const given = partProps('bass', bassPart({ pattern: 'walking', on: false }));
 
   given.reveal.moreOpen.bass = true;
 
-  const screen = await render(PartSheet, given);
+  const screen = await render(PartNotes, given);
 
   for (const name of ['Root', 'Walking', 'Roll a new line']) {
     await expect.element(chip(screen, name)).toBeDisabled();
@@ -56,8 +56,8 @@ test('off, every setting of the bass is disabled, those under More too', async (
 });
 
 test('changing the pattern keeps Rhythm and Outside notes, and the pressed button the focus', async () => {
-  const given = sheetProps('bass', bassPart({ rhythm: 'offbeat', outsideNotes: false }));
-  const screen = await render(PartSheet, given);
+  const given = partProps('bass', bassPart({ rhythm: 'offbeat', outsideNotes: false }));
+  const screen = await render(PartNotes, given);
   const outside = () => screen.getByRole('switch', { name: 'Outside notes' });
 
   const press = async (name: string) => {
@@ -74,9 +74,9 @@ test('changing the pattern keeps Rhythm and Outside notes, and the pressed butto
   await expect.element(outside()).toHaveAttribute('aria-checked', 'false');
 });
 
-test('Notes to copy in the bass’s sheet lists a walk as it is played', async () => {
-  const given = sheetProps('bass', bassPart({ pattern: 'walking' }));
-  const screen = await render(PartSheet, given);
+test('Notes to copy in the bass’s notes lists a walk as it is played', async () => {
+  const given = partProps('bass', bassPart({ pattern: 'walking' }));
+  const screen = await render(PartNotes, given);
 
   await chip(screen, 'Notes to copy').click();
 

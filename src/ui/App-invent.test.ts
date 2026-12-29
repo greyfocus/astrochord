@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { CHORD_SEED } from '$core/rhythm';
 import { SAVE_VERSION, STORAGE_KEY } from '$state/saved';
 import type { KeyValueStore } from '$state/saved';
-import { chip, memoryStore, openLane, renderApp, setup } from './app-fixtures';
+import { closeDetail, chip, memoryStore, openLane, renderApp, setup } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 const INVENTED = {
@@ -60,7 +60,7 @@ test('Start again resets the seed, and Undo brings it back', async () => {
 
   const seed = savedSeed(store);
 
-  await chip(screen, 'Close sheet').click();
+  await closeDetail(screen);
   await chip(screen, 'Menu').click();
   await chip(screen, 'Start again').click();
   expect(savedSeed(store)).toBe(CHORD_SEED);

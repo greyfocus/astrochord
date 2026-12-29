@@ -88,15 +88,18 @@ test('toggle opens a detail and closes it when it is the open one', () => {
   expect(reveal.detail).toBeNull();
 });
 
-test('part details are told apart by their part', () => {
+test('part details are told apart by their part and side', () => {
   const reveal = new Reveal();
 
-  expect(reveal.isOpen({ kind: 'part', part: 'arp' })).toBe(false);
-  reveal.open({ kind: 'part', part: 'arp' }, null);
-  expect(reveal.isOpen({ kind: 'part', part: 'arp' })).toBe(true);
-  expect(reveal.isOpen({ kind: 'part', part: 'chords' })).toBe(false);
-  reveal.toggle({ kind: 'part', part: 'chords' }, null);
-  expect(reveal.detail).toEqual({ kind: 'part', part: 'chords' });
+  expect(reveal.isOpen({ kind: 'part', part: 'arp', side: 'notes' })).toBe(false);
+  reveal.open({ kind: 'part', part: 'arp', side: 'notes' }, null);
+  expect(reveal.isOpen({ kind: 'part', part: 'arp', side: 'notes' })).toBe(true);
+  expect(reveal.isOpen({ kind: 'part', part: 'chords', side: 'notes' })).toBe(false);
+  expect(reveal.isOpen({ kind: 'part', part: 'arp', side: 'sound' })).toBe(false);
+  reveal.toggle({ kind: 'part', part: 'arp', side: 'sound' }, null);
+  expect(reveal.detail).toEqual({ kind: 'part', part: 'arp', side: 'sound' });
+  reveal.toggle({ kind: 'part', part: 'chords', side: 'notes' }, null);
+  expect(reveal.detail).toEqual({ kind: 'part', part: 'chords', side: 'notes' });
 });
 
 /** A part's ⤢, standing for the one on its lane. */
@@ -178,11 +181,11 @@ test('closing a roll that is not open moves no focus', async () => {
 test('the roll leaves the open detail and its kept bar as they were', () => {
   const reveal = new Reveal();
 
-  reveal.open({ kind: 'part', part: 'arp' }, null);
+  reveal.open({ kind: 'part', part: 'arp', side: 'notes' }, null);
   reveal.keptBar = 2;
   reveal.openRoll('chords', expander('chords'));
   reveal.switchRoll('bass');
   reveal.closeRoll();
-  expect(reveal.detail).toEqual({ kind: 'part', part: 'arp' });
+  expect(reveal.detail).toEqual({ kind: 'part', part: 'arp', side: 'notes' });
   expect(reveal.keptBar).toBe(2);
 });

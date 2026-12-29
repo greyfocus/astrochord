@@ -21,7 +21,6 @@ import {
   play,
   PLAYING_WAIT,
   progressionChips,
-  switchPart,
   tap,
   watchPage,
   onOff,
@@ -233,7 +232,7 @@ test('fits a narrow phone with every section open', async ({ page }) => {
 
   await openLane(page, 'chords');
   await expectFitsPhone(page);
-  await switchPart(page, /^Arp/);
+  await openLane(page, 'arp');
   await onOff(page, 'Arpeggiator').click();
   await page.getByRole('combobox', { name: 'More orders' }).selectOption({ label: 'Random' });
   await expect(button(page, 'Roll again')).toBeVisible();

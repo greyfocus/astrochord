@@ -1,18 +1,21 @@
 <!--
   One part's lane: its notes over the whole loop, on the columns of the tiles above it. The whole
-  lane is the button that opens the part's sheet, but for the dot at its start, which switches the
-  part off and on, and the ⤢ at its end, which shows the notes large.
+  lane is the button that opens the part's notes, but for the dot at its start, which switches the
+  part off and on, and two buttons at its end: its sound, and ⤢, which shows the notes large.
 -->
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
   import { partSequence } from '$core/readout';
+  import type { Shape, SoundInfo } from '$core/sound';
   import type { Meter, Position } from '$core/time';
 
   import LaneExpand from './LaneExpand.svelte';
+  import LaneSound from './LaneSound.svelte';
   import LaneSwitch from './LaneSwitch.svelte';
   import { LANE_NAMES, OFF_LANE_NOTES } from './part-copy.js';
   import PianoRoll from './PianoRoll.svelte';
   import { laneKey } from './reveal.svelte.js';
+  import type { PartSide } from './reveal.svelte.js';
   import { EMPTY_LANE_NOTE } from './stage-copy.js';
 
   interface Props {
@@ -26,11 +29,15 @@
     position: Position | null;
     on: boolean;
     notice: string | null;
-    /** Whether the part's sheet is open. */
-    expanded: boolean;
+    sound: SoundInfo;
+    shape: Shape;
+    /** Which of the part's details is open. */
+    side: PartSide | null;
     /** Whether an open sheet concerns something else. */
     hidden: boolean;
-    onopen: (opener: HTMLElement) => void;
+    /** Whether another part's panel covers it. */
+    inert: boolean;
+    onopen: (side: PartSide, opener: HTMLElement) => void;
     ontoggle: () => void;
     onexpand: (opener: HTMLElement) => void;
   }
@@ -43,8 +50,11 @@
     position,
     on,
     notice,
-    expanded,
+    sound,
+    shape,
+    side,
     hidden,
+    inert,
     onopen,
     ontoggle,
     onexpand,
@@ -53,14 +63,20 @@
   const notes = $derived(partSequence(sequence, part));
 </script>
 
-<div class="lane" {hidden} style:grid-column={bars > 0 ? `1 / span ${String(bars)}` : '1 / -1'}>
+<div
+  class="lane"
+  data-part={part}
+  {hidden}
+  {inert}
+  style:grid-column={bars > 0 ? `1 / span ${String(bars)}` : '1 / -1'}
+>
   <LaneSwitch {part} {on} {ontoggle} />
   <button
     type="button"
     data-focus-key={laneKey(part)}
-    aria-expanded={expanded}
+    aria-expanded={side === 'notes'}
     onclick={(event) => {
-      onopen(event.currentTarget);
+      onopen('notes', event.currentTarget);
     }}
   >
     <span class="head">
@@ -78,30 +94,40 @@
       {/if}
     </span>
   </button>
-  <!-- After the lane's button, in the order the three read and take Tab. -->
+  <!-- After the lane's button, in the order they read and take Tab. -->
+  <LaneSound
+    {part}
+    {on}
+    {sound}
+    {shape}
+    expanded={side === 'sound'}
+    onopen={(opener: HTMLElement) => {
+      onopen('sound', opener);
+    }}
+  />
   {#if on && bars > 0}
     <LaneExpand {part} {onexpand} />
   {/if}
 </div>
 
 <style>
-  /* One cell, which the button fills and the dot and ⤢ lie over. */
+  /* One cell, which the button fills and the others lie over. */
   .lane {
-    --head-padding: var(--space-xs);
+    --head-height: 2.25rem;
+    --head-padding: calc((var(--head-height) - 1lh) / 2);
+    font-size: var(--small-text);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     /* Its text never widens the columns. */
     contain: inline-size;
     min-height: var(--touch-target);
+    /* Where it stands at the top, over its panel: the selected outline shows. */
+    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 0.375rem);
     /* Half a column gap over each side, so each bar line falls midway between two tiles. */
     margin: 0 calc(var(--column-gap) / -2);
     /* Painted no wider than the tiles, though its box is. */
     background: linear-gradient(var(--lane), var(--lane)) center / calc(100% - var(--column-gap))
       no-repeat;
-  }
-
-  :global(main.short) .lane {
-    --head-padding: 0px;
   }
 
   .lane[hidden] {
@@ -149,10 +175,10 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    /* Of what shows of a long row, and of the lane, it leaves ⤢ its room at the right. */
+    /* Of what shows of a long row, and of the lane, it leaves the two buttons their room at the right. */
     box-sizing: border-box;
     max-width: calc(
-      min(100%, var(--view-width, 100vw) - 2 * var(--space-xs)) - var(--touch-target)
+      min(100%, var(--view-width, 100vw) - 2 * var(--space-xs)) - 2 * var(--tool-width)
     );
     /* At the left, none of the name is under the dot. */
     padding: var(--head-padding) var(--space-s) var(--head-padding) var(--touch-target);
