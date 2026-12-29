@@ -1,0 +1,14 @@
+# Saved Loops and Export: what the sound panels changed
+
+The [plan](2026-12-27-saved-loops-and-export.md) was written before the shapes (ADR 0032), the two panels for each part (ADR 0036) and the ticker that a hidden tab does not slow down (ADR 0037) were on `main`. This page says where to depart from it. All else holds. Tick the plan's boxes, not any here.
+
+**Branch:** `claude/project-thread-k12yqg` (the only branch this cloud environment may push), one pull request, merged with a merge commit.
+
+- **Sizes, in counted lines of 250:** `studio.svelte.ts` 248, `actions.ts` 245, `player.ts` 245, `DetailView.svelte` 241, `SoundPicker.svelte` 241, `Stage.svelte` 231; `studio.test.ts` 249, `player-replace.test.ts` 247, `parse-parts.test.ts` 246, `session-undo.test.ts` 243, `idea.test.ts` in `state/session` 228. New tests go in new files.
+- **Task 1:** `parts.shapes` is part of the record, of `sameContent` and of the "every field" tests, a custom envelope and a named shape both. Unlike a level, a shape this version does not know makes the record damaged: ADR 0034 lets only a level fall back.
+- **Task 2:** a shape changes no note, so the kept loops hold none. The studio's pieces are the ones it reads today.
+- **Task 4:** the point holds `shapes` as well, by holding all of `saved.parts`. A changed shape takes it away: add `setShape` to the table.
+- **Task 5:** `Player.replace` is `replace(sequence: Sequence, tempo: Bpm, mix: Mix): void`, with `export interface Mix { readonly levels: Readonly<Record<Part, Level>>; readonly shapes: Shapes }` from `$playback/player`; `LoopSwap` gives it `parts.levels` and `parts.shapes`. The levels are scheduled for the step where the new loop starts, and the shapes are set as they are now. `player.ts` has five lines to spare, so what the levels need goes beside it. `SoundChooser.forgetAll` exists: `Takeover` calls it and has no `forgetLoads`; its `chooser` is `Pick<SoundChooser, 'forgetAll'>`. `Actions.startAgain` and `undo` go on calling the chooser's.
+- **Task 7:** `DetailView` has no room for two more cards. First move what its `content` snippet shows for every kind but a part into a new `DetailCard.svelte` (the chord, key, presets, menu and progression cards, with `clear`, `add` and `startAgain`), with no change on the page; the new cards go there. `DetailView` keeps the choice of pane, panel or sheet, the headings and the focus. Your loops and Export open in `Sheet` on compact and in the pane on wide, as the menu does. Opening a part's panel closes Your loops, which ends its Undo as any closing does.
+- **Tasks 7 and 10:** GitHub draws text wider than this machine. Every layout test at 320px, with long names above all, also runs after `widenLetters()` from `app-fixtures.ts`. A scroll bar takes room in Chromium's compact page.
+- **Task 10:** the page makes no sound, so it has no ticker, worker or silent player; `src/print.ts` imports nothing from `$playback` but `$playback/synth-catalogue`.
