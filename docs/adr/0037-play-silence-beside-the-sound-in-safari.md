@@ -15,7 +15,8 @@ Tests by the owner in the silent tab, over the MacBook's own speakers:
 - A plain beep from a new `AudioContext`, without any code of the app,
   was not heard.
 - With an audio element playing a stream of the context at the same
-  time, the same kind of beep was heard, and clean.
+  time, the same kind of beep was heard, and clean: both before anything
+  had been sent to that stream and after.
 - Sound sent through that element was heard, but it crackled.
 
 The cause lies in Safari and is not known to us.
@@ -23,8 +24,9 @@ The cause lies in Safari and is not known to us.
 ## Decision
 
 - **In Safari on a Mac the page plays silence in an audio element while
-  its context exists.** The element plays a stream of the context to
-  which nothing is connected. It starts in the first tap, is started
+  its context exists.** The element plays a stream of the context fed
+  only zeros: WebKit takes nothing from a stream that no source feeds,
+  and the element may then never start its output. It starts in the first tap, is started
   again on a later one if it has stopped, and ends when the context is
   closed.
 - **The sound itself keeps going to the context's destination,** never
@@ -40,8 +42,12 @@ The cause lies in Safari and is not known to us.
   closed or reloaded.
 - The fault cannot be made to happen in the automated tests. They pin
   when the element starts and stops, not that it helps.
-- Once Safari no longer needs it, it goes with its own file and two
-  lines in `src/main.ts`.
+- It is an aid only: where it cannot be made or started, the sound goes
+  on as before.
+- Another desktop browser that gains the Audio Session API gets the
+  element too, which should do no harm.
+- Once Safari no longer needs it, `silent-player.ts`, its tests and its
+  use in `src/main.ts` go.
 
 ## Alternatives considered
 
