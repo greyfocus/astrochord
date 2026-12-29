@@ -260,9 +260,9 @@ export class LoopShelf {
 - `open` runs `takeover.run(() => studio.openLoop(…), () => openedLine(name))` with the content as kept, not `contentOf` it, so that a removed sound still gives today's notice.
 - The file's date is the local one. `newId` is 16 random bytes in hex from `crypto.getRandomValues`, which works without https, unlike `randomUUID`.
 
-- [ ] **Step 1: Write the failing tests:** section 5's names after a recipe, a preset with and without its style, an opened loop, Roll chords, and Undo; saving twice keeps one; a loop just saved is `current` with default sounds and with a removed one; each notice of section 6, word for word; `backup` with an unreadable loop; its file name is the local day, tested with a stand-in `Date` whose local day and UTC day differ, once each way; `deleted` ends as section 5 says; another tab's change shows after `refresh`; A opened, A deleted, B opened, Undo gives the loop before A.
-- [ ] **Step 2: Run** `npx vitest run --project component src/ui/loop-shelf.test.ts`; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Save, open and restore loops`.
+- [x] **Step 1: Write the failing tests:** section 5's names after a recipe, a preset with and without its style, an opened loop, Roll chords, and Undo; saving twice keeps one; a loop just saved is `current` with default sounds and with a removed one; each notice of section 6, word for word; `backup` with an unreadable loop; its file name is the local day, tested with a stand-in `Date` whose local day and UTC day differ, once each way; `deleted` ends as section 5 says; another tab's change shows after `refresh`; A opened, A deleted, B opened, Undo gives the loop before A.
+- [x] **Step 2: Run** `npx vitest run --project component src/ui/loop-shelf.test.ts`; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Save, open and restore loops`.
 
 ### Task 7: Your loops on the page
 

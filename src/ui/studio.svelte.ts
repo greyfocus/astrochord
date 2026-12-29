@@ -108,7 +108,7 @@ export class Studio {
     this.explored === null ? [] : this.tapVoicing(this.explored),
   );
   private readonly save: (state: SavedState) => void;
-  private readonly catalogue: SoundCatalogue;
+  readonly catalogue: SoundCatalogue;
   readonly random: Random;
 
   constructor(

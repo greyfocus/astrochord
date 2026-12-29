@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { KeyValueStore } from '$state/saved';
 
-import { loadList, LOOPS_KEY, loopsIn } from './index';
+import { loadList, LOOPS_KEY, loopsIn, recordIn } from './index';
 import { loop, memoryStore, record, storeWith } from './test-fixtures';
 
 /** A store holding this text as the list. */
@@ -122,5 +122,19 @@ describe('loopsIn', () => {
       loops: [{ id: 'b' }],
       unreadable: 1,
     });
+  });
+});
+
+describe('recordIn', () => {
+  it('gives the record that loopsIn shows, past a damaged one before it', () => {
+    const damaged = { ...record('a', 3), tempo: 'fast' };
+    const shown = record('a', 2, 'Good');
+
+    expect(recordIn([damaged, shown, record('a', 1, 'Copy')], 'a')).toBe(shown);
+  });
+
+  it('gives nothing for an identity that no readable record has', () => {
+    expect(recordIn([{ ...record('a', 3), tempo: 'fast' }], 'a')).toBeUndefined();
+    expect(recordIn([record('a', 2)], 'b')).toBeUndefined();
   });
 });

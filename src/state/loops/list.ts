@@ -97,6 +97,11 @@ export function readLoop(record: unknown): LoopReading {
   return { status: 'read', loop: { id, name, savedAt, content: reading.content } };
 }
 
+/** The record that `loopsIn` shows for the identity, as stored: the first that can be read. */
+export function recordIn(records: readonly unknown[], id: string): unknown {
+  return records.find((record) => idOf(record) === id && readLoop(record).status === 'read');
+}
+
 /** The loops this version can read, each identity once, and how many records it cannot. */
 export function loopsIn(records: readonly unknown[]): {
   readonly loops: readonly KeptLoop[];
