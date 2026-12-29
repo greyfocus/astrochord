@@ -62,7 +62,7 @@ export function readRecord(json: unknown): Reading;
 - `newer`: `version` is a number above `SAVE_VERSION`. `damaged`: anything else that does not pass, no chords included.
 - `sameContent` compares deeply too, with the same helper. `nameIn` serves the list and the address; its `Loop` is `PLAIN_NAME` of `$core/names`, which this task creates with only that constant.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - There and back: `readRecord(JSON.parse(JSON.stringify(recordOf(content))))` gives `content` for one with no field at its default, over every setting and part.
   - Missing fields get defaults: a record with only `version`, `progression`; one from before Strum, Lift and levels, whose arpeggio of two bars has `lift: false`.
   - Damaged: null, an array, a string, no `version`, no `progression`, an empty one, a chord with degree 8, with no `seventh`, 17 chords, `scale: 'locrian'`, `parts: 3`, `parts.chords.pattern: 'unheard-of'`, `parts.bass.on: 'yes'`, `tempo: 300`. Version 2: `newer`.
@@ -70,8 +70,8 @@ export function readRecord(json: unknown): Reading;
   - Fields it does not know, on top and in a part, do not stop it.
   - `contentOf`: a null sound becomes the part's default, an unknown one the fallback, a borrowed chord that the scale has itself is no longer borrowed; doing it twice changes nothing.
   - `sameContent`: false for each single field changed, levels and the settings of a part that is off included.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/state/records`; they fail. **Step 3: Implement.**
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Read a kept loop without guessing`.
+- [x] **Step 2: Run** `npx vitest run --project unit src/state/records`; they fail. **Step 3: Implement.**
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Read a kept loop without guessing`.
 
 ### Task 2: From settings to notes, in one place
 

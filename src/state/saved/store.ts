@@ -1,3 +1,4 @@
+import type { Fields } from './fields';
 import { parseState, SAVE_VERSION, STORAGE_KEY, DEFAULT_STATE } from './parse';
 import type { SavedState } from './parse';
 
@@ -18,18 +19,22 @@ export function loadState(store: KeyValueStore | null): SavedState {
   }
 }
 
+/** A loop as it is kept: what `saveState` writes, but for whether the keyboard is shown. */
+export function recordOf(loop: Pick<SavedState, 'settings' | 'progression' | 'parts'>): Fields {
+  return {
+    version: SAVE_VERSION,
+    ...loop.settings,
+    progression: loop.progression,
+    parts: loop.parts,
+  };
+}
+
 /** Writes the state; a missing or failing store (private mode, quota) is ignored. */
 export function saveState(store: KeyValueStore | null, state: SavedState): void {
   try {
     store?.setItem(
       STORAGE_KEY,
-      JSON.stringify({
-        version: SAVE_VERSION,
-        ...state.settings,
-        progression: state.progression,
-        parts: state.parts,
-        keyboardOpen: state.keyboardOpen,
-      }),
+      JSON.stringify({ ...recordOf(state), keyboardOpen: state.keyboardOpen }),
     );
   } catch {
     // Saving is a convenience; the page works without it.
