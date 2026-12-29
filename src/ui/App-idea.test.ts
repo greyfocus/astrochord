@@ -236,7 +236,7 @@ test('About these chords explains New idea, then Roll chords', async () => {
   );
 });
 
-test('wide: an open bass sheet stays and shows the new values', async () => {
+test('wide: the bass’s open notes stay and show the new values', async () => {
   await page.viewport(...WIDE);
 
   const screen = await renderApp({ connectAudio: setup().connectAudio, store: memoryStore() });

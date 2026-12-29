@@ -16,12 +16,14 @@ test('while it moves, everything keeps its place in the page', async () => {
 
   const before = places();
   const seen: number[][] = [];
+  const scrolls: number[] = [];
 
   opener('bass').click();
 
   for (let frame = 0; frame < 6; frame += 1) {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     seen.push(places());
+    scrolls.push(window.scrollY);
   }
 
   for (const each of seen)
@@ -30,6 +32,8 @@ test('while it moves, everything keeps its place in the page', async () => {
     });
 
   await still();
+  // They were seen on the way, not before or after it.
+  expect(scrolls.some((at) => at > 0 && at < window.scrollY)).toBe(true);
 });
 
 test('closed while it opens, and opened while it closes, it ends where it should', async () => {
@@ -103,8 +107,15 @@ test('with reduced motion the page moves at once and the panel fades, a resize o
   await mountLoop(390, 844);
   window.scrollTo(0, 40);
   opener('bass').click();
-  await expect.poll(panel).not.toBeNull();
-  await expect.poll(() => boxOf('bass').top).toBeCloseTo(6, 0);
+  await vi.waitUntil(() => document.querySelector('.part-panel')?.getAnimations().length === 1, {
+    interval: 5,
+  });
+  // As the fade begins, the page has moved.
+  expect(boxOf('bass').top).toBeCloseTo(6, 0);
+
+  const frames = (panel().getAnimations()[0]?.effect as KeyframeEffect).getKeyframes();
+
+  expect(frames.every((each) => 'opacity' in each && !('transform' in each))).toBe(true);
   await still();
   opener('bass').click();
   await expect.poll(() => window.scrollY).toBe(40);

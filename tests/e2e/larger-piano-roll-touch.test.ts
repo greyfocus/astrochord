@@ -2,10 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   expectTouchTargets,
   horizontalOverflow,
-  lane,
   MAX_CHORDS,
   NARROW,
   row,
+  soundButton,
   watchPage,
 } from './helpers.ts';
 import {
@@ -148,7 +148,7 @@ test('a tap on ⤢ leaves a scrolled row where it is', async ({ page, hasTouch }
 test('tabbing to ⤢ leaves a scrolled row where it is', async ({ page }) => {
   await openLongRow(page);
   // The stop before the ⤢. Focusing it moves the row, so the row is placed afterwards.
-  await lane(page, 'chords').focus();
+  await soundButton(page, 'chords').focus();
 
   const before = await scrollToMiddle(page);
 

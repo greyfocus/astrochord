@@ -23,8 +23,8 @@
 
   const { part, studio, actions, chooser }: Props = $props();
 
-  /** The one line of hint is Level's while Level was the last to be used. */
-  let levelUsed = $state(false);
+  /** The one line of hint is Level's while this part's Level was the last to be used. */
+  let levelUsed = $state<Part | null>(null);
 
   const sound = $derived(studio.soundOf[part]);
 
@@ -58,7 +58,7 @@
       <LevelSlider
         level={studio.parts.levels[part]}
         onchange={(level: Level) => {
-          levelUsed = true;
+          levelUsed = part;
           actions.changeLevel(part, level);
         }}
       />
@@ -66,9 +66,9 @@
     <ShapeField
       shape={studio.parts.shapes[part]}
       own={sound.envelope}
-      aside={levelUsed ? LEVEL_HINT : null}
+      aside={levelUsed === part ? LEVEL_HINT : null}
       onuse={() => {
-        levelUsed = false;
+        levelUsed = null;
       }}
       onchange={(shape: Shape) => {
         actions.changeShape(part, shape);

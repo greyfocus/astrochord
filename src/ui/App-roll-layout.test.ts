@@ -56,7 +56,7 @@ test('a scrolled row keeps ⤢ in view', async () => {
   }
 });
 
-test('rotated with another lane’s sheet open, focus stays off the body', async () => {
+test('rotated with another lane’s notes open, focus stays off the body', async () => {
   const { screen } = await mount([1194, 834]);
 
   await openLane(screen, 'bass');

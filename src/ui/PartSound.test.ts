@@ -196,4 +196,9 @@ test('the line of hint is about the control last used', async () => {
     .toHaveAccessibleDescription(ENVELOPE_HINTS.attack);
   await screen.getByRole('button', { name: /^Release/ }).click();
   await expect.poll(line).toEqual([ENVELOPE_HINTS.release]);
+  // Another part starts from its shape's.
+  await levelSlider(screen).fill('60');
+  await expect.poll(line).toEqual([LEVEL_HINT]);
+  await screen.rerender(partProps('bass'));
+  await expect.poll(line).toEqual([SHAPE_HINT]);
 });

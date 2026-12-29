@@ -95,7 +95,7 @@ async function listOfC(
   return { studio, text };
 }
 
-test('lists the bass’s notes in its own sheet', async () => {
+test('lists the bass’s notes in its own panel', async () => {
   const { text } = await listOfC({ part: 'bass' });
 
   expect(text).toEqual([['C · I: C1 G1']]);
@@ -114,7 +114,7 @@ test('with no other part, lists only the Bass line under the chord’s name', as
 });
 
 test.each([
-  ['in the bass’s sheet', { part: 'bass' as const }],
+  ['in the bass’s own', { part: 'bass' as const }],
   ['on the Bass line', { part: null, bass: true }],
 ])('lists a walk %s as it is played, four notes to a bar', async (_, props) => {
   const { studio, text } = await listOfC(props, { pattern: 'walking' });

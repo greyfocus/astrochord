@@ -56,9 +56,11 @@ test.each(WHOLE)(
     const { screen } = await mountLoop(width, height);
     const body = () => document.querySelector('.part-panel .body') as HTMLElement;
     const stays = () =>
-      [...document.querySelectorAll('.part-panel :is(.toggle, input, .tiles button, .drawing)')]
-        .slice(0, -1)
-        .map((each) => each.getBoundingClientRect().top);
+      [
+        ...document.querySelectorAll(
+          '.part-panel :is(.toggle, .pair input, .tiles button, .drawing)',
+        ),
+      ].map((each) => each.getBoundingClientRect().top);
 
     for (const part of PARTS) {
       await openSound(screen, part);
@@ -71,7 +73,7 @@ test.each(WHOLE)(
       await chip(screen, 'Custom').click();
       await expect.element(screen.getByRole('slider', { name: 'Attack' })).toBeVisible();
       expect(body().scrollHeight).toBeLessThanOrEqual(body().clientHeight);
-      expect(stays().slice(0, before.length)).toEqual(before);
+      expect(stays()).toEqual(before);
       expect(document.querySelector('.drawing')?.getBoundingClientRect().height).toBe(curve);
       await closeDetail(screen);
     }
