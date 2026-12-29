@@ -46,8 +46,9 @@ export function agrees(value: unknown, kept: unknown): boolean {
 }
 
 /**
- * Equal in every value, as given. Two loops from `contentOf` are equal when they play alike;
- * without it, a default sound (null) and the sound it stands for count as different.
+ * Equal in every value, as given. Two loops from `contentOf` are equal when they are alike with
+ * each sound taken as the one that plays; without it, a default sound (null) and the sound it
+ * stands for count as different.
  */
 export function sameContent(a: LoopContent, b: LoopContent): boolean {
   return agrees(a, b);
