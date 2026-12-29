@@ -27,8 +27,8 @@ async function openIn(page: Page, touchPoints: number): Promise<void> {
 }
 
 /**
- * Whether each player that the page has made plays a live track. Its clock moves only once the
- * stream has given it sound, if only zeros.
+ * Whether each player that the page has made plays a live track. Its clock moves once playing has
+ * begun.
  */
 const playing = (page: Page): Promise<boolean[]> =>
   page.evaluate(() =>
