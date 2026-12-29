@@ -15,6 +15,12 @@ interface Played {
   cancelled: boolean;
 }
 
+/** A gain a channel has from a time on. */
+interface GainChange {
+  readonly from: number;
+  readonly gain: number;
+}
+
 export type StruckNote = SoundNote & { readonly end: Seconds };
 
 /** The test double of ADR 0021: records notes and works out what would sound. */
@@ -24,7 +30,7 @@ export class FakeSoundEngine implements SoundEngine {
   private readonly loaded = new Set<SoundId>();
   private readonly records: Played[] = [];
   private readonly ledger = new NoteLedger<number>();
-  private readonly gains = new Map<Channel, number>();
+  private readonly gains = new Map<Channel, readonly GainChange[]>();
 
   constructor(sounds: readonly SoundInfo[], options: { loaded?: boolean } = {}) {
     const [first] = sounds;
@@ -79,13 +85,23 @@ export class FakeSoundEngine implements SoundEngine {
     return this.loaded.has(sound);
   }
 
-  setGain(channel: Channel, gain: number): void {
-    this.gains.set(channel, gain);
+  setGain(channel: Channel, gain: number, at?: Seconds): void {
+    const from = at ?? Number.NEGATIVE_INFINITY;
+    const earlier = (this.gains.get(channel) ?? []).filter((change) => change.from < from);
+
+    this.gains.set(channel, [...earlier, { from, gain }]);
   }
 
   /** The last gain set for a channel; 1 until one is set. */
   gainOf(channel: Channel): number {
-    return this.gains.get(channel) ?? 1;
+    return this.gains.get(channel)?.at(-1)?.gain ?? 1;
+  }
+
+  /** The gain a channel has at a time; a call without a time reaches back to the start. */
+  gainAt(channel: Channel, time: Seconds): number {
+    const begun = (this.gains.get(channel) ?? []).filter((change) => change.from <= time);
+
+    return begun.at(-1)?.gain ?? 1;
   }
 
   play(note: SoundNote): void {

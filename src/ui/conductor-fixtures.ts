@@ -45,6 +45,9 @@ export function controls(link: AudioLink, studio: Studio, conductor: Conductor, 
   return { actions, chooser };
 }
 
+/** What the player is given of the studio when the whole loop is replaced. */
+export const mixOf = ({ parts }: Studio) => ({ levels: parts.levels, shapes: parts.shapes });
+
 /** A stopped conductor over C major triads (by default C and G), its actions, and the fake rig. */
 export function stopped(degrees: readonly Degree[] = C_AND_G, parts: Partial<Parts> = {}) {
   const s = setup();

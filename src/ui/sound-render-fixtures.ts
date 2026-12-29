@@ -4,9 +4,11 @@ import { vi } from 'vitest';
 
 import { velocity } from '$core/sound';
 import type { SoundId } from '$core/sound';
+import { midi } from '$core/theory';
 import type { Midi } from '$core/theory';
 import { seconds } from '$core/time';
-import type { SoundNote } from '$playback/player';
+import type { SoundEngine, SoundNote } from '$playback/player';
+import { ELECTRIC_PIANO } from '$playback/synth-catalogue';
 import { createSynthEngine } from '$playback/synth-sounds';
 
 import { ownEnvelope } from './sound-loops-fixtures.js';
@@ -20,6 +22,9 @@ export const RENDER_TIMEOUT_MS = 30_000;
 const ALL_FREE_MS = 5000;
 
 const TEST_VELOCITY = 0.8;
+const MIDDLE_C = midi(60);
+/** About the lowest a phone's own speaker gives. */
+const SMALL_SPEAKER_HZ = 200;
 
 /** Every voice is back and the spares are built. */
 export function freeByTimers(): void {
@@ -90,4 +95,74 @@ export function single(sound: SoundId, pitch: Midi, length: number): SoundNote {
     articulation: 'sustain',
     envelope: ownEnvelope(sound),
   };
+}
+
+/** An output to the destination that passes what a small speaker would. */
+export function smallSpeaker(context: OfflineAudioContext): AudioNode {
+  const highPass = () =>
+    new BiquadFilterNode(context, { type: 'highpass', frequency: SMALL_SPEAKER_HZ });
+  const first = highPass();
+
+  first.connect(highPass()).connect(context.destination);
+
+  return first;
+}
+
+export type GainCall = (engine: SoundEngine) => void;
+
+interface GainCalls {
+  /** When `change` is called: 0 before audio has started, later while it runs. */
+  readonly calledAt: number;
+  readonly change?: GainCall | undefined;
+  /** Called before audio has started. */
+  readonly atStart?: GainCall | undefined;
+}
+
+/** One note on the `arp` channel for the whole of the context, at full gain but for the calls. */
+export async function withGain(
+  context: OfflineAudioContext,
+  { calledAt, change, atStart }: GainCalls,
+): Promise<Float32Array> {
+  const engine = engineOn(context);
+
+  await engine.load(ELECTRIC_PIANO);
+  atStart?.(engine);
+
+  const call = () => change?.(engine);
+
+  if (calledAt === 0) call();
+
+  // Resumed whatever the call does: a throw would otherwise leave the render waiting for good.
+  const called =
+    calledAt === 0
+      ? undefined
+      : context
+          .suspend(calledAt)
+          .then(call)
+          .finally(() => context.resume());
+  const length = context.length / SAMPLE_RATE;
+
+  engine.play({ ...single(ELECTRIC_PIANO, MIDDLE_C, length), channel: 'arp' });
+
+  const samples = await samplesOf(context);
+
+  await called;
+  engine.dispose();
+
+  return samples;
+}
+
+/** Calls `call` with `AudioParam` as browsers without `cancelAndHoldAtTime` have it. */
+export function withoutCancelAndHold(call: () => void): void {
+  const real = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'cancelAndHoldAtTime');
+
+  if (real === undefined) throw new Error('this browser is without it already');
+
+  Reflect.deleteProperty(AudioParam.prototype, 'cancelAndHoldAtTime');
+
+  try {
+    call();
+  } finally {
+    Object.defineProperty(AudioParam.prototype, 'cancelAndHoldAtTime', real);
+  }
 }

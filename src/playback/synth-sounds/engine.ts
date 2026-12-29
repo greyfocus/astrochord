@@ -93,27 +93,34 @@ class SynthEngine implements SoundEngine {
     return this.loaded.has(sound);
   }
 
-  setGain(channel: Channel, gain: number): void {
+  setGain(channel: Channel, gain: number, at?: Seconds): void {
     const value = gain * OUTPUT_GAIN;
-    const made = this.channels.get(channel);
+    const now = this.setup.context.currentTime;
+    const ahead = at !== undefined && at > now;
 
-    // A new channel starts at its gain: nothing sounds through it yet to click.
-    if (made === undefined) {
+    // A new channel starts at its gain: nothing sounds through it yet to click. A change for later
+    // starts it at full gain, as every channel is until then.
+    if (!this.channels.has(channel) && !ahead) {
       this.gainFor(channel, value);
 
       return;
     }
 
-    // While the context's time is 0, audio has not started and nothing can click. The value is set
-    // outright: a ramp from there needs cancelAndHoldAtTime, which some browsers lack.
-    if (this.setup.context.currentTime === 0) {
-      made.gain.setValueAtTime(value, 0);
+    const param = this.gainFor(channel).gain;
+
+    // While the context's time is 0, audio has not started and nothing can click: a value due now
+    // is set outright. A change for later is always a ramp: a bare value at its time would make the
+    // next call for that time need cancelAndHoldAtTime, which some browsers lack.
+    if (now === 0 && !ahead) {
+      param.cancelScheduledValues(0);
+      param.setValueAtTime(value, 0);
 
       return;
     }
 
-    // The start is given because Tone's own "now" runs a little ahead of the audio clock.
-    made.gain.linearRampTo(value, GAIN_RAMP_SECONDS, this.setup.context.currentTime);
+    // The start is given because Tone's own "now" runs a little ahead of the audio clock. The ramp
+    // drops what was scheduled after its start.
+    param.linearRampTo(value, GAIN_RAMP_SECONDS, at ?? now);
   }
 
   play(note: SoundNote): void {

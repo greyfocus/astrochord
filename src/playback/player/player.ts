@@ -3,10 +3,10 @@ import type { Level, Shape } from '$core/sound';
 import { position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
-import { levelGain } from './channels';
 import type { Channel } from './channels';
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
 import { joiningNotes, stepNotes, toNote } from './handover';
+import { LevelChanges, type Mix } from './levels';
 import { changedUnder, playheadAt } from './playhead';
 import { runFrom, tailFrom } from './run';
 import type { Run } from './run';
@@ -41,11 +41,13 @@ export class Player {
   private readonly ticker: Ticker;
   private run: Run | null = null;
   private shapes = NATURAL_SHAPES;
+  private readonly levels: LevelChanges;
 
   constructor(setup: { engine: SoundEngine; clock: Clock; ticker: Ticker }) {
     this.engine = setup.engine;
     this.clock = setup.clock;
     this.ticker = setup.ticker;
+    this.levels = new LevelChanges(setup.engine);
   }
 
   /**
@@ -126,10 +128,10 @@ export class Player {
 
   /**
    * Starts `sequence` at `tempo` from its first step at the next step of the loop playing now, which
-   * keeps its own time and shapes until then and is released there. Stopped, it does nothing; with no
-   * bars, or a sound not loaded, it stops.
+   * keeps its own time, shapes and levels until then and is released there. Stopped, it does nothing;
+   * with no bars, or a sound not loaded, it stops.
    */
-  replace(sequence: Sequence, tempo: Bpm, shapes: Shapes): void {
+  replace(sequence: Sequence, tempo: Bpm, mix: Mix): void {
     const run = this.run;
 
     if (run === null) return;
@@ -152,8 +154,11 @@ export class Player {
     const tail = [...carried, ...this.handRest(run, now, next)];
     const timeline = retime(run.timeline, next, secondsPerStep(tempo));
 
-    this.engine.releaseAll(stepTime(timeline, next));
-    this.shapes = shapes;
+    const at = stepTime(timeline, next);
+
+    this.engine.releaseAll(at);
+    this.levels.changeAt(mix.levels, { at, now });
+    this.shapes = mix.shapes;
     this.run = this.runFrom(sequence, rebaseTimeline(timeline, next, step(0)), tail);
     this.schedule();
   }
@@ -185,7 +190,7 @@ export class Player {
 
   /** Sets how loud a part is, playing or stopped; no note changes. */
   setLevel(part: Part, level: Level): void {
-    this.engine.setGain(part, levelGain(level));
+    this.levels.set(part, level);
   }
 
   /** Sets each part's shape for the notes handed over from now on, playing or stopped. */
@@ -193,6 +198,7 @@ export class Player {
     this.shapes = shapes;
   }
 
+  /** A replacement's levels still to come are taken back. */
   stop(): void {
     const now = this.clock.now();
 
@@ -200,6 +206,7 @@ export class Player {
     this.ticker.stop();
     this.engine.cancelFrom(now);
     this.engine.releaseAll(now);
+    this.levels.takeBack(now);
   }
 
   /** Hands every event over once in `shape`, without the ticker or the loop. */

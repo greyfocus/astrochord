@@ -178,4 +178,25 @@ describe('FakeSoundEngine playing', () => {
     expect(engine.gainOf('arp')).toBe(0.25);
     expect(engine.gainOf('chords')).toBe(1);
   });
+
+  it('setGain with a time changes the gain from then, in place of what was to come', () => {
+    const engine = unloaded();
+    const gains = () => [1.9, 2, 4].map((time) => engine.gainAt('arp', seconds(time)));
+
+    engine.setGain('arp', 0.5);
+    engine.setGain('arp', 0.25, seconds(3));
+    engine.setGain('arp', 0.1, seconds(2));
+
+    expect(gains()).toEqual([0.5, 0.1, 0.1]);
+    expect(engine.gainOf('arp')).toBe(0.1);
+    expect(engine.gainAt('chords', seconds(4))).toBe(1);
+
+    engine.setGain('arp', 0.75, seconds(3));
+
+    expect(gains()).toEqual([0.5, 0.1, 0.75]);
+
+    engine.setGain('arp', 1);
+
+    expect(gains()).toEqual([1, 1, 1]);
+  });
 });

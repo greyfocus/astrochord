@@ -22,6 +22,6 @@ export {
   THIRD_SOUND,
   tripletLoop,
 } from './fixtures';
-export { doubles, loopRows, playing, rows, struckAt, struckFrom } from './struck';
+export { doubles, loopRows, mixOf, playing, rows, struckAt, struckFrom } from './struck';
 export { Oracle } from './oracle';
 export { TempoMap } from './tempo-map';

@@ -135,8 +135,8 @@ test('an idea waiting for its sound leaves the old loop its shapes, and brings i
 
   await arrive();
   expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, {
-    ...DEFAULT_PARTS.shapes,
-    bass: 'short',
+    levels: studio.parts.levels,
+    shapes: { ...DEFAULT_PARTS.shapes, bass: 'short' },
   });
   s.tickThrough(IN_BAR_2, IN_BAR_2 + AFTER_STEP);
 
@@ -158,8 +158,8 @@ test('the Undo of an idea brings the old shapes with the old loop', async () => 
   actions.undo();
 
   expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, studio.settings.tempo, {
-    ...DEFAULT_PARTS.shapes,
-    chords: CUSTOM,
+    levels: studio.parts.levels,
+    shapes: { ...DEFAULT_PARTS.shapes, chords: CUSTOM },
   });
 });
 

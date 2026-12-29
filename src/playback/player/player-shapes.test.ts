@@ -21,6 +21,7 @@ import {
   struckAt,
   t,
   tap,
+  mixOf,
 } from '$playback/fake-engine';
 import type { StruckNote } from '$playback/fake-engine';
 
@@ -132,7 +133,7 @@ describe('the shapes of a loop that replaces another', () => {
     [
       'another one',
       ({ player }) => {
-        player.replace(ONE_SOUND, FAST, SHAPES);
+        player.replace(ONE_SOUND, FAST, mixOf(SHAPES));
       },
     ],
     [
@@ -146,7 +147,7 @@ describe('the shapes of a loop that replaces another', () => {
 
     parts.player.setShapes(OLD_SHAPES);
     parts.tickThrough(t(3) + 0.01, t(4.1));
-    parts.player.replace(LOOP, FAST, SHAPES);
+    parts.player.replace(LOOP, FAST, mixOf(SHAPES));
     parts.at(t(4.2));
     then(parts);
     parts.tickThrough(t(4.2) + 0.01, t(6));

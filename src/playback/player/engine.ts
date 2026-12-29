@@ -32,9 +32,10 @@ export interface SoundEngine {
   /**
    * Sets a channel's linear gain, from 0 to 1; it starts at 1. It works before any sound is
    * loaded, reaches the notes already sounding and holds for later ones in any sound, moving
-   * over a few hundredths of a second so that it does not click (ADR 0027).
+   * over a few hundredths of a second so that it does not click (ADR 0027). `at`, when given, is
+   * when the change starts; a later call for the channel takes its place.
    */
-  setGain(channel: Channel, gain: number): void;
+  setGain(channel: Channel, gain: number, at?: Seconds): void;
   /**
    * Throws an Error when the sound is not loaded. A note on a pitch still sounding in the same
    * channel and sound first releases the earlier one at the new start, whichever order the notes

@@ -7,7 +7,7 @@ import { holdsParts } from '$state/session';
 import { TEST_SOUND } from '$playback/fake-engine';
 import type { Actions } from './actions.js';
 import { IN_BAR_2, minorRiff, playing, settle } from './app-fixtures';
-import { BIG_SOUND, chordOn, controls, gatedView, stopped } from './conductor-fixtures';
+import { BIG_SOUND, chordOn, controls, gatedView, stopped, mixOf } from './conductor-fixtures';
 import { Reveal } from './reveal.svelte.js';
 
 test('closing the chord card also selects no chord', async () => {
@@ -211,17 +211,13 @@ test('a new idea, and its Undo, start the loop again from its first bar at its t
   expect(anew).toHaveBeenCalledOnce();
   expect(studio.settings.tempo).not.toBe(tempo);
   await vi.waitFor(() => {
-    expect(replace).toHaveBeenLastCalledWith(
-      studio.sequence,
-      studio.settings.tempo,
-      studio.parts.shapes,
-    );
+    expect(replace).toHaveBeenLastCalledWith(studio.sequence, studio.settings.tempo, mixOf(studio));
   });
 
   actions.undo();
   expect(anew).toHaveBeenCalledTimes(2);
   await vi.waitFor(() => {
-    expect(replace).toHaveBeenLastCalledWith(studio.sequence, tempo, studio.parts.shapes);
+    expect(replace).toHaveBeenLastCalledWith(studio.sequence, tempo, mixOf(studio));
   });
   expect(replace).toHaveBeenCalledTimes(2);
   expect(inPlace).not.toHaveBeenCalled();

@@ -15,16 +15,19 @@ import {
   between,
   engineOn,
   freeByTimers,
+  minus,
   peak,
   renderNotes,
   samplesOf,
   single,
+  smallSpeaker,
+  withGain,
+  withoutCancelAndHold,
+  type GainCall,
 } from './sound-render-fixtures.js';
 
 const E0 = midi(28);
 const C3 = midi(60);
-/** About the lowest a phone's own speaker gives. */
-const SMALL_SPEAKER_HZ = 200;
 const DB_PER_DECADE = 20;
 
 // The engine takes a voice back by the wall clock, which would drop notes before they are rendered.
@@ -54,16 +57,6 @@ function rendered(
   const context = offline(length);
 
   return renderNotes(context, notes, output?.(context));
-}
-
-function smallSpeaker(context: OfflineAudioContext): AudioNode {
-  const highPass = () =>
-    new BiquadFilterNode(context, { type: 'highpass', frequency: SMALL_SPEAKER_HZ });
-  const first = highPass();
-
-  first.connect(highPass()).connect(context.destination);
-
-  return first;
 }
 
 test('E0 can be heard on a small speaker', async () => {
@@ -157,6 +150,64 @@ describe('no loop goes past full scale', () => {
     },
     RENDER_TIMEOUT_MS,
   );
+});
+
+const CHANGE_AT = 0.3;
+const GAIN_NOTE = 0.6;
+
+const HALF = 0.5;
+
+const scaled = (samples: Float32Array) => samples.map((sample) => sample * HALF);
+
+/** `withGain` in a context of its own. */
+const gainRender = (calledAt: number, change?: GainCall, atStart?: GainCall) =>
+  withGain(offline(GAIN_NOTE), { calledAt, change, atStart });
+
+const later: GainCall = (engine) => {
+  engine.setGain('arp', 0, seconds(CHANGE_AT));
+};
+
+describe.each([0, 0.1])('a gain set for later, called at %d s', (calledAt) => {
+  test('leaves the sound before it as loud, and changes it after', async () => {
+    const plain = await gainRender(calledAt);
+    const changed = await gainRender(calledAt, later);
+    const difference = minus(between(changed, 0, CHANGE_AT), between(plain, 0, CHANGE_AT));
+
+    expect(peak(difference)).toBeLessThan(0.001);
+    expect(peak(between(plain, CHANGE_AT + 0.05))).toBeGreaterThan(0.01);
+    expect(peak(between(changed, CHANGE_AT + 0.05))).toBeLessThan(0.001);
+  });
+
+  test('gives way to a later call without a time', async () => {
+    const plain = await gainRender(calledAt);
+    const kept = await gainRender(calledAt, (engine) => {
+      later(engine);
+      engine.setGain('arp', HALF);
+    });
+    const over = calledAt + 0.05;
+
+    expect(peak(between(plain, over))).toBeGreaterThan(0.01);
+    expect(peak(minus(between(kept, over), scaled(between(plain, over))))).toBeLessThan(0.001);
+  });
+});
+
+test('a second gain for the same time wins, where a param cannot cancel and hold', async () => {
+  const plain = await gainRender(0);
+  const changed = await gainRender(
+    0.1,
+    (engine) => {
+      withoutCancelAndHold(() => {
+        engine.setGain('arp', HALF, seconds(CHANGE_AT));
+      });
+    },
+    later,
+  );
+  const before = minus(between(changed, 0, CHANGE_AT), between(plain, 0, CHANGE_AT));
+  const after = CHANGE_AT + 0.05;
+
+  expect(peak(before)).toBeLessThan(0.001);
+  expect(peak(between(plain, after))).toBeGreaterThan(0.01);
+  expect(peak(minus(between(changed, after), scaled(between(plain, after))))).toBeLessThan(0.001);
 });
 
 /** What befell a voice's first note at `at` seconds, and when the voice plays its second. */
