@@ -7,9 +7,9 @@ import { DEFAULT_PARTS } from '$state/parts';
 
 import { C_AND_G, memoryStore, minorRiff } from './app-fixtures';
 import { BROWSER_KEEPER } from './keeper';
+import { counting } from './keeper-fixtures';
 import {
   backupOf,
-  counting,
   DAMAGED,
   found,
   full,

@@ -12,6 +12,7 @@ import {
 import { Player, TICK_INTERVAL_MS, createSteadyTicker, createTickWorker } from '$playback/player';
 import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
 import App from '$ui/App.svelte';
+import { BROWSER_KEEPER } from '$ui/keeper';
 import type { AudioRig, ConnectAudio } from '$ui/audio-link.svelte.js';
 import { DEFAULT_THEME, applyTheme } from '$ui/themes';
 
@@ -87,5 +88,6 @@ mount(App, {
     store: browserStore(),
     catalogue: SYNTH_CATALOGUE,
     random,
+    keeper: BROWSER_KEEPER,
   },
 });

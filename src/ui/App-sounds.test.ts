@@ -6,6 +6,7 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { SAVE_VERSION } from '$state/saved';
 import App from './App.svelte';
 import { BAR, memoryStore, openSound, tapChord } from './app-fixtures';
+import { counting } from './keeper-fixtures';
 import { BIG_SOUND, DOWNLOAD_CATALOGUE, gatedSetup } from './conductor-fixtures';
 
 /** The page with sounds to download, on the chord part's sound with its list of sounds open. */
@@ -14,6 +15,7 @@ async function soundList(saved?: unknown) {
   const screen = await render(App, {
     catalogue: DOWNLOAD_CATALOGUE,
     random: seededRandom(1),
+    keeper: counting(),
     connectAudio: s.connectAudio,
     store: memoryStore(saved),
   });

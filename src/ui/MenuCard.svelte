@@ -1,4 +1,4 @@
-<!-- The menu: Start again, then what the sounds are and what Astrochord is. -->
+<!-- The menu: the loops, Start again, then what the sounds are and what Astrochord is. -->
 <script lang="ts">
   import type { SoundInfo } from '$core/sound';
 
@@ -11,20 +11,34 @@
     SOURCE_URL,
     START_AGAIN_LABEL,
   } from './menu-copy.js';
+  import { ADD_CHORD_FIRST, loopsEntry, SAVE_LOOP_LABEL } from './loops-copy.js';
   import MoreRow from './MoreRow.svelte';
 
   interface Props {
     sounds: readonly SoundInfo[];
+    /** How many loops are kept. */
+    kept: number;
+    /** Whether the loop has no chord, so that there is nothing to save. */
+    empty: boolean;
+    onsave: () => void;
+    onloops: () => void;
     onstartagain: () => void;
   }
 
-  const { sounds, onstartagain }: Props = $props();
+  const { sounds, kept, empty, onsave, onloops, onstartagain }: Props = $props();
 
   let soundsOpen = $state(false);
   let aboutOpen = $state(false);
 </script>
 
 <div class="menu">
+  <button type="button" class="choice" disabled={empty} onclick={onsave}>
+    {SAVE_LOOP_LABEL}
+  </button>
+  <button type="button" class="choice" onclick={onloops}>{loopsEntry(kept)}</button>
+  {#if empty}
+    <p class="hint">{ADD_CHORD_FIRST}</p>
+  {/if}
   <button type="button" class="choice" onclick={onstartagain}>{START_AGAIN_LABEL}</button>
   <MoreRow
     label={SOUNDS_LABEL}

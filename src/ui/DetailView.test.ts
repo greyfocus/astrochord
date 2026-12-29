@@ -10,6 +10,8 @@ import DetailView from './DetailView.svelte';
 import { Reveal } from './reveal.svelte.js';
 import { Studio } from './studio.svelte.js';
 import { controls } from './conductor-fixtures';
+import { counting } from './keeper-fixtures';
+import { LoopShelf } from './loop-shelf.svelte.js';
 
 afterEach(async () => {
   await page.viewport(414, 896);
@@ -21,12 +23,10 @@ function parts() {
   const conductor = new Conductor(link, studio);
   const reveal = new Reveal();
 
-  return {
-    studio,
-    conductor,
-    reveal,
-    ...controls(link, studio, conductor, reveal),
-  };
+  const wired = controls(link, studio, conductor, reveal);
+  const shelf = new LoopShelf(studio, null, counting(), wired.actions.takeover);
+
+  return { studio, conductor, reveal, shelf, ...wired };
 }
 
 const view = (wide: boolean) => {
@@ -40,6 +40,7 @@ const view = (wide: boolean) => {
       actions: given.actions,
       chooser: given.chooser,
       reveal: given.reveal,
+      shelf: given.shelf,
       wide,
     },
   };

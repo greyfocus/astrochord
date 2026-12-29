@@ -1,3 +1,13 @@
+/** The key code that browsers give a key that an input method takes. */
+const COMPOSING_KEY_CODE = 229;
+
+/**
+ * Whether an input method has this key. Safari ends a composition before the key press that ended
+ * it, which only the deprecated `keyCode` then tells: nothing replaces it, so it is read by name.
+ */
+export const composing = (event: KeyboardEvent): boolean =>
+  event.isComposing || Reflect.get(event, 'keyCode') === COMPOSING_KEY_CODE;
+
 /** Controls that use Space themselves. */
 const SPACE_USERS = [
   'input',

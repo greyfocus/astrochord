@@ -5,8 +5,8 @@ import type { KeyValueStore } from '$state/saved';
 import { C_AND_G, memoryStore } from './app-fixtures';
 import { controls, stopped } from './conductor-fixtures';
 import { LoopShelf } from './loop-shelf.svelte.js';
-import type { Keeper } from './loop-shelf.svelte.js';
 import { Reveal } from './reveal.svelte.js';
+import { counting } from './keeper-fixtures';
 
 /** The value, which the test expects to be there. */
 export function found<T>(value: T | null | undefined): T {
@@ -18,19 +18,6 @@ export function found<T>(value: T | null | undefined): T {
 export const NO_ROOM =
   "Couldn't save. This browser has no room for it, or doesn't let pages keep anything.";
 export const DAMAGED = "Your loops couldn't be read. Restore them from a backup if you have one.";
-
-const MINUTE = 60_000;
-
-/** A clock that moves on a minute at each call, and counted identities. */
-export function counting(start = '2026-12-29T12:00:00.000Z'): Keeper {
-  let time = Date.parse(start);
-  let count = 0;
-
-  return {
-    now: () => new Date((time += MINUTE)),
-    newId: () => `id-${String((count += 1))}`,
-  };
-}
 
 export function shelfOn(
   store: KeyValueStore | null = memoryStore(),

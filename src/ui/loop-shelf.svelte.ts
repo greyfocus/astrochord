@@ -57,6 +57,11 @@ export class LoopShelf {
   private list: LoopList = $state.raw({ status: 'ready', records: [] });
   private removed: Removed | null = $state.raw(null);
   private said: string | null = $state.raw(null);
+  /**
+   * The rename in hand, kept here so that a tablet turned loses nothing. There is one at a time:
+   * renaming another loop ends it, its name unchanged.
+   */
+  private draft: { readonly id: string; readonly name: string } | null = $state.raw(null);
   /** Whether a change has set a damaged list aside. */
   private setAside = $state(false);
   private readonly shown = $derived(loopsIn(this.list.records));
@@ -72,10 +77,15 @@ export class LoopShelf {
 
     return contentOf({ settings, progression, parts }, catalogue);
   });
-  /** The kept loop that equals the working one, the first in the list. */
-  readonly current: KeptLoop | null = $derived(
-    this.comparable.find(({ content }) => sameContent(content, this.working))?.loop ?? null,
+  private readonly equal = $derived(
+    this.comparable
+      .filter(({ content }) => sameContent(content, this.working))
+      .map(({ loop }) => loop),
   );
+  /** Every kept loop that equals the working one: a restore can bring a second. */
+  readonly openNow: readonly string[] = $derived(this.equal.map(({ id }) => id));
+  /** The first of them in the list. */
+  readonly current: KeptLoop | null = $derived(this.equal[0] ?? null);
   /** The name of `current`, else the one Save would suggest. */
   readonly name: string = $derived.by(() => {
     const taken = this.loops.map(({ name }) => name);
@@ -102,6 +112,21 @@ export class LoopShelf {
 
   refresh(): void {
     this.list = loadList(this.store);
+
+    // A rename goes with its row.
+    if (this.draft !== null && !this.loops.some(({ id }) => id === this.draft?.id)) {
+      this.draft = null;
+    }
+  }
+
+  /** What has been typed as the new name of this loop; null when it is not being renamed. */
+  draftOf(id: string): string | null {
+    return this.draft?.id === id ? this.draft.name : null;
+  }
+
+  /** Starts or goes on renaming the loop; null cancels. */
+  setDraft(id: string, name: string | null): void {
+    this.draft = name === null ? null : { id, name };
   }
 
   /** The identity of the loop saved, or of the equal one there is; null when it could not. */
@@ -137,7 +162,12 @@ export class LoopShelf {
   rename(id: string, name: string): boolean {
     const clean = cleanName(name);
 
-    return clean !== null && this.reread(id) !== undefined && this.change(renaming(id, clean));
+    const done =
+      clean !== null && this.reread(id) !== undefined && this.change(renaming(id, clean));
+
+    if (done) this.draft = null;
+
+    return done;
   }
 
   delete(id: string): boolean {
@@ -208,8 +238,9 @@ export class LoopShelf {
     this.said = notice;
   }
 
-  /** Your loops closed: its Undo and its notice go. */
+  /** Your loops closed: its Undo, its notice and a rename in hand go. */
   leave(): void {
+    this.draft = null;
     this.removed = null;
     this.said = null;
     this.setAside = false;
