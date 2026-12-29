@@ -390,14 +390,14 @@ export const PRINT_PAGE: PageColours;   // id 'print', tokens print-paper, -text
 **Files:**
 - Create: `tests/e2e/{saved-loops,print-page,print-paper}.test.ts`
 
-- [ ] **Step 1: Write the tests,** in all six projects, each file with `watchPage`:
+- [x] **Step 1: Write the tests,** in all six projects, each file with `watchPage`:
   - Save a loop, change its key and a level, reload, open the saved one: key, lanes and level are its own; Undo brings the change back.
   - Back up (`waitForEvent('download')`), clear the storage, reload, restore the file: the same names in the same order.
   - Open the page: a new tab with the loop's name as title and a roll per part; reload it, the same; the app's tab, in front again, still plays, and made one `AudioContext`; the page made none.
   - The menu's three entries and Your loops at 320px: touch targets and no overflow.
   - Chromium: rename, with a composition under way through CDP's `Input.imeSetComposition`; the Enter that the input method takes (`Input.dispatchKeyEvent` with `{ type: 'rawKeyDown', key: 'Process', code: 'Enter', windowsVirtualKeyCode: 229 }`, then `Input.insertText` with the word) saves nothing, and `keyboard.press('Enter')` after it does. A plain Enter during the composition would submit, which no input method causes.
-- [ ] **Step 2: Write `print-paper.test.ts`,** Chromium desktop only (`test.skip` with the reason): the 50-row arpeggio of Task 10 at 1/32, with 16 bars and three parts. For A4 and Letter, upright and sideways: with print media and the viewport at the paper's size inside its margins, no figure is higher than the page; and `page.pdf` gives the number of pages (`/Type /Page` in the file, not `/Type /Pages`) that filling pages with those whole figures, in order and with the heading and the footer, comes to.
-- [ ] **Step 3: Run** `npx playwright test saved-loops print-page print-paper --trace off`, then `npm run check` and `npm run test:e2e -- --trace off`. Fix what fails. **Commit** `Test saved loops and the page in browsers`.
+- [x] **Step 2: Write `print-paper.test.ts`,** Chromium desktop only (`test.skip` with the reason): the 50-row arpeggio of Task 10 at 1/32, with 16 bars and three parts. For A4 and Letter, upright and sideways: with print media and the viewport at the paper's size inside its margins, no figure is higher than the page; and `page.pdf` gives the number of pages (`/Type /Page` in the file, not `/Type /Pages`) that filling pages with those whole figures, in order and with the heading and the footer, comes to.
+- [x] **Step 3: Run** `npx playwright test saved-loops print-page print-paper --trace off`, then `npm run check` and `npm run test:e2e -- --trace off`. Fix what fails. **Commit** `Test saved loops and the page in browsers`.
 
 ## After the tasks
 

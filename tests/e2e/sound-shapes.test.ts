@@ -7,11 +7,11 @@ import {
   lane,
   openSound,
   openSaved,
-  PLAYING_WAIT,
   play,
   tap,
   watchPage,
 } from './helpers.ts';
+import { expectMovesOn } from './playhead-helpers.ts';
 
 const UNDO = 'Undo: bring back what was replaced or cleared';
 const PRESSES = 5;
@@ -42,21 +42,6 @@ function slider(page: Page, name: string): Locator {
   return page.getByRole('slider', { name, exact: true });
 }
 
-/** Where the playhead stands on the arpeggiator's lane; it moves on while the loop plays. */
-function here(page: Page): Promise<number> {
-  return lane(page, 'arp').evaluate((element) =>
-    Number(element.querySelector('.playhead')?.getAttribute('x1') ?? Number.NaN),
-  );
-}
-
-async function expectMovesOn(page: Page): Promise<void> {
-  await expect.poll(() => here(page), { timeout: PLAYING_WAIT }).toBeGreaterThanOrEqual(0);
-
-  const before = await here(page);
-
-  await expect.poll(() => here(page), { timeout: PLAYING_WAIT }).not.toBe(before);
-}
-
 test('a part is shaped by name and by hand while it plays, and keeps it', async ({ page }) => {
   await openSaved(page, LOOP);
   await play(page);
@@ -81,7 +66,7 @@ test('a part is shaped by name and by hand while it plays, and keeps it', async 
   const changed = await release.getAttribute('aria-valuetext');
 
   expect(changed).not.toBe(longTail);
-  await expectMovesOn(page);
+  await expectMovesOn(page, 'arp');
   await expectTouchTargets(page);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
@@ -140,5 +125,5 @@ test('the curve is dragged while the loop plays, which makes the shape Custom', 
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('');
   expect(await lane(page, 'arp').locator('rect').count()).toBe(notes);
-  await expectMovesOn(page);
+  await expectMovesOn(page, 'arp');
 });
