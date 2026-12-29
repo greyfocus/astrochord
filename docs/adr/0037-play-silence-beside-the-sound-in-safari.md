@@ -1,7 +1,7 @@
 # 0037. Play silence beside the sound in Safari on a Mac
 
 - **Date:** 2026-12-29
-- **Status:** Proposed
+- **Status:** Accepted
 
 ## Context
 
@@ -20,6 +20,9 @@ Tests by the owner in the silent tab, over the MacBook's own speakers:
 - Sound sent through that element was heard, but it crackled.
 
 The cause lies in Safari and is not known to us.
+
+The owner then tried the decision below in the silent tab: after a reload
+the loop was heard, and again after Stop and Play.
 
 ## Decision
 
