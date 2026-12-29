@@ -236,7 +236,7 @@ function expectRoom(screen: Screen): void {
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth);
 
-  for (const control of body.querySelectorAll('button, input')) {
+  for (const control of body.querySelectorAll('button, input:not([hidden])')) {
     const { width, height } = control.getBoundingClientRect();
 
     expect(width, control.textContent).toBeGreaterThanOrEqual(44);

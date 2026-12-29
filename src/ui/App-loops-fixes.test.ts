@@ -1,8 +1,9 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { LOOPS_KEY } from '$state/loops';
 
-import { full, listText, NO_ROOM } from './loop-shelf-fixtures';
+import { backupOf, found, full, listText, NO_ROOM } from './loop-shelf-fixtures';
+import { memoryStore } from './app-fixtures';
 import {
   button,
   heading,
@@ -12,11 +13,13 @@ import {
   openLoops,
   openMenu,
   rowNames,
+  saveFromMenu,
   storeWith,
 } from './loops-page-fixtures';
 import type { Screen } from './app-fixtures';
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await page.viewport(414, 896);
 });
 
@@ -155,4 +158,34 @@ test('a tablet turned with focus on a chord button leaves it there', async () =>
   await expect.element(screen.getByRole('button', { name: 'Close pane' })).toBeVisible();
   await expect.element(field(screen)).toHaveValue('Other');
   expect(document.activeElement).toBe(chord);
+});
+
+test('a result that comes after Your loops closed is not said at the next opening', async () => {
+  let read: (text: string) => void = () => undefined;
+
+  vi.spyOn(Blob.prototype, 'text').mockReturnValue(
+    new Promise<string>((resolve) => (read = resolve)),
+  );
+
+  const { screen, store } = await loopsPage(memoryStore());
+
+  await openLoops(screen);
+
+  const input = found(screen.container.querySelector<HTMLInputElement>('input[type="file"]'));
+
+  await userEvent.upload(input, new File(['{}'], 'loops.json'));
+  await button(screen, 'Close sheet').click();
+  read(backupOf(80));
+  await expect.poll(() => store.getItem(LOOPS_KEY)).not.toBeNull();
+  await openLoops(screen);
+  await expect.element(button(screen, 'Open Loop')).toBeVisible();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(screen.getByText(/^Added/).elements()).toHaveLength(0);
+});
+
+test('a save from the menu that fails says so in the list', async () => {
+  const { screen } = await loopsPage(full(memoryStore()));
+
+  await saveFromMenu(screen);
+  await expect.element(screen.getByText(NO_ROOM)).toBeVisible();
 });
