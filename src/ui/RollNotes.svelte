@@ -5,10 +5,11 @@
 -->
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
-  import { barsOf, rollNames } from '$core/readout';
+  import { barsOf, gridLine, rollNames } from '$core/readout';
+  import type { GridLine } from '$core/readout';
   import { displayName, midi } from '$core/theory';
   import type { MidiRange } from '$core/theory';
-  import { cellsPerCount, stepsPerBar } from '$core/time';
+  import { stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
   import { afterFrame } from './after-frame.js';
@@ -41,8 +42,6 @@
 
   /** The space after each note, in pixels, which parts it from one that follows on its row. */
   const NOTE_GAP = 1;
-
-  type Line = 'step' | 'count' | 'half' | 'bar';
 
   const pitches = $derived(
     Array.from({ length: rows.high - rows.low + 1 }, (_, i) => midi(rows.high - i)),
@@ -91,24 +90,14 @@
     });
   });
 
-  /** The line before a cell of the loop. Only a 6/8 bar has one for its halves. */
-  function lineAt(cell: number): Line {
-    const within = cell % cells;
-
-    if (within === 0) return 'bar';
-
-    if (meter === '6/8' && within * 2 === cells) return 'half';
-
-    return within % cellsPerCount(cells, meter) === 0 ? 'count' : 'step';
-  }
-
   /** One path for each kind of line, the fainter first. */
   const lines = $derived.by(() => {
-    const paths: Record<Line, string> = { step: '', count: '', half: '', bar: '' };
+    const paths: Record<GridLine, string> = { step: '', count: '', half: '', bar: '' };
     const size = stepsPerBar(meter);
 
     for (let cell = 0; cell < (sequence.length / size) * cells; cell += 1) {
-      paths[lineAt(cell)] += `M${String((cell * size) / cells)} 0V${String(pitches.length)}`;
+      paths[gridLine(cell, cells, meter)] +=
+        `M${String((cell * size) / cells)} 0V${String(pitches.length)}`;
     }
 
     return Object.entries(paths);

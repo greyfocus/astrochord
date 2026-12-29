@@ -347,9 +347,9 @@ export function printLayout(sequence: Sequence, meter: Meter, cells: Readonly<Re
 - Parts in the order of `PARTS`, those with events only; `rollRows`, `keyNames` and `strumPaces` over the whole loop give the parts. A bar is as wide on every line, so a last line of fewer bars ends early, and a loop of one to three bars fills the page's width. The grid closes with a `bar` line at the line's end.
 - A note that crosses a line's end is cut there and goes on at 0 of the next.
 
-- [ ] **Step 1: Write the failing tests.** `gridLine`: 4/4, 3/4 and 6/8 in sixteenths, triplets and 1/32. Layout, written out: 1, 4, 5 and 16 bars; a held chord over bars 4 and 5 (tied) is on both lines; a part off; Strum's own starts and its paces; rows and names alike on every line. `layout-all.test.ts`: over every time signature, rate, gate and Strum with three parts on, the notes of all lines, joined where cut, are exactly the sequence's events: pitch, start and end.
-- [ ] **Step 2: Run** `npx vitest run --project unit src/core/print src/core/readout`; they fail. **Step 3: Implement.** `RollNotes`' tests pass unchanged.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Lay every part out for paper`.
+- [x] **Step 1: Write the failing tests.** `gridLine`: 4/4, 3/4 and 6/8 in sixteenths, triplets and 1/32. Layout, written out: 1, 4, 5 and 16 bars; a held chord over bars 4 and 5 (tied) is on both lines; a part off; Strum's own starts and its paces; rows and names alike on every line. `layout-all.test.ts`: over every time signature, rate, gate and Strum with three parts on, the notes of all lines, joined where cut, are exactly the sequence's events: pitch, start and end.
+- [x] **Step 2: Run** `npx vitest run --project unit src/core/print src/core/readout`; they fail. **Step 3: Implement.** `RollNotes`' tests pass unchanged.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Lay every part out for paper`.
 
 ### Task 10: The page and its address
 

@@ -54,12 +54,17 @@ function shownFrom(event: NoteEvent): Position {
 /** Slow first, as the line under the grid names them. */
 const SLOWEST_FIRST: readonly StrumPace[] = ['slow', 'fast'];
 
-/** The paces of the bar's strikes, Slow first; empty when no strike has two notes. */
+/** The paces of these notes' strikes, Slow first; empty when no strike has two notes. */
+export function pacesOf(events: readonly NoteEvent[]): readonly StrumPace[] {
+  return SLOWEST_FIRST.filter((pace) => events.some((event) => event.strum?.pace === pace));
+}
+
+/** The paces of the bar's strikes, Slow first. */
 export function strumPaces(sequence: Sequence, bar: number, meter: Meter): readonly StrumPace[] {
   const size = stepsPerBar(meter);
   const inBar = sequence.events.filter((event) => barsOf(event, size).first === bar);
 
-  return SLOWEST_FIRST.filter((pace) => inBar.some((event) => event.strum?.pace === pace));
+  return pacesOf(inBar);
 }
 
 /** A part's bar, counted from 0, in `cells` equal cells: how many cells the bar is shown in. */

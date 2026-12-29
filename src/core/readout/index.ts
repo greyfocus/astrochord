@@ -1,7 +1,9 @@
 export { barsOf, notesInBar } from './bars';
 export type { NoteInBar } from './bars';
-export { gridCells, strumPaces } from './grid';
+export { gridCells, pacesOf, strumPaces } from './grid';
 export type { GridCell } from './grid';
+export { gridLine } from './lines';
+export type { GridLine } from './lines';
 export { barNotes } from './notes';
 export type { BarNote, NoteOrder } from './notes';
 export { partSequence } from './parts';
