@@ -27,7 +27,7 @@ export const TRY_PRESET_LABEL = 'Try a preset';
 
 export const TILE_HINT = 'Tap a chord to explore it.';
 
-export const LANE_HINT = 'Tap a lane for its notes, its curve for its sound.';
+export const LANE_HINT = 'Tap a lane for notes, its curve for sound.';
 
 export const ALL_OFF_NOTE = 'All parts are off. Turn one on to hear the loop.';
 

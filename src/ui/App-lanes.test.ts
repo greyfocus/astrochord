@@ -48,7 +48,7 @@ async function mount(width: number, height: number, saved: object | undefined = 
   return { s, screen, store };
 }
 
-const HINT = 'Tap a lane for its notes, its curve for its sound.';
+const HINT = 'Tap a lane for notes, its curve for sound.';
 
 const rects = (screen: Screen, part: 'chords' | 'arp') =>
   lane(screen, part).element().querySelectorAll('rect').length;

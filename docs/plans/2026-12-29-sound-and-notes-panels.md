@@ -24,7 +24,7 @@
 
 ## Global Constraints
 
-- Copy, exactly: headings `Chord sound`, `Arp sound`, `Bass sound`, `Chord notes`, `Arp notes`, `Bass notes`; `Turn on`; `Close panel` (✕ in the panel) and `Back to the page` (✕ in the play bar); the sound button `Arp sound: Pluck, Long tail`; hint `Tap a lane for its notes, its curve for its sound.`; `Shape: how each note starts and fades. Drag the curve to make your own.`; `note ends`.
+- Copy, exactly: headings `Chord sound`, `Arp sound`, `Bass sound`, `Chord notes`, `Arp notes`, `Bass notes`; `Turn on`; `Close panel` (✕ in the panel) and `Back to the page` (✕ in the play bar); the sound button `Arp sound: Pluck, Long tail`; hint `Tap a lane for notes, its curve for sound.`; `Shape: how each note starts and fades. Drag the curve to make your own.`; `note ends`.
 - Every target at least 44 by 44 px, none overlapping another except the curve's three handles, where the nearest to the finger is taken. Colours are tokens. No magic numbers. ESLint's limits hold.
 - Every slider keeps a description of its own for screen readers, also while the hint line says another's.
 - Opening a panel changes no position in the page but by one common scroll.
