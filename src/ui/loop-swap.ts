@@ -103,7 +103,7 @@ export class LoopSwap {
     this.replacing = null;
     const { sequence, settings, parts } = this.studio;
 
-    rig.player.replace(sequence, settings.tempo, parts.shapes);
+    rig.player.replace(sequence, settings.tempo, { levels: parts.levels, shapes: parts.shapes });
   }
 
   private finish(rig: AudioRig, ready: boolean, follow: PositionMap | undefined): void {

@@ -8,7 +8,7 @@ import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { seededRandom } from '$core/random';
 import type { Random } from '$core/random';
 import { DEFAULT_TEMPO, bpm, seconds, stepCount } from '$core/time';
-import { FIRST_STEP_AT, Oracle, doubles, handLoop, started } from '$playback/fake-engine';
+import { FIRST_STEP_AT, Oracle, doubles, handLoop, started, mixOf } from '$playback/fake-engine';
 
 import { NATURAL_SHAPES } from './shapes';
 
@@ -84,7 +84,7 @@ function change(session: Session, time: number): void {
 
   if (kind < 0.4) {
     session.loop = loopOf(random);
-    player.replace(session.loop, tempo, NATURAL_SHAPES);
+    player.replace(session.loop, tempo, mixOf(NATURAL_SHAPES));
     oracle.replace(time, session.loop, tempo);
   } else if (kind < 0.75) {
     if (random() < 0.5) session.loop = loopOf(random);

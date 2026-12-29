@@ -1,6 +1,8 @@
 /** Reading what a player handed to the fake engine. */
+import { FULL_LEVEL } from '$core/sound';
 import { DEFAULT_TEMPO } from '$core/time';
 import type { Sequence } from '$core/arrangement';
+import type { Mix } from '$playback/player';
 
 import type { StruckNote } from './fake-engine';
 import { started, t } from './fixtures';
@@ -13,6 +15,11 @@ const SAME_TIME = 1e-9;
 
 /** Just before the first step of a loop started at 10. */
 const BEFORE_FIRST_STEP = 10.025;
+
+/** What a replacement is given when only its shapes matter: every part at full level. */
+export function mixOf(shapes: Mix['shapes']): Mix {
+  return { levels: { chords: FULL_LEVEL, arp: FULL_LEVEL, bass: FULL_LEVEL }, shapes };
+}
 
 /** Time, pitch and end of each note starting before `before`, in an order of their own. */
 export function rows(notes: readonly StruckNote[], before = Infinity): readonly string[] {

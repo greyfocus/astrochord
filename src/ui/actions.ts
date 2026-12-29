@@ -20,6 +20,7 @@ import { START_IDEA_KEY, keyed, tileKey } from './reveal.svelte.js';
 import type { Detail, PartSide, Reveal } from './reveal.svelte.js';
 import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
+import { Takeover } from './takeover.js';
 
 interface PartChange {
   readonly on?: boolean;
@@ -30,6 +31,7 @@ const rolledLine = (idea: Idea): string => ideaLine(idea.recipe.name);
 
 /** What the page's controls do: change the studio, then tell the player. */
 export class Actions {
+  readonly takeover: Takeover;
   private readonly ideas: Ideas;
 
   constructor(
@@ -39,22 +41,12 @@ export class Actions {
     private readonly chooser: SoundChooser,
   ) {
     this.ideas = new Ideas(studio, chooser);
+    this.takeover = new Takeover(studio, conductor, reveal, chooser);
   }
 
   /** The player hears about a change only when it changed the saved state. */
   private whenChanged(changed: boolean, notify: () => void): void {
     if (changed) notify();
-  }
-
-  /** The selected chord is the open chord card: after a change, neither stays without the other. */
-  private followSelection(): void {
-    const { keptBar } = this.reveal;
-
-    // A bar that no longer exists is not brought back by chords added later.
-    if (keptBar !== null && keptBar >= this.studio.progression.length) this.reveal.keptBar = null;
-
-    if (this.reveal.detail?.kind !== 'chord') this.studio.select(null);
-    else if (this.studio.selected === null) this.reveal.detail = null;
   }
 
   changeTonic = (tonic: PitchClass): void => {
@@ -97,7 +89,7 @@ export class Actions {
     this.whenChanged(this.studio.clear(), () => {
       this.conductor.arrangementChanged();
     });
-    this.followSelection();
+    this.takeover.followSelection();
   };
 
   /**
@@ -108,7 +100,7 @@ export class Actions {
     this.whenChanged(this.studio.remove(index), () => {
       this.conductor.arrangementChanged(followRemoval(index, this.studio.settings.meter));
     });
-    this.followSelection();
+    this.takeover.followSelection();
 
     const next = Math.min(index, this.studio.progression.length - 1);
 
@@ -195,7 +187,7 @@ export class Actions {
 
     if (detail.kind === 'part' && bar !== null) this.reveal.keptBar = bar;
 
-    this.followSelection();
+    this.takeover.followSelection();
   };
 
   /** Opens a part's sound or notes from its lane, or closes what is open when that is it. */
@@ -232,23 +224,10 @@ export class Actions {
   /** Plays the explored chord, then `to`; returns the two voicings it plays. */
   hearPair = (to: Chord): readonly (readonly VoicedNote[])[] => this.conductor.hearPair(to);
 
-  /** Has the stage say this, for as long as what was just applied stays. */
-  private announce(text: string): void {
-    const { undoPoint: point, settings, parts } = this.studio;
-
-    this.reveal.loaded = point === null ? null : { text, point, settings, parts };
-  }
-
   /** Applies an idea, which replaces the whole loop, and has the stage say `line` of it. */
   private applyIdea(apply: () => boolean, line: (idea: Idea) => string): void {
-    // A sound still loading must not replace the idea's.
-    this.chooser.forgetAll();
-    this.whenChanged(apply(), () => {
-      // Applying an idea keeps it.
-      this.announce(line(this.ideas.last as Idea));
-      this.conductor.loopReplaced();
-    });
-    this.followSelection();
+    // Applying an idea keeps it.
+    this.takeover.run(apply, () => line(this.ideas.last as Idea));
   }
 
   newIdea = (): void => {
@@ -272,10 +251,10 @@ export class Actions {
     }
 
     this.whenChanged(this.studio.loadPreset(preset), () => {
-      this.announce(line);
+      this.takeover.announce(line);
       this.conductor.arrangementChanged();
     });
-    this.followSelection();
+    this.takeover.followSelection();
   };
 
   /** Clears the progression and resets the parts, with their sounds, keeping one Undo. */
@@ -285,14 +264,14 @@ export class Actions {
     this.whenChanged(this.studio.startAgain(), () => {
       this.conductor.arrangementChanged();
     });
-    this.followSelection();
+    this.takeover.followSelection();
   };
 
   rollProgression = (): void => {
     this.whenChanged(this.studio.rollProgression(), () => {
       this.conductor.arrangementChanged();
     });
-    this.followSelection();
+    this.takeover.followSelection();
   };
 
   rollChordPart = (): void => {
@@ -331,6 +310,6 @@ export class Actions {
       if (anew) this.conductor.loopReplaced();
       else this.conductor.arrangementChanged();
     });
-    this.followSelection();
+    this.takeover.followSelection();
   };
 }

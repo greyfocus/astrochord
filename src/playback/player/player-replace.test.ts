@@ -22,6 +22,7 @@ import {
   struckFrom,
   t,
   tap,
+  mixOf,
 } from '$playback/fake-engine';
 import type { PartsLoop } from '$playback/fake-engine';
 
@@ -53,7 +54,7 @@ function replaced(at: number, sequence: Sequence = OLD): Playing {
   const parts = playing(sequence, at - 0.1);
 
   parts.at(t(at));
-  parts.player.replace(NEW, FAST, NATURAL_SHAPES);
+  parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
 
   return parts;
 }
@@ -112,7 +113,7 @@ describe('Player.replace and the step it is called in', () => {
 
     parts.player.preview(tap(G), DEFAULT_TEMPO, 'natural');
     parts.at(t(3.5));
-    parts.player.replace(NEW, FAST, NATURAL_SHAPES);
+    parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
 
     const preview = parts.engine.struck.filter((n) => n.channel === 'preview');
 
@@ -135,7 +136,7 @@ describe('Player.replace and the step it is called in', () => {
     const parts = playing(held, 2.4);
 
     parts.at(t(2.5));
-    parts.player.replace(held, FAST, NATURAL_SHAPES);
+    parts.player.replace(held, FAST, mixOf(NATURAL_SHAPES));
     parts.tickThrough(t(2.5) + 0.01, t(4));
 
     const [before, after] = [
@@ -156,7 +157,7 @@ describe('Player.replace with ticks far apart', () => {
     const parts = playing(OLD);
 
     parts.at(t(33.5));
-    parts.player.replace(NEW, FAST, NATURAL_SHAPES);
+    parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
     parts.tickThrough(t(33.5) + 0.01, t(34) + 12 * FAST_STEP);
 
     expect(struckFrom(parts.engine.struck, fast(t(34), 12))).toEqual(
@@ -197,7 +198,7 @@ describe.each<[string, Second]>([
     'replace',
     {
       call: (p) => {
-        p.player.replace(OTHER, FAST, NATURAL_SHAPES);
+        p.player.replace(OTHER, FAST, mixOf(NATURAL_SHAPES));
       },
       loop: OTHER,
       length: FAST_STEP,
@@ -264,7 +265,7 @@ describe('Player.replace back again half a bar later', () => {
 
     parts.tickThrough(t(35.4) + 0.01, t(36) + 6.4 * FAST_STEP);
     parts.at(t(36) + 6.5 * FAST_STEP);
-    parts.player.replace(OLD, DEFAULT_TEMPO, NATURAL_SHAPES);
+    parts.player.replace(OLD, DEFAULT_TEMPO, mixOf(NATURAL_SHAPES));
     parts.tickThrough(t(36) + 6.5 * FAST_STEP + 0.01, back + 20 * STEP);
 
     expect(struckFrom(parts.engine.struck, { from: back, length: STEP, steps: 16 })).toEqual(
@@ -284,7 +285,7 @@ describe('Player.replace with nothing to go on', () => {
 
     const before = engine.played.length;
 
-    player.replace(NEW, FAST, NATURAL_SHAPES);
+    player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
 
     expect(player.isPlaying()).toBe(false);
     expect(engine.played).toHaveLength(before);
@@ -302,7 +303,7 @@ describe('Player.replace with nothing to go on', () => {
 
     if (unload) parts.engine.unload(THIRD_SOUND.id);
 
-    parts.player.replace(sequence, FAST, NATURAL_SHAPES);
+    parts.player.replace(sequence, FAST, mixOf(NATURAL_SHAPES));
 
     expect(parts.player.isPlaying()).toBe(false);
     expect(parts.sounding(t(3))).toEqual([]);

@@ -212,9 +212,9 @@ readonly takeover: Takeover;
 - **Accepted:** once a loop takes over, the old one's last notes fade at the new levels, since a channel has one gain. It can be heard only from a part that was silent or nearly so. The owner listens for it.
 - `Actions` uses `Takeover` for ideas and presets, with no change in what they do.
 
-- [ ] **Step 1: Write the failing tests.** Player: with a replacement in the middle of a step, `gainAt` is the old level just before the next step and the new one from it; two replacements before that step give the second's; a `setLevel` between wins for its part; stopped, `replace` sets nothing. Conductor, with a studio that opens a loop with other levels: playing, nothing changes before the takeover and Undo does the same back; a sound still to load: the old levels until it arrives, then the new, and one takeover; stopped, while it waits or before it was opened, no gain changes until the next Play, which has the new levels; the same after a load that failed. `sound-output.test.ts`: a gain set for later leaves the sound before it as loud as without, and changes it after; a second call without a time, before the first one's, wins.
-- [ ] **Step 2: Run** the new files; they fail. **Step 3: Implement.** `AGENTS.md`, layer rule: `whose gain it sets, at once or at a given time`.
-- [ ] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Change levels when the new loop starts`.
+- [x] **Step 1: Write the failing tests.** Player: with a replacement in the middle of a step, `gainAt` is the old level just before the next step and the new one from it; two replacements before that step give the second's; a `setLevel` between wins for its part; stopped, `replace` sets nothing. Conductor, with a studio that opens a loop with other levels: playing, nothing changes before the takeover and Undo does the same back; a sound still to load: the old levels until it arrives, then the new, and one takeover; stopped, while it waits or before it was opened, no gain changes until the next Play, which has the new levels; the same after a load that failed. `sound-output.test.ts`: a gain set for later leaves the sound before it as loud as without, and changes it after; a second call without a time, before the first one's, wins.
+- [x] **Step 2: Run** the new files; they fail. **Step 3: Implement.** `AGENTS.md`, layer rule: `whose gain it sets, at once or at a given time`.
+- [x] **Step 4: Run** `npm run fix && npm run check`. **Commit** `Change levels when the new loop starts`.
 
 ### Task 6: The shelf
 
