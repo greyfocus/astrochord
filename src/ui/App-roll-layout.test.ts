@@ -118,7 +118,7 @@ function expectClear(screen: Screen, width: number, height: number): void {
   const all = controls(screen);
   const shown = dialog(screen) as HTMLElement;
 
-  expect(all).toHaveLength(5);
+  expect(all).toHaveLength(6);
   expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth);
 
   for (const [i, own] of all.entries()) {

@@ -1,8 +1,12 @@
 export {
+  DUSTY_KIT,
   ELECTRIC_PIANO,
+  MACHINE_KIT,
   PLUCK,
+  ROOM_KIT,
   ROUND_BASS,
   SOFT_PAD,
   SYNTH_CATALOGUE,
+  SYNTH_KITS,
   SYNTH_SOUNDS,
 } from './catalogue';

@@ -10,5 +10,5 @@ export {
   sameShape,
 } from './shape';
 export type { Envelope, EnvelopeField, NamedShape, Shape } from './shape';
-export { soundId, velocity } from './sound';
+export { KIT_FAMILIES, isKit, soundId, velocity } from './sound';
 export type { Articulation, Credit, SoundFamily, SoundId, SoundInfo, Velocity } from './sound';

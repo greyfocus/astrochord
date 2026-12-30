@@ -35,7 +35,7 @@ export function sequenceOf(input: {
   readonly sounds: PartSounds;
 }): Sequence {
   const { key, chords, voicings, meter, sounds } = input;
-  const { chords: chordPart, arp, bass } = input.parts;
+  const { chords: chordPart, arp, bass, drums } = input.parts;
 
   return arrangeProgression({
     chords,
@@ -51,6 +51,7 @@ export function sequenceOf(input: {
       : null,
     arp: arp.on ? { sound: sounds.arp, settings: arp, seed: arp.seed } : null,
     bass: bass.on ? { sound: sounds.bass, settings: bass, seed: bass.seed, key } : null,
+    drums: drums.on ? { sound: sounds.drums, settings: drums } : null,
   });
 }
 
@@ -61,7 +62,12 @@ export function arrangeLoop(
 ): { readonly key: Key; readonly chords: readonly Chord[]; readonly sequence: Sequence } {
   const { settings, progression, parts } = loop;
   const soundOf = (part: Part) => chooseSound(catalogue, part, parts[part].sound).sound;
-  const sounds = { chords: soundOf('chords'), arp: soundOf('arp'), bass: soundOf('bass') };
+  const sounds = {
+    chords: soundOf('chords'),
+    arp: soundOf('arp'),
+    bass: soundOf('bass'),
+    drums: soundOf('drums'),
+  };
   const key = keyOf(settings);
   const chords = resolveChords(key, progression);
   const voicings = voicingsOf(chords, parts.chords, sounds.chords);

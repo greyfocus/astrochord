@@ -97,6 +97,7 @@ describe.each(METERS)('every note of a loop in %s is on paper', (meter) => {
       chords: steps,
       arp: arpCells(meter, loop.rate),
       bass: steps,
+      drums: steps,
     });
     // A copy, as the pieces are taken off it.
     const pieces = structuredClone(layout);

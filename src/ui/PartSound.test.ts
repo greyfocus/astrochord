@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
-import { PARTS } from '$core/arrangement';
+import { PARTS, PITCHED_PARTS } from '$core/arrangement';
 import type { Envelope } from '$core/sound';
 import { seconds } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
@@ -42,7 +42,7 @@ afterEach(async () => {
   await page.viewport(innerWidth, innerHeight);
 });
 
-test.each(PARTS)(
+test.each(PITCHED_PARTS)(
   'the %s sound has Sound, Level and Shape and nothing of the notes, also when off',
   async (part) => {
     const off = { ...DEFAULT_PARTS, chords: { ...DEFAULT_PARTS.chords, on: false } };
@@ -79,14 +79,17 @@ test('another part shows that part’s shape', async () => {
   expect(pressed(screen)).toEqual(['Natural']);
 });
 
-test.each(PARTS)('Custom in the %s sound starts from what its own sound plays', async (part) => {
-  const given = partProps(part);
-  const screen = await render(PartSound, given);
-  const { envelope } = given.studio.soundOf[part];
+test.each(PITCHED_PARTS)(
+  'Custom in the %s sound starts from what its own sound plays',
+  async (part) => {
+    const given = partProps(part);
+    const screen = await render(PartSound, given);
+    const { envelope } = given.studio.soundOf[part];
 
-  await shapeOf(screen).getByRole('button', { name: 'Custom' }).click();
-  expect(given.studio.parts.shapes[part]).toEqual(envelope);
-});
+    await shapeOf(screen).getByRole('button', { name: 'Custom' }).click();
+    expect(given.studio.parts.shapes[part]).toEqual(envelope);
+  },
+);
 
 test('Custom follows a new sound of the part', async () => {
   const given = partProps('chords');
@@ -156,7 +159,7 @@ test('an open Sound list closes when another part’s sound replaces it', async 
   const load = { sound: TEST_SOUND_2.id, status: 'loading', fraction: 0.5 } as const;
 
   await chip(screen, 'Sound: Test sound').click();
-  given.chooser.loads = { chords: load, arp: null, bass: null };
+  given.chooser.loads = { chords: load, arp: null, bass: null, drums: null };
   await expect.element(screen.getByRole('progressbar')).toBeVisible();
   await screen.rerender({ ...given, part: 'arp' });
 
@@ -175,7 +178,13 @@ test.each(PARTS)('the %s level stays in use while off and changes its own part',
 
   await expect.element(levelSlider(screen)).toBeEnabled();
   await levelSlider(screen).fill('40');
-  expect(given.studio.parts.levels).toEqual({ chords: 100, arp: 100, bass: 100, [part]: 40 });
+  expect(given.studio.parts.levels).toEqual({
+    chords: 100,
+    arp: 100,
+    bass: 100,
+    drums: 100,
+    [part]: 40,
+  });
 });
 
 test('the line of hint is about the control last used', async () => {

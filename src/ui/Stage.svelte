@@ -5,7 +5,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
 
-  import { PARTS } from '$core/arrangement';
+  import { PARTS, isPitched } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { isFull } from '$state/progression';
 
@@ -63,7 +63,7 @@
   });
 
   /** A loop with bars that nothing plays. */
-  const allOff = $derived(bars > 0 && studio.listedPart === null);
+  const allOff = $derived(bars > 0 && !PARTS.some((part) => studio.partsOn[part]));
   /** The line of a preset or loop just loaded or of a new idea, while it holds. */
   const loaded = $derived(
     reveal.loaded !== null && stillHolds(reveal.loaded, studio) ? reveal.loaded.text : null,
@@ -196,7 +196,7 @@
           on={studio.partsOn[part]}
           notice={studio.soundNoticeOf[part]}
           sound={studio.soundOf[part]}
-          shape={studio.parts.shapes[part]}
+          shape={isPitched(part) ? studio.parts.shapes[part] : null}
           side={reveal.sideOf(part)}
           hidden={covered && pinned !== part}
           inert={paneled && reveal.sideOf(part) === null}

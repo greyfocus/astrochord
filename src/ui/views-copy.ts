@@ -5,11 +5,14 @@ import { displayName } from '$core/theory';
 import { STEPS_PER_QUARTER, stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
 
+import { DRUMS_NAME } from './drum-copy.js';
+
 /** How each part is named above its step grid and on the switch in its notes. */
 export const PART_CAPTIONS: Readonly<Record<Part, string>> = {
   chords: 'Chord part',
   arp: 'Arpeggiator',
   bass: 'Bass line',
+  drums: DRUMS_NAME,
 };
 
 export const STEPS_TITLE = 'Steps in one bar';

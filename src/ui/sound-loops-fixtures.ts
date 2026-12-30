@@ -119,6 +119,23 @@ export const LONG_LOOPS: readonly Loop[] = [
   ),
 ].map((loop) => ({ ...loop, name: `${loop.name}, held and ringing`, envelope: LOUDEST }));
 
+/** The fastest arpeggio over two bars of block chords, all in the electric piano. */
+export function fastestLoop() {
+  const [sound] = SYNTH_SOUNDS.filter(({ id }) => id === ELECTRIC_PIANO);
+
+  if (sound === undefined) throw new Error('no electric piano');
+
+  const chords = scaleChords(noteName('C'), 'major', 'seventh').slice(0, 2);
+
+  return arrangeProgression({
+    chords,
+    voicings: voiceProgression(chords, { style: 'spread', voiceLeading: true, range: sound.range }),
+    meter: DEFAULT_METER,
+    chordPart: { sound, pattern: 'pulse' },
+    arp: { sound, settings: { ...DEFAULT_ARP, rate: '1/32', octaves: 3, gate: 'long' }, seed: 1 },
+  });
+}
+
 /** How far into its bar each chord is tapped, as a part of the bar. */
 const TAP_AT = 0.5;
 

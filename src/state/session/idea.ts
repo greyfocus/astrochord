@@ -1,7 +1,7 @@
 /** A new idea in the saved state, in one transition with one undo point. */
 import type { Idea } from '$core/ideas';
 import { sameRefs } from '$core/harmony';
-import { DEFAULT_PARTS, sameShapes } from '$state/parts';
+import { DEFAULT_PARTS, sameDrums, sameShapes } from '$state/parts';
 import type { Parts } from '$state/parts';
 import type { Settings } from '$state/settings';
 
@@ -19,6 +19,8 @@ function partsOf(idea: Idea, current: Parts): Parts {
     arp: arp === null ? { ...current.arp, on: false } : { ...DEFAULT_PARTS.arp, ...arp, on: true },
     bass:
       bass === null ? { ...current.bass, on: false } : { ...DEFAULT_PARTS.bass, ...bass, on: true },
+    // An idea has no drums of its own yet.
+    drums: current.drums,
     levels: current.levels,
     shapes: {
       chords: shapes.chords,
@@ -38,13 +40,14 @@ export function applyIdea(session: Session, idea: Idea, origin: string): Session
   const { tonic, scale, meter, tempo, chordKind, progression } = idea;
   const settings: Settings = { tonic, scale, meter, tempo, chordKind };
   const parts = partsOf(idea, saved.parts);
-  const { chords, arp, bass, shapes } = saved.parts;
+  const { chords, arp, bass, drums, shapes } = saved.parts;
   const same =
     sameRefs(progression, saved.progression) &&
     !differs(saved.settings, settings) &&
     !differs(chords, parts.chords) &&
     !differs(arp, parts.arp) &&
     !differs(bass, parts.bass) &&
+    sameDrums(drums, parts.drums) &&
     sameShapes(shapes, parts.shapes);
 
   if (same) return named(session, origin);
@@ -55,7 +58,7 @@ export function applyIdea(session: Session, idea: Idea, origin: string): Session
     undo: {
       progression: saved.progression,
       settings: saved.settings,
-      parts: { chords, arp, bass, shapes },
+      parts: { chords, arp, bass, drums, shapes },
       origin: session.origin,
       opened: false,
     },

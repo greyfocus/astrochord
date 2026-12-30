@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { isPitched } from '$core/arrangement';
 import type { Part } from '$core/arrangement';
 import type { Position } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
@@ -21,7 +22,7 @@ export function props(part: Part, from = studio) {
     on: true,
     notice: null as string | null,
     sound: from.soundOf[part],
-    shape: from.parts.shapes[part],
+    shape: isPitched(part) ? from.parts.shapes[part] : null,
     side: null as PartSide | null,
     hidden: false,
     inert: false,

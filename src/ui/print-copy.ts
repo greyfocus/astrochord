@@ -5,6 +5,7 @@ import type { Part } from '$core/arrangement';
 import type { StrumPace } from '$core/rhythm';
 import type { Meter } from '$core/time';
 
+import { DRUM_HEADING } from './drum-copy.js';
 import { ARP_GATE_LABELS, LANE_NAMES } from './part-copy.js';
 import { GAP_NAMES, shortGapPhrase } from './views-copy.js';
 
@@ -63,5 +64,7 @@ export function rollName(part: Part, bars: readonly number[]): string {
   const which =
     first === last ? `bar ${String(first)}` : `bars ${String(first)} to ${String(last)}`;
 
-  return `${partName(part)} notes, ${which}`;
+  const whose = part === 'drums' ? DRUM_HEADING : partName(part);
+
+  return `${whose} notes, ${which}`;
 }

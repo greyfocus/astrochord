@@ -3,6 +3,7 @@
   screens, its notes to copy.
 -->
 <script lang="ts">
+  import { isPitched } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { barNotes, strumPaces } from '$core/readout';
   import { canStrum } from '$core/rhythm';
@@ -120,7 +121,7 @@
           reveal.moreOpen.arp = !reveal.moreOpen.arp;
         }}
       />
-    {:else}
+    {:else if part === 'bass'}
       <BassPartBody
         settings={studio.parts.bass}
         onchange={actions.changeBass}
@@ -133,7 +134,7 @@
       />
     {/if}
   </fieldset>
-  {#if !wide && sounds}
+  {#if !wide && sounds && isPitched(part)}
     <MoreRow
       label={NOTES_TITLE}
       open={notesOpen}

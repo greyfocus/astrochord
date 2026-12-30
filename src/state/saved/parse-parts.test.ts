@@ -35,7 +35,8 @@ const PARSED = parseParts(FULL);
 describe('parseParts', () => {
   it('reads a full record', () => {
     expect(PARSED).toEqual({
-      levels: { chords: 100, arp: 100, bass: 100 },
+      levels: { chords: 100, arp: 100, bass: 100, drums: 100 },
+      drums: DEFAULT_PARTS.drums,
       shapes: DEFAULT_PARTS.shapes,
       bass: FULL.bass,
       chords: {
@@ -203,10 +204,11 @@ describe('parseParts', () => {
 });
 
 describe('parseParts and the levels', () => {
-  const full = { chords: 100, arp: 100, bass: 100 };
+  const full = { chords: 100, arp: 100, bass: 100, drums: 100 };
 
   it('keeps them', () => {
     expect(parseParts({ levels: { chords: 0, arp: 55, bass: 20 } }).levels).toEqual({
+      ...full,
       chords: 0,
       arp: 55,
       bass: 20,
@@ -215,19 +217,19 @@ describe('parseParts and the levels', () => {
 
   it.each([-5, 105, 57, '50', undefined])('gives full for %s, each on its own', (value) => {
     expect(parseParts({ levels: { chords: value, arp: 55, bass: 20 } }).levels).toEqual({
-      chords: 100,
+      ...full,
       arp: 55,
       bass: 20,
     });
     expect(parseParts({ levels: { chords: 55, arp: value, bass: 20 } }).levels).toEqual({
+      ...full,
       chords: 55,
-      arp: 100,
       bass: 20,
     });
     expect(parseParts({ levels: { chords: 55, arp: 20, bass: value } }).levels).toEqual({
+      ...full,
       chords: 55,
       arp: 20,
-      bass: 100,
     });
   });
 

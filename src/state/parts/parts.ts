@@ -1,9 +1,11 @@
-import { PARTS } from '$core/arrangement';
-import type { Part } from '$core/arrangement';
+import { PITCHED_PARTS } from '$core/arrangement';
+import type { Part, PitchedPart } from '$core/arrangement';
 import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
 import type { BassSettings } from '$core/bass';
+import { DEFAULT_DRUMS } from '$core/drums';
+import type { BentDrum, DrumSettings } from '$core/drums';
 import { CHORD_SEED, DEFAULT_PATTERN, DEFAULT_STRUM } from '$core/rhythm';
 import type { PatternId, Strum } from '$core/rhythm';
 import { DEFAULT_SHAPE, FULL_LEVEL, sameShape } from '$core/sound';
@@ -36,15 +38,22 @@ export interface BassPartSettings extends BassSettings {
   readonly seed: number;
 }
 
+/** The drums: their beat, whether they play and their kit. */
+export interface DrumPartSettings extends DrumSettings {
+  readonly on: boolean;
+  readonly sound: SoundId | null;
+}
+
 /** How the parts are played; kept between visits. */
 export interface Parts {
   readonly chords: ChordPartSettings;
   readonly arp: ArpPartSettings;
   readonly bass: BassPartSettings;
+  readonly drums: DrumPartSettings;
   /** Beside the settings, not in them: a level changes no note, so nothing is arranged again. */
   readonly levels: Readonly<Record<Part, Level>>;
   /** How each part's notes start and fade; beside the settings for the same reason. */
-  readonly shapes: Readonly<Record<Part, Shape>>;
+  readonly shapes: Readonly<Record<PitchedPart, Shape>>;
 }
 
 export const DEFAULT_PARTS: Parts = {
@@ -59,11 +68,30 @@ export const DEFAULT_PARTS: Parts = {
   },
   arp: { ...DEFAULT_ARP, on: false, sound: null, seed: ARP_SEED },
   bass: { ...DEFAULT_BASS, on: false, sound: null, seed: BASS_SEED },
-  levels: { chords: FULL_LEVEL, arp: FULL_LEVEL, bass: FULL_LEVEL },
+  drums: { ...DEFAULT_DRUMS, on: false, sound: null },
+  levels: { chords: FULL_LEVEL, arp: FULL_LEVEL, bass: FULL_LEVEL, drums: FULL_LEVEL },
   shapes: { chords: DEFAULT_SHAPE, arp: DEFAULT_SHAPE, bass: DEFAULT_SHAPE },
 };
 
-/** Whether every part has the same shape in both. */
+/** Whether every part that has a shape has the same one in both. */
 export function sameShapes(a: Parts['shapes'], b: Parts['shapes']): boolean {
-  return PARTS.every((part) => sameShape(a[part], b[part]));
+  return PITCHED_PARTS.every((part) => sameShape(a[part], b[part]));
+}
+
+function sameBends(a: readonly BentDrum[], b: readonly BentDrum[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every(({ drum, hits, rotate }, at) => {
+      const other = b[at];
+
+      return other?.drum === drum && other.hits === hits && other.rotate === rotate;
+    })
+  );
+}
+
+/** Equal by value, the bends too, whose lists are never the same object after a reload. */
+export function sameDrums(a: DrumPartSettings, b: DrumPartSettings): boolean {
+  const plain = ['on', 'beat', 'seed', 'sound'] as const;
+
+  return plain.every((field) => a[field] === b[field]) && sameBends(a.bent, b.bent);
 }

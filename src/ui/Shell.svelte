@@ -228,12 +228,15 @@
     gap: var(--space-m);
   }
 
-  /* A short wide window: lower lanes and closer rows, so that both show without scrolling the stage. */
-  @media (max-height: 47rem) {
+  /* A short wide window: lower lanes and closer rows, so that all show without scrolling the stage. */
+  @media (max-height: 53rem) {
     main[data-layout='wide'] {
-      /* All that is left to the three of them, down to 600 pixels. */
-      --lane-height: clamp(1.375rem, 1.375rem + (100vh - 37.5rem) / 3, 2rem);
-      --stage-gap: var(--space-xs);
+      /* All that is left to the four of them, down to 600 pixels. */
+      --lane-height: clamp(1.25rem, 1.25rem + (100vh - 37.5rem) / 4, 3.5rem);
+      --lane-head-height: 1.5rem;
+      --tool-box-top: 2px;
+      --tool-box-height: 1.25rem;
+      --stage-gap: calc(var(--space-xs) / 2);
       --views-height: 6.5rem;
     }
   }

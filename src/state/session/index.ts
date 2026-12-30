@@ -1,5 +1,6 @@
 export { applyIdea } from './idea';
 export { openLoop } from './open';
+export { setArp, setBass, setChordPart, setDrums } from './part-changes';
 export {
   add,
   clear,
@@ -9,10 +10,7 @@ export {
   replaceProgression,
   select,
   sessionFrom,
-  setArp,
-  setBass,
   setChordKind,
-  setChordPart,
   setKeyboardOpen,
   setLevel,
   setMeter,

@@ -5,7 +5,7 @@ import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { midi } from '$core/theory';
 
-import { chooseSound } from '.';
+import { chooseSound, soundsFor } from '.';
 import type { SoundCatalogue } from '.';
 
 function sound(id: string): SoundInfo {
@@ -23,9 +23,16 @@ function sound(id: string): SoundInfo {
   };
 }
 
+const kit = (id: string): SoundInfo => ({ ...sound(id), family: 'lofi-kit' });
+
 const catalogue: SoundCatalogue = {
-  sounds: [sound('piano'), sound('pad'), sound('pluck')],
-  defaults: { chords: soundId('piano'), arp: soundId('pluck'), bass: soundId('pad') },
+  sounds: [sound('piano'), sound('pad'), sound('pluck'), kit('room'), kit('dusty')],
+  defaults: {
+    chords: soundId('piano'),
+    arp: soundId('pluck'),
+    bass: soundId('pad'),
+    drums: soundId('room'),
+  },
   fallback: soundId('piano'),
 };
 
@@ -55,5 +62,39 @@ describe('chooseSound', () => {
     const broken: SoundCatalogue = { ...catalogue, sounds: [sound('pad')] };
 
     expect(() => chooseSound(broken, 'chords', null)).toThrow(RangeError);
+  });
+});
+
+const idsOf = (sounds: readonly SoundInfo[]) => sounds.map(({ id }) => id);
+
+describe('soundsFor', () => {
+  it('gives the drums the kits and nothing else', () => {
+    expect(idsOf(soundsFor(catalogue, 'drums'))).toEqual(['room', 'dusty']);
+  });
+
+  it.each(['chords', 'arp', 'bass'] as const)('gives %s every sound but the kits', (part) => {
+    expect(idsOf(soundsFor(catalogue, part))).toEqual(['piano', 'pad', 'pluck']);
+  });
+});
+
+describe('chooseSound and kits', () => {
+  it('replaces a kit saved for the bass with the fallback', () => {
+    const chosen = chooseSound(catalogue, 'bass', soundId('dusty'));
+
+    expect([chosen.sound.id, chosen.replaced]).toEqual(['piano', true]);
+  });
+
+  it.each(['pad', 'gone'])('replaces %s saved for the drums with their default', (saved) => {
+    const chosen = chooseSound(catalogue, 'drums', soundId(saved));
+
+    expect([chosen.sound.id, chosen.replaced]).toEqual(['room', true]);
+  });
+
+  it('keeps a saved kit, and gives the default when none was saved', () => {
+    expect(chooseSound(catalogue, 'drums', soundId('dusty')).sound.id).toBe('dusty');
+    expect(chooseSound(catalogue, 'drums', null)).toEqual({
+      sound: kit('room'),
+      replaced: false,
+    });
   });
 });

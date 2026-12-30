@@ -115,7 +115,7 @@ function withSounds(chords: string | null, arp: string | null): SavedState {
   };
 }
 
-const NO_NOTICE = { chords: null, arp: null, bass: null };
+const NO_NOTICE = { chords: null, arp: null, bass: null, drums: null };
 const REPLACED = 'Test sound is playing instead.';
 
 test('each part plays its own default sound when none was saved', () => {
@@ -265,13 +265,13 @@ test('with the chord part off it plays nothing, and the chords are voiced as bef
   const studio = studioOf([1, 5]);
   const voicings = studio.voicings;
 
-  expect(studio.partsOn).toEqual({ chords: true, arp: false, bass: false });
+  expect(studio.partsOn).toEqual({ chords: true, arp: false, bass: false, drums: false });
   expect(studio.listedPart).toBe('chords');
   studio.setChordPart({ on: false });
 
   expect(studio.sequence.events.filter((e) => e.part === 'chords')).toEqual([]);
   expect(studio.voicings).toEqual(voicings);
-  expect(studio.partsOn).toEqual({ chords: false, arp: false, bass: false });
+  expect(studio.partsOn).toEqual({ chords: false, arp: false, bass: false, drums: false });
   expect(studio.listedPart).toBeNull();
 });
 

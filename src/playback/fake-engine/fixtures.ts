@@ -22,7 +22,14 @@ import { voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
 
-import { ManualClock, ManualTicker, TEST_BASS, TEST_SOUND, TEST_SOUND_2 } from './doubles';
+import {
+  ManualClock,
+  ManualTicker,
+  TEST_BASS,
+  TEST_KIT,
+  TEST_SOUND,
+  TEST_SOUND_2,
+} from './doubles';
 import { FakeSoundEngine } from './fake-engine';
 
 const byDegree = Object.fromEntries(
@@ -136,7 +143,7 @@ export const Am = 6;
 
 export function rig(options: { sounds?: readonly SoundInfo[]; loaded?: boolean } = {}) {
   const engine = new FakeSoundEngine(
-    options.sounds ?? [TEST_SOUND, TEST_SOUND_2, TEST_BASS],
+    options.sounds ?? [TEST_SOUND, TEST_SOUND_2, TEST_BASS, TEST_KIT],
     options,
   );
   const clock = new ManualClock();

@@ -29,7 +29,7 @@ test('the bass More opens and closes, and the visit remembers it apart from the 
   const screen = await render(PartNotes, given);
 
   await chip(screen, 'More').click();
-  expect(given.reveal.moreOpen).toEqual({ chords: false, arp: false, bass: true });
+  expect(given.reveal.moreOpen).toEqual({ chords: false, arp: false, bass: true, drums: false });
   await screen.unmount();
 
   const again = await render(PartNotes, given);

@@ -21,6 +21,7 @@ const CELLS: Readonly<Record<Part, StepCount>> = {
   chords: stepCount(16),
   arp: stepCount(24),
   bass: stepCount(16),
+  drums: stepCount(16),
 };
 
 /** The names of the pitch classes used here. */
@@ -168,7 +169,7 @@ describe('printLayout', () => {
     ['3/4', []],
   ])('draws a bar of %s in twelve sixteenths', (meter, halves) => {
     const sequence = { length: stepCount(12), events: [note(0, 4)] };
-    const cells = { chords: stepCount(12), arp: stepCount(12), bass: stepCount(12) };
+    const cells = { ...CELLS, chords: stepCount(12), arp: stepCount(12), bass: stepCount(12) };
     const [line] = printLayout(sequence, meter, cells).lines;
     const grid = line?.rolls[0]?.grid ?? [];
 

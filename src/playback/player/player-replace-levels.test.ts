@@ -1,7 +1,7 @@
 /** A replacement's levels change at the step where its loop starts. */
 import { describe, expect, it } from 'vitest';
 
-import { level } from '$core/sound';
+import { FULL_LEVEL, level } from '$core/sound';
 import { DEFAULT_TEMPO, seconds } from '$core/time';
 import { C, EIGHTHS, G, loopWithArp, playing, t } from '$playback/fake-engine';
 
@@ -10,7 +10,7 @@ import type { Mix } from './levels';
 import { NATURAL_SHAPES } from './shapes';
 
 const mix = (chords: number, arp: number, bass: number): Mix => ({
-  levels: { chords: level(chords), arp: level(arp), bass: level(bass) },
+  levels: { chords: level(chords), arp: level(arp), bass: level(bass), drums: FULL_LEVEL },
   shapes: NATURAL_SHAPES,
 });
 

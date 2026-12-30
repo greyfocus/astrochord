@@ -111,7 +111,7 @@ test('a load that ends after Start again lands on no part', async () => {
 
   await settle();
   expect(studio.parts).toEqual(DEFAULT_PARTS);
-  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null });
+  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null, drums: null });
   expect(studio.undoPoint !== null && holdsParts(studio.undoPoint)).toBe(true);
 });
 
@@ -158,7 +158,7 @@ test('a new idea forgets a download of each part, and one that ends afterwards c
 
   const { parts } = studio;
 
-  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null });
+  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null, drums: null });
 
   for (const gate of s.engine.gates) gate.finish();
 
@@ -257,7 +257,7 @@ test.each(WHOLE_LOOPS)('%s forgets a download of each part', async (_, change) =
 
   const { parts } = studio;
 
-  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null });
+  expect(chooser.loads).toEqual({ chords: null, arp: null, bass: null, drums: null });
 
   for (const gate of s.engine.gates) gate.finish();
 

@@ -16,6 +16,7 @@ const MARK_TOKENS: readonly ColourToken[] = [
   'chord-part',
   'arp-part',
   'bass-part',
+  'drums-part',
 ];
 
 /** WCAG 2.2 relative luminance of a `#rrggbb` colour. */
@@ -120,7 +121,7 @@ test.each(['print-paper', 'print-black-row'])('the page to print is readable on 
     expect(on(front), front).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   }
 
-  for (const front of ['print-chords', 'print-arp', 'print-bass']) {
+  for (const front of ['print-chords', 'print-arp', 'print-bass', 'print-drums']) {
     expect(on(front), front).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST);
   }
 });

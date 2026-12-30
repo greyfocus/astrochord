@@ -18,7 +18,13 @@ export function contentOf(loop: LoopContent, catalogue: SoundCatalogue): LoopCon
   return {
     settings,
     progression: progression.map((ref) => normaliseRef(settings.scale, ref)),
-    parts: { ...parts, chords: playing('chords'), arp: playing('arp'), bass: playing('bass') },
+    parts: {
+      ...parts,
+      chords: playing('chords'),
+      arp: playing('arp'),
+      bass: playing('bass'),
+      drums: playing('drums'),
+    },
   };
 }
 

@@ -1,6 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, test } from 'vitest';
-import { PARTS } from '$core/arrangement';
+import { PITCHED_PARTS } from '$core/arrangement';
 import { midi } from '$core/theory';
 import KeyRow from './KeyRow.svelte';
 
@@ -40,7 +40,7 @@ async function keysLit(lit: string, pitch = WHITE) {
   return { lit: styleOf(pitch), unlit: styleOf(UNLIT) };
 }
 
-test.each(PARTS)('a white key lit by the %s stands out from an unlit one', async (part) => {
+test.each(PITCHED_PARTS)('a white key lit by the %s stands out from an unlit one', async (part) => {
   const { lit, unlit } = await keysLit(part);
   const [light, dark] = [luminance(unlit.backgroundColor), luminance(lit.backgroundColor)] as const;
 
@@ -78,7 +78,7 @@ describe.each([
   ['white', WHITE],
   ['black', BLACK],
 ])('a %s key outlined', (_, pitch) => {
-  test.each(PARTS)('for the %s is ringed in the colour it lights in', async (part) => {
+  test.each(PITCHED_PARTS)('for the %s is ringed in the colour it lights in', async (part) => {
     const screen = await render(KeyRow, {
       range: RANGE,
       marks: { [pitch]: { outline: part } },

@@ -6,6 +6,8 @@ import type { StepCount } from '$core/time';
 import type { VoicingStyle } from '$core/voicing';
 import type { ArpPartSettings } from '$state/parts';
 
+import { DRUMS_NAME, DRUMS_OFF_NOTE, DRUMS_PURPOSE, DRUM_HEADING } from './drum-copy.js';
+
 import type { PartSide } from './reveal.svelte.js';
 
 /** How each part is named on its lane. */
@@ -13,6 +15,7 @@ export const LANE_NAMES: Readonly<Record<Part, string>> = {
   chords: 'Chords',
   arp: 'Arp',
   bass: 'Bass',
+  drums: DRUMS_NAME,
 };
 
 /** The names of the lanes' dots, which differ from the switches in the notes, on screen beside them. */
@@ -20,16 +23,25 @@ export const LANE_SWITCH_LABELS: Readonly<Record<Part, string>> = {
   chords: 'Chords lane',
   arp: 'Arp lane',
   bass: 'Bass lane',
+  drums: `${DRUMS_NAME} lane`,
 };
 
-const DETAIL_NAMES: Readonly<Record<Part, string>> = { ...LANE_NAMES, chords: 'Chord' };
+const DETAIL_NAMES: Readonly<Record<Part, string>> = {
+  ...LANE_NAMES,
+  chords: 'Chord',
+  drums: DRUM_HEADING,
+};
 
 /** The heading of a part's sound or notes: `Arp sound`. */
 export const partTitle = (part: Part, side: PartSide): string => `${DETAIL_NAMES[part]} ${side}`;
 
-/** The name of a lane's sound button: `Arp sound: Pluck, Long tail`. */
-export const soundButtonLabel = (part: Part, sound: string, shape: string): string =>
-  `${partTitle(part, 'sound')}: ${sound}, ${shape}`;
+/** The name of a lane's sound button: `Arp sound: Pluck, Long tail`, or for drums, which have no
+ * shape, `Drum sound: Room kit`. */
+export const soundButtonLabel = (part: Part, sound: string, shape: string | null): string => {
+  const label = `${partTitle(part, 'sound')}: ${sound}`;
+
+  return shape === null ? label : `${label}, ${shape}`;
+};
 
 /** Beside the heading of an off part's sound. */
 export const TURN_ON_LABEL = 'Turn on';
@@ -38,12 +50,14 @@ export const PART_PURPOSES: Readonly<Record<Part, string>> = {
   chords: 'The chords themselves, struck in a rhythm.',
   arp: "Play an arpeggio. The chord's notes one at a time, in a pattern.",
   bass: 'Play a bass line. The left hand: low notes under the chords.',
+  drums: DRUMS_PURPOSE,
 };
 
 export const OFF_LANE_NOTES: Readonly<Record<Part, string>> = {
   chords: 'Off · tap to add the chords',
   arp: 'Off · tap to add an arpeggio',
   bass: 'Off · tap to add a bass line',
+  drums: DRUMS_OFF_NOTE,
 };
 
 export const LEVEL_LABEL = 'Level';

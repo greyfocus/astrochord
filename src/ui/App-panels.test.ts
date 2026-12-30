@@ -1,7 +1,7 @@
 /** A part's panel on compact screens: where it stands and what it takes out of use. */
 import { afterEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { PARTS } from '$core/arrangement';
+import { PARTS, PITCHED_PARTS } from '$core/arrangement';
 import { chip, closeDetail, lane, mountLoop, openLane, openSound } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 import { bar, boxOf, opener, panel, places, still } from './panel-fixtures';
@@ -62,7 +62,7 @@ test.each(WHOLE)(
         ),
       ].map((each) => each.getBoundingClientRect().top);
 
-    for (const part of PARTS) {
+    for (const part of PITCHED_PARTS) {
       await openSound(screen, part);
       await still();
       expect(body().scrollHeight).toBeLessThanOrEqual(body().clientHeight);
@@ -77,6 +77,10 @@ test.each(WHOLE)(
       expect(document.querySelector('.drawing')?.getBoundingClientRect().height).toBe(curve);
       await closeDetail(screen);
     }
+
+    await openSound(screen, 'drums');
+    await still();
+    expect(body().scrollHeight).toBeLessThanOrEqual(body().clientHeight);
   },
 );
 

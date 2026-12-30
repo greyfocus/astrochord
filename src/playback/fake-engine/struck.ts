@@ -18,7 +18,10 @@ const BEFORE_FIRST_STEP = 10.025;
 
 /** What a replacement is given when only its shapes matter: every part at full level. */
 export function mixOf(shapes: Mix['shapes']): Mix {
-  return { levels: { chords: FULL_LEVEL, arp: FULL_LEVEL, bass: FULL_LEVEL }, shapes };
+  return {
+    levels: { chords: FULL_LEVEL, arp: FULL_LEVEL, bass: FULL_LEVEL, drums: FULL_LEVEL },
+    shapes,
+  };
 }
 
 /** Time, pitch and end of each note starting before `before`, in an order of their own. */

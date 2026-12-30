@@ -1,3 +1,17 @@
-export { DEFAULT_PARTS, sameShapes } from './parts';
-export type { ArpPartSettings, BassPartSettings, ChordPartSettings, Parts } from './parts';
-export { rollBassRhythm, rollChordPart, rollInvention, rollLineSeed, rollSeed } from './rolls';
+export { DEFAULT_PARTS, sameDrums, sameShapes } from './parts';
+export type {
+  ArpPartSettings,
+  BassPartSettings,
+  ChordPartSettings,
+  DrumPartSettings,
+  Parts,
+} from './parts';
+export {
+  rollBassRhythm,
+  rollBeat,
+  rollChordPart,
+  rollInvention,
+  rollInventedBeat,
+  rollLineSeed,
+  rollSeed,
+} from './rolls';

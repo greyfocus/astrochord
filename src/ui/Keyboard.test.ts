@@ -214,6 +214,45 @@ test.each([[['chords', 'bass']], [['arp', 'bass']], [['chords', 'arp', 'bass']]]
   },
 );
 
+const KICK = 36;
+
+/** A kick on C1, two octaves under the chord. */
+const chordsAndKick: Sequence = {
+  events: [note('C', C3, 'chords'), note('C', KICK, 'drums')],
+  length: stepCount(LENGTH),
+};
+
+const PLAYING = {
+  position: position(0.5),
+  bar: 0,
+  outlined: 'chords',
+  meter: '4/4',
+  partsOn: ALL_ON,
+} as const;
+
+test('a kick that sounds lights no key and widens no keyboard', async () => {
+  const alone = await render(Keyboard, {
+    ...PLAYING,
+    sequence: { ...chordsAndKick, events: [note('C', C3, 'chords')] },
+  });
+  const without = keys(alone.container).map((k) => k.getAttribute('data-pitch'));
+
+  await alone.unmount();
+
+  const screen = await render(Keyboard, { ...PLAYING, sequence: chordsAndKick });
+
+  expect(keys(screen.container).map((k) => k.getAttribute('data-pitch'))).toEqual(without);
+  expect(keyAt(screen.container, KICK)?.getAttribute('data-lit') ?? null).toBeNull();
+  expect(screen.container.querySelectorAll('[data-lit]')).toHaveLength(1);
+});
+
+test('drums playing alone light nothing', async () => {
+  const kick = { events: [note('C', KICK, 'drums')], length: stepCount(LENGTH) };
+  const screen = await render(Keyboard, { ...PLAYING, sequence: kick, outlined: null });
+
+  expect(screen.container.querySelectorAll('[data-lit]')).toHaveLength(0);
+});
+
 test('when stopped, the bass is not outlined beside the chords', async () => {
   const under: Sequence = {
     events: [note('C', C2, 'bass'), note('C', C3, 'chords')],

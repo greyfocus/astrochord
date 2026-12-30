@@ -1,4 +1,6 @@
 /** The drums, each on its General MIDI key (ADR 0038). */
+import { velocity } from '$core/sound';
+import type { Velocity } from '$core/sound';
 import { midi, noteName, pitchName } from '$core/theory';
 import type { Midi, NoteName, PitchName } from '$core/theory';
 
@@ -9,6 +11,19 @@ export const DRUMS: readonly Drum[] = ['ride', 'open', 'closed', 'clap', 'rim', 
 
 /** How hard a drum is hit. */
 export type Strength = 'loud' | 'normal' | 'soft';
+
+export const STRENGTH_VELOCITIES: Readonly<Record<Strength, Velocity>> = {
+  loud: velocity(1),
+  normal: velocity(0.78),
+  soft: velocity(0.42),
+};
+
+/** The strength a hit of this velocity was given, so that no view compares velocities. */
+export function strengthOf(played: Velocity): Strength {
+  if (played >= STRENGTH_VELOCITIES.loud) return 'loud';
+
+  return played >= STRENGTH_VELOCITIES.normal ? 'normal' : 'soft';
+}
 
 export const DRUM_KEYS: Readonly<Record<Drum, Midi>> = {
   kick: midi(36),

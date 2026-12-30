@@ -59,6 +59,10 @@
     --part: var(--bass-part);
   }
 
+  :global([data-part='drums']) {
+    --part: var(--drums-part);
+  }
+
   /*
    * The browser must not scroll the page to follow the stage when it is pinned or let go, nor
    * bounce it at its ends.
@@ -71,6 +75,11 @@
   /* A scroll bar that takes room has it kept, so that nothing shifts when what is open changes. */
   :global(html:has(main[data-layout='compact'])) {
     scrollbar-gutter: stable;
+  }
+
+  /* Lower than a lane is by default, since there are four of them under one another. */
+  :global(main[data-layout='compact']) {
+    --lane-height: 3rem;
   }
 
   :global(html),

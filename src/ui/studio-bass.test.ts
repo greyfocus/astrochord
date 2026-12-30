@@ -3,7 +3,7 @@ import { seededRandom } from '$core/random';
 import { level, soundId } from '$core/sound';
 import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
-import { TEST_BASS } from '$playback/fake-engine';
+import { TEST_BASS, TEST_KIT } from '$playback/fake-engine';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { BassPartSettings } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
@@ -122,5 +122,6 @@ test('gives each part’s sound by part', () => {
     chords: studio.chordSound,
     arp: studio.arpSound,
     bass: TEST_BASS,
+    drums: TEST_KIT,
   });
 });

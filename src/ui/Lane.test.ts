@@ -238,3 +238,14 @@ test('strummed notes stand at their exact starts and end together', async () => 
     .toBe(1);
   expect(rects(screen.container).map((r) => Number(r.getAttribute('x')))).toEqual([0, 0.5, 1]);
 });
+
+test('the drums’ lane draws its kit’s fall on its button, which names no shape', async () => {
+  const drums = studioOf([1], { drums: { ...DEFAULT_PARTS.drums, on: true } });
+  const screen = await mount(props('drums', drums));
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Drum sound: Test kit', exact: true }))
+    .toBeVisible();
+  expect(rects(screen.container).every((r) => r.getAttribute('data-part') === 'drums')).toBe(true);
+  expect(rects(screen.container).length).toBeGreaterThan(0);
+});

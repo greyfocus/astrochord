@@ -3,7 +3,8 @@
   it can be prepared before it is heard, and a download must stay cancellable.
 -->
 <script lang="ts">
-  import type { Part } from '$core/arrangement';
+  import { isPitched, soundsFor } from '$core/arrangement';
+  import type { Part, PitchedPart } from '$core/arrangement';
   import type { Level, Shape, SoundId, SoundInfo } from '$core/sound';
 
   import type { Actions } from './actions.js';
@@ -33,6 +34,20 @@
   }
 </script>
 
+{#snippet shapeField(shaped: PitchedPart)}
+  <ShapeField
+    shape={studio.parts.shapes[shaped]}
+    own={sound.envelope}
+    aside={levelUsed === shaped ? LEVEL_HINT : null}
+    onuse={() => {
+      levelUsed = null;
+    }}
+    onchange={(shape: Shape) => {
+      actions.changeShape(shaped, shape);
+    }}
+  />
+{/snippet}
+
 <!--
   Built anew for each part: its open list, what it has announced and a slider being dragged belong
   to that part.
@@ -42,7 +57,7 @@
     <div class="pair">
       <SoundPicker
         {sound}
-        sounds={studio.sounds}
+        sounds={soundsFor(studio.catalogue, part)}
         load={chooser.loads[part]}
         {isLoaded}
         onchoose={(chosen: SoundInfo) => {
@@ -63,17 +78,11 @@
         }}
       />
     </div>
-    <ShapeField
-      shape={studio.parts.shapes[part]}
-      own={sound.envelope}
-      aside={levelUsed === part ? LEVEL_HINT : null}
-      onuse={() => {
-        levelUsed = null;
-      }}
-      onchange={(shape: Shape) => {
-        actions.changeShape(part, shape);
-      }}
-    />
+    {#if isPitched(part)}
+      {@render shapeField(part)}
+    {:else if levelUsed === part}
+      <p class="hint">{LEVEL_HINT}</p>
+    {/if}
   </div>
 {/key}
 

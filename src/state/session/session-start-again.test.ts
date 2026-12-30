@@ -4,16 +4,8 @@ import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
-import {
-  sessionFrom,
-  setArp,
-  setBass,
-  setChordPart,
-  setLevel,
-  startAgain,
-  undo,
-  type Session,
-} from './session';
+import { setArp, setBass, setChordPart } from './part-changes';
+import { sessionFrom, setLevel, startAgain, undo, type Session } from './session';
 
 const one = { degree: 1, borrowed: false, seventh: false } as const;
 const four = { degree: 4, borrowed: false, seventh: false } as const;

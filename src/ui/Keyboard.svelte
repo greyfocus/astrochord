@@ -1,8 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
 
-  import { PARTS } from '$core/arrangement';
-  import type { Part, Sequence } from '$core/arrangement';
+  import { PITCHED_PARTS, isPitched } from '$core/arrangement';
+  import type { PitchedPart, Sequence } from '$core/arrangement';
   import { barNotes, keyboardSpan, pitchSpan, soundingAt } from '$core/readout';
   import type { Midi } from '$core/theory';
   import type { Meter, Position } from '$core/time';
@@ -19,17 +19,30 @@
     /** The bar whose notes are outlined while stopped. */
     bar: number;
     /** The part whose notes are outlined, and whose lowest it scrolls to; null for none. */
-    outlined: Part | null;
-    /** Which parts are on; switching one brings the lowest note back into view. */
-    partsOn: Readonly<Record<Part, boolean>>;
+    outlined: PitchedPart | null;
+    /** Which parts are on; switching one with keys brings the lowest note back into view. */
+    partsOn: Readonly<Record<PitchedPart, boolean>>;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
     /** Whether the keyboard heads itself; not under a row that already names it. */
     titled?: boolean;
   }
 
-  const { sequence, meter, bar, outlined, partsOn, position, titled = true }: Props = $props();
+  const {
+    sequence: loop,
+    meter,
+    bar,
+    outlined,
+    partsOn,
+    position,
+    titled = true,
+  }: Props = $props();
   const id = $props.id();
+  /** The drums have no keys here (the drum spec, section 6). */
+  const sequence = $derived({
+    ...loop,
+    events: loop.events.filter((event) => isPitched(event.part)),
+  });
   const range = $derived(keyboardSpan(pitchSpan(sequence)));
   const stopped = $derived(position === null);
   const sounding = $derived(position === null ? [] : soundingAt(sequence, position));
@@ -57,7 +70,7 @@
     }
 
     for (const pitch of litPitches) {
-      const parts = PARTS.filter((part) =>
+      const parts = PITCHED_PARTS.filter((part) =>
         sounding.some((e) => e.pitch === pitch && e.part === part),
       );
 
@@ -69,7 +82,7 @@
 
   let frame = $state<HTMLDivElement>();
   // Values, not objects, so that a change of a part's setting is not taken for a switch.
-  const switched = $derived(PARTS.filter((part) => partsOn[part]).join());
+  const switched = $derived(PITCHED_PARTS.filter((part) => partsOn[part]).join());
   const hasNotes = $derived(sequence.events.length > 0);
   const low = $derived(range.low);
   /** The lowest key that the scroll position was last set for. */

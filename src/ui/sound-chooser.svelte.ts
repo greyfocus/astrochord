@@ -28,8 +28,14 @@ export class SoundChooser {
     chords: null,
     arp: null,
     bass: null,
+    drums: null,
   });
-  private readonly requests: Record<Part, Request | null> = { chords: null, arp: null, bass: null };
+  private readonly requests: Record<Part, Request | null> = {
+    chords: null,
+    arp: null,
+    bass: null,
+    drums: null,
+  };
 
   constructor(
     private readonly link: AudioLink,

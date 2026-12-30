@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PARTS } from '$core/arrangement';
-import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
+import { PITCHED_PARTS } from '$core/arrangement';
+import type { NoteEvent, PitchedPart, PositionMap, Sequence } from '$core/arrangement';
 import { seededRandom } from '$core/random';
 import type { Random } from '$core/random';
 import { DEFAULT_TEMPO, bpm, seconds, step, stepCount } from '$core/time';
@@ -32,7 +32,7 @@ const chords = (length: number, ...of: (readonly number[])[]): Notes =>
   of.flatMap((pitches, i) => pitches.map((pitch) => [i * length, length, pitch] as const));
 
 /** What a bar of each part can be; some share notes, so that an edit leaves them ringing. */
-const BARS: Record<Part, readonly Notes[]> = {
+const BARS: Record<PitchedPart, readonly Notes[]> = {
   chords: [
     chords(16, [60, 64]),
     chords(8, [60, 64], [60, 64]),
@@ -48,7 +48,7 @@ const BARS: Record<Part, readonly Notes[]> = {
   bass: [slots(4, 1, [36]), slots(2, 1, [36]), slots(2, 1, [38]), slots(1, 1, [36])],
 };
 
-type Bar = Readonly<Record<Part, number>>;
+type Bar = Readonly<Record<PitchedPart, number>>;
 
 const below = (random: Random, n: number) => Math.floor(random() * n);
 
@@ -58,7 +58,7 @@ const barOf = (random: Random): Bar => ({
   bass: below(random, BARS.bass.length),
 });
 
-function sequenceOf(bars: readonly Bar[], parts: readonly Part[]): Sequence {
+function sequenceOf(bars: readonly Bar[], parts: readonly PitchedPart[]): Sequence {
   const events = bars.flatMap((bar, index) =>
     parts.flatMap((part) => {
       const notes = BARS[part][bar[part]] ?? [];
@@ -96,7 +96,7 @@ function spliced(
 }
 
 /** The loop set again, a bar rewritten, or bars swapped, inserted or removed. */
-function editOf(random: Random, bars: readonly Bar[], parts: readonly Part[]): Edit {
+function editOf(random: Random, bars: readonly Bar[], parts: readonly PitchedPart[]): Edit {
   const i = below(random, bars.length);
   const bar = bars[i] ?? barOf(random);
 
@@ -147,7 +147,7 @@ function moment(random: Random, oracle: Oracle, now: number, then: number): numb
 /** Plays random bars to `END`, with ticks under the lookahead apart and random edits. */
 function playRandomly(seed: number) {
   const random = seededRandom(seed);
-  const parts = PARTS.slice(0, 2 + below(random, 2));
+  const parts = PITCHED_PARTS.slice(0, 2 + below(random, 2));
   let bars: readonly Bar[] = Array.from({ length: 1 + below(random, 3) }, () => barOf(random));
   const { player, engine, at, tickAt } = started();
   const oracle = new Oracle(sequenceOf(bars, parts));

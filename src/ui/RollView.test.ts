@@ -83,14 +83,24 @@ test('lists the parts, the shown one pressed and an off one disabled, each with 
   const buttons = partButtons(screen.container);
 
   await expect.element(screen.getByRole('group', { name: 'Parts' })).toBeVisible();
-  expect(buttons.map((b) => b.textContent.trim())).toEqual(['Chords', 'Arp', 'Bass · off']);
-  expect(buttons.map((b) => b.disabled)).toEqual([false, false, true]);
-  expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+  expect(buttons.map((b) => b.textContent.trim())).toEqual([
+    'Chords',
+    'Arp',
+    'Bass · off',
+    'Drums · off',
+  ]);
+  expect(buttons.map((b) => b.disabled)).toEqual([false, false, true, true]);
+  expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual([
+    'false',
+    'true',
+    'false',
+    'false',
+  ]);
 
   for (const [i, button] of buttons.entries()) {
     const dot = button.querySelector('[aria-hidden="true"]') as HTMLElement;
 
-    expect(dot.dataset['part']).toBe(['chords', 'arp', 'bass'][i]);
+    expect(dot.dataset['part']).toBe(['chords', 'arp', 'bass', 'drums'][i]);
     expect(dot.getBoundingClientRect().width).toBeGreaterThan(0);
     expect(getComputedStyle(dot).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   }

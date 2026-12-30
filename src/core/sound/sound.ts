@@ -12,8 +12,11 @@ export type Velocity = Brand<number, 'Velocity'>;
 /** Ways to play a note (ADR 0022: a closed union). */
 export type Articulation = 'sustain';
 
-/** What a sound is good at; it restricts nothing (ADR 0030). */
-export type SoundFamily = 'keys' | 'pad' | 'pluck' | 'bass';
+/** The families of kits, which only the drums play, and they play nothing else (ADR 0038). */
+export const KIT_FAMILIES = ['acoustic-kit', 'electronic-kit', 'lofi-kit'] as const;
+
+/** What a sound is good at; only a kit's restricts which part may play it (ADR 0030, 0038). */
+export type SoundFamily = 'keys' | 'pad' | 'pluck' | 'bass' | (typeof KIT_FAMILIES)[number];
 
 /** Who made a sound and under what terms it may be used. */
 export interface Credit {
@@ -39,6 +42,10 @@ export interface SoundInfo {
   readonly downloadBytes: number;
   /** Null when nobody needs crediting, as for a synthesised sound. */
   readonly credit: Credit | null;
+}
+
+export function isKit({ family }: Pick<SoundInfo, 'family'>): boolean {
+  return (KIT_FAMILIES as readonly SoundFamily[]).includes(family);
 }
 
 export function soundId(text: string): SoundId {

@@ -16,6 +16,7 @@ export type ColourToken =
   | 'chord-part'
   | 'arp-part'
   | 'bass-part'
+  | 'drums-part'
   | 'white-key'
   | 'key-edge'
   | 'shade'
@@ -64,6 +65,7 @@ const DARK: ThemeDef = {
     'chord-part': '#8ab4ff',
     'arp-part': '#f0a8e0',
     'bass-part': '#b0f25c',
+    'drums-part': '#ff9a5c',
     'white-key': '#f2f3f7',
     'key-edge': '#5b627e',
     shade: '#000000',
@@ -93,6 +95,7 @@ export const PRINT_PAGE: PageColours = {
     'print-chords': '#2a56b0',
     'print-arp': '#a3247f',
     'print-bass': '#3c6a00',
+    'print-drums': '#a14400',
   },
 };
 
