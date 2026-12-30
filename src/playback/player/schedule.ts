@@ -47,6 +47,14 @@ export function stepTime(timeline: Timeline, at: Step | Position): Seconds {
 }
 
 /**
+ * How long `steps` steps take at the tempo of the place `from`, however far they reach: what a
+ * hit keeps through a change of tempo.
+ */
+export function lengthFrom(timeline: Timeline, from: Position, steps: number): Seconds {
+  return seconds(steps * lengthAt(timeline, from - timeline.anchorStep));
+}
+
+/**
  * The absolute step sounding at `time`; null before the first step. Before
  * the anchor, the step just before it sounds: a rebase or a retime anchors
  * on the first step at or after the clock, so the anchor is never more than

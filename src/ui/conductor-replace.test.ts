@@ -43,7 +43,7 @@ function checkSwap({ s, studio, conductor, actions }: InBar2, now: number, repla
   const setSequence = vi.spyOn(s.player, 'setSequence');
 
   replace();
-  expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined);
+  expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined, new Set());
   expect(s.player.currentPosition()).toBeCloseTo(position ?? -1);
 
   const later = now + AFTER_SWAP;
@@ -107,11 +107,11 @@ test('rolling the parts while playing swaps the loop', async () => {
   const setSequence = vi.spyOn(s.player, 'setSequence');
 
   actions.rollChordPart();
-  expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined);
+  expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined, new Set());
   actions.changeArp({ on: true, mode: 'random' });
   actions.rollArpSeed();
   await vi.waitFor(() => {
-    expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined);
+    expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined, new Set());
   });
   expect(conductor.playing).toBe(true);
 });

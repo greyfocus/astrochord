@@ -4,9 +4,10 @@ import type { Envelope } from '$core/sound';
 import { comparePlaces, position, runsPast, seconds, step } from '$core/time';
 import type { Position, Seconds, Step } from '$core/time';
 
+import { ringsOut } from './channels';
 import type { Channel } from './channels';
 import type { SoundNote } from './engine';
-import { coveringAt, stepTime } from './schedule';
+import { coveringAt, lengthFrom, stepTime } from './schedule';
 import type { Timeline } from './schedule';
 
 /** A sequence, with its events by the step they start in and the envelope each is played with. */
@@ -45,7 +46,8 @@ export function toNote(
 
 /**
  * The notes that start in the absolute step `at`, each at its own time. One that runs past the
- * step `cut`, where a changed tempo strikes it again, is given only up to it.
+ * step `cut`, where a changed tempo strikes it again, is given only up to it. A hit rings out: it
+ * has its whole length, at the tempo of its start.
  */
 export function stepNotes(
   { sequence, byStep, envelopeOf }: Loop,
@@ -58,19 +60,23 @@ export function stepNotes(
 
   return (byStep.get(loopStep) ?? []).map((e) => {
     const past = cut !== null && runsPast(e, position(cut - loopStart));
-    const to = past ? cut : loopStart + e.start + e.length;
-
-    return toNote({ event: e, channel: e.part, envelope: envelopeOf(e) }, timeline, {
-      from: loopStart + e.start,
+    const from = loopStart + e.start;
+    const to = past ? cut : from + e.length;
+    const note = toNote({ event: e, channel: e.part, envelope: envelopeOf(e) }, timeline, {
+      from,
       to,
     });
+
+    return ringsOut(e.part)
+      ? { ...note, duration: lengthFrom(timeline, position(from), e.length) }
+      : note;
   });
 }
 
 /**
  * What covers the absolute step `at` but began earlier in its bar, to be struck again there for
  * the rest of its length: the notes starting at or after the step `since` and before the time
- * `before`.
+ * `before`. What rings out is never struck again.
  */
 export function joiningNotes(
   { sequence, envelopeOf }: Loop,
@@ -82,7 +88,7 @@ export function joiningNotes(
   const startOf = (e: NoteEvent) => position(at - loopStep + e.start);
 
   return coveringAt(sequence, here)
-    .filter((e) => comparePlaces(e.start, here) < 0)
+    .filter((e) => !ringsOut(e.part) && comparePlaces(e.start, here) < 0)
     .filter((e) => comparePlaces(startOf(e), position(since)) >= 0)
     .filter((e) => stepTime(timeline, startOf(e)) < before)
     .map((e) => {

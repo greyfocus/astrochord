@@ -131,5 +131,5 @@ test('a swap still loading when its rig is dropped leaves no stale follow map fo
   const follow: PositionMap = (step) => step;
 
   conductor.arrangementChanged(follow);
-  expect(setSequence).toHaveBeenCalledWith(studio.sequence, follow);
+  expect(setSequence).toHaveBeenCalledWith(studio.sequence, follow, new Set());
 });

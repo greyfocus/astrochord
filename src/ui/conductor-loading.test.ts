@@ -4,7 +4,15 @@ import { TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { followMove, followRemoval } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
-import { BAR, TEST_CATALOGUE, deferLoads, playing, settle, setup } from './app-fixtures';
+import {
+  BAR,
+  TEST_CATALOGUE,
+  deferLoads,
+  finishLoads,
+  playing,
+  settle,
+  setup,
+} from './app-fixtures';
 import { AudioLink } from './audio-link.svelte.js';
 import { Conductor } from './conductor.svelte.js';
 import { Studio } from './studio.svelte.js';
@@ -28,7 +36,7 @@ test('a part change while playing swaps the loop where it stands, with the new s
   studio.setArp({ on: true });
   conductor.partsChanged();
   await vi.waitFor(() => {
-    expect(setSequence).toHaveBeenCalledWith(studio.sequence, undefined);
+    expect(setSequence).toHaveBeenCalledWith(studio.sequence, undefined, new Set());
   });
   expect(load).toHaveBeenCalledWith(TEST_SOUND_2.id);
   expect(load.mock.invocationCallOrder[0]).toBeLessThan(
@@ -198,6 +206,25 @@ test('a swap that is ready takes over the queued follow map, and the old load do
   expect(setSequence).toHaveBeenCalledTimes(1);
   conductor.poll();
   expect(conductor.currentBar).toBe(1);
+});
+
+test('the parts switched off are read when the swap is made, not when it was asked for', async () => {
+  const { s, studio, conductor } = await playing();
+
+  studio.setDrums({ on: true });
+  conductor.partsChanged();
+  await settle();
+
+  const finish = deferLoads(s);
+  const setSequence = vi.spyOn(s.player, 'setSequence');
+
+  s.engine.unload(TEST_SOUND_2.id);
+  studio.setArp({ on: true });
+  conductor.partsChanged();
+  studio.setDrums({ on: false });
+  await finishLoads(finish);
+
+  expect(setSequence.mock.lastCall?.[2]).toEqual(new Set(['drums']));
 });
 
 test('a failed load in a tap while playing stops the player', async () => {

@@ -3,6 +3,7 @@ import type { Part, PositionMap, Sequence } from '$core/arrangement';
 import { position, step } from '$core/time';
 import type { Position, Seconds, Step } from '$core/time';
 
+import { ringsOut } from './channels';
 import { cancelPoint, changedParts, coveringAt, positionAt, stepAt, stepTime } from './schedule';
 import type { Timeline } from './schedule';
 
@@ -37,7 +38,7 @@ export function playheadAt(
 /**
  * The parts to release and join anew: those whose notes under the playhead, at its exact position,
  * differ in the new loop, and those gone from it. Only notes that began before `now` are compared:
- * the others are cancelled and handed over again.
+ * the others are cancelled and handed over again. What rings out is never named (ADR 0038).
  */
 export function changedUnder(
   timeline: Timeline,
@@ -66,5 +67,5 @@ export function changedUnder(
   const stays = new Set(after.events.map((e) => e.part));
   const gone = before.events.map((e) => e.part).filter((part) => !stays.has(part));
 
-  return new Set([...differ, ...gone]);
+  return new Set([...differ, ...gone].filter((part) => !ringsOut(part)));
 }

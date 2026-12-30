@@ -17,7 +17,7 @@ interface Played {
 }
 
 /** How long a kit's hit is taken to ring, whatever its note's length (ADR 0038). */
-const HIT_RINGS_SECONDS = 1;
+export const HIT_RINGS_SECONDS = 1;
 
 /** A gain a channel has from a time on. */
 interface GainChange {

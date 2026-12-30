@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { bpm, DEFAULT_TEMPO, step } from '$core/time';
-import { Am, C, G, loop, pitchesOf, rig } from '$playback/fake-engine';
+import { Am, C, G, loop, pitchesOf, rig, tap } from '$playback/fake-engine';
 
 const FAST = bpm(120);
 
@@ -62,6 +62,24 @@ describe('Player.setTempo', () => {
     expect(sounding(11.15)).toEqual(pitchesOf(C));
     expect(sounding(12.26)).toEqual(pitchesOf(C));
     expect(sounding(12.27)).toEqual(pitchesOf(G));
+  });
+
+  it('releases a preview that sounds, at the next step', () => {
+    const { player, engine, at, tickThrough } = rig();
+
+    at(10);
+    player.play(loop(C, G), DEFAULT_TEMPO);
+    tickThrough(10.025, 11);
+    player.preview(tap(Am), DEFAULT_TEMPO, 'natural');
+    at(11.1);
+    player.setTempo(FAST);
+
+    const ends = engine.struck.filter((n) => n.channel === 'preview').map((n) => n.end);
+
+    expect(ends).toHaveLength(pitchesOf(Am).length);
+    ends.forEach((end) => {
+      expect(end).toBeCloseTo(11.14375, 9);
+    });
   });
 
   it('leaves one set of notes after two changes within a step, the last tempo winning', () => {

@@ -1,7 +1,7 @@
 /**
  * What must sound of each part while loops are swapped and the tempo changes, worked out apart
  * from the player: it knows the loops, the tempo changes and when a part is silent after an edit
- * that changed it (ADR 0024, 0028).
+ * that changed it (ADR 0024, 0028). The drums are apart: their hits ring out (`oracle-hits`).
  */
 import { PARTS } from '$core/arrangement';
 import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
@@ -9,6 +9,8 @@ import type { Midi } from '$core/theory';
 import { step } from '$core/time';
 import type { Bpm } from '$core/time';
 
+import { hitsUntil } from './oracle-hits';
+import type { Hit, Release } from './oracle-hits';
 import { TempoMap } from './tempo-map';
 
 /** Within a nanosecond. */
@@ -16,6 +18,9 @@ const SAME_TIME = 1e-9;
 
 /** In steps, far below the shortest note. */
 const SAME_PLACE = 1e-6;
+
+/** How far past a time asked for the hits are worked out, in seconds, to serve the next ones. */
+const HITS_AHEAD = 10;
 
 /** Enough to tell two ends apart, coarse enough that rounding errors print alike. */
 const DECIMALS = 4;
@@ -45,6 +50,8 @@ interface Place {
   readonly loopStart: number;
 }
 
+const HELD_PARTS = PARTS.filter((part) => part !== 'drums');
+
 /** The notes of a part by pitch and by how much of each is left. */
 const left = (events: readonly NoteEvent[], at: number) =>
   events
@@ -72,6 +79,9 @@ function keptMute(
 export class Oracle {
   private readonly tempos = new TempoMap();
   private readonly epochs: Epoch[];
+  private readonly releases: Release[] = [];
+  /** The hits as last worked out, up to a time; null after a change. */
+  private hits: { readonly horizon: number; readonly struck: readonly Hit[] } | null = null;
 
   constructor(loop: Sequence) {
     this.epochs = [{ from: 0, loop, offset: 0, mutes: new Map() }];
@@ -96,6 +106,7 @@ export class Oracle {
   }
 
   changeTempo(time: number, tempo: number): void {
+    this.hits = null;
     this.tempos.change(time, tempo);
   }
 
@@ -109,12 +120,15 @@ export class Oracle {
     if (this.waiting(time) !== null) this.epochs.pop();
 
     this.changeTempo(time, tempo);
+    this.releases.push({ at: this.timeOf(next), until: this.timeOf(next) });
     this.epochs.push({ from: this.timeOf(next), loop, offset: -next, mutes: new Map() });
   }
 
-  /** While a loop waits to start, an edit changes that one. */
-  edit(time: number, loop: Sequence, follow?: PositionMap): void {
+  /** While a loop waits to start, an edit changes that one. `off` names the parts switched off. */
+  edit(time: number, loop: Sequence, follow?: PositionMap, off?: ReadonlySet<Part>): void {
     const waiting = this.waiting(time);
+
+    this.switchOff(time, off);
 
     if (waiting !== null) {
       this.epochs.splice(-1, 1, { ...waiting, loop });
@@ -133,7 +147,7 @@ export class Oracle {
     };
     const mutes = new Map(old.mutes);
 
-    for (const part of PARTS) {
+    for (const part of HELD_PARTS) {
       const was = this.begun(places.was, part, time);
       const is = this.begun(places.is, part, time);
       const mute = mutes.get(part);
@@ -155,11 +169,24 @@ export class Oracle {
     this.epochs.push({ from: time, loop, offset: to - absolute, mutes });
   }
 
+  /** Silences what rings of the drums when `off` names them; an edit changes the hits to come. */
+  private switchOff(time: number, off?: ReadonlySet<Part>): void {
+    this.hits = null;
+
+    if (off?.has('drums') !== true) return;
+
+    this.releases.push({ at: time, until: this.waiting(time)?.from ?? time });
+  }
+
   /** The pitches of a part sounding at `time`, lowest first, a pitch twice if two notes have it. */
   pitchesAt(time: number, part: Part): string {
     const steps = this.tempos.stepsAt(time);
 
     if (steps < 0) return '';
+
+    if (part === 'drums') {
+      return this.ringingAt(time);
+    }
 
     const { loop, offset, mutes } = this.epochAt(time);
     const at = steps + offset;
@@ -172,6 +199,22 @@ export class Oracle {
       .filter((e) => e.part === part && e.start <= within && within < e.start + e.length)
       .filter((e) => !muted(e))
       .map((e) => e.pitch)
+      .sort((a, b) => a - b)
+      .join();
+  }
+
+  /** The keys of the drums sounding at `time`, a key twice if two hits have it. */
+  private ringingAt(time: number): string {
+    if (this.hits === null || time >= this.hits.horizon) {
+      const horizon = time + HITS_AHEAD;
+      const history = { spans: this.epochs, releases: this.releases };
+
+      this.hits = { horizon, struck: hitsUntil(history, horizon, this.tempos) };
+    }
+
+    return this.hits.struck
+      .filter((h) => h.start <= time && time < h.end)
+      .map((h) => h.pitch)
       .sort((a, b) => a - b)
       .join();
   }

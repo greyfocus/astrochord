@@ -25,17 +25,22 @@ export interface Run {
   /** When the last tempo change strikes the sounding notes again; null before any. */
   rejoinAt: Seconds | null;
   /**
-   * The notes of the loop before, cut to end where this one starts: a cancel before then hands
-   * them over again.
+   * The notes of the loop before, those held for their length cut to end where this one starts: a
+   * cancel before then hands them over again.
    */
-  readonly tail: readonly SoundNote[];
+  tail: readonly SoundNote[];
+  /**
+   * Where this loop takes over from the one before, and silences what rings of it; null when
+   * there was none before.
+   */
+  readonly takesOverAt: Seconds | null;
 }
 
 /** A run about to hand over its first step. */
 export function runFrom(
   sequence: Sequence,
   timeline: Timeline,
-  { envelopeOf, tail }: Pick<Run, 'envelopeOf' | 'tail'>,
+  { envelopeOf, tail, takesOverAt }: Pick<Run, 'envelopeOf' | 'tail' | 'takesOverAt'>,
 ): Run {
   return {
     timeline,
@@ -46,6 +51,7 @@ export function runFrom(
     joined: [],
     rejoinAt: null,
     tail,
+    takesOverAt,
   };
 }
 
