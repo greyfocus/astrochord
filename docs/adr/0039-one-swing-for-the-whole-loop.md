@@ -1,7 +1,7 @@
 # 0039. One swing for the whole loop
 
 - **Date:** 2026-12-30
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0006 (rule 7: the sound may follow a new swing by up
   to an eighth note), ADR 0011 (notes are always on the grid), ADR 0024
   and ADR 0028 (when edits and changes of tempo take over in a loop with
