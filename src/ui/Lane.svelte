@@ -109,7 +109,8 @@
       onopen('sound', opener);
     }}
   />
-  {#if on && bars > 0}
+  <!-- Drums with none left playing have nothing to show large. -->
+  {#if on && bars > 0 && (part !== 'drums' || notes.events.length > 0)}
     <LaneExpand {part} {onexpand} />
   {/if}
 </div>

@@ -2,6 +2,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
 
+  import { PARTS } from '$core/arrangement';
   import type { ChordRef } from '$core/harmony';
   import type { PresetStyle } from '$core/presets';
 
@@ -139,7 +140,7 @@
   <LoopsCard {shelf} empty={studio.progression.length === 0} {onfocusheading} />
 {:else if view === 'export'}
   <h2 tabindex="-1">{DETAIL_TITLES[view]}</h2>
-  <ExportCard {shelf} />
+  <ExportCard {shelf} sounding={PARTS.some((part) => studio.sounding[part])} />
 {:else}
   <h2 tabindex="-1">{DETAIL_TITLES.progression}</h2>
   <ProgressionCard

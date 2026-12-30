@@ -1,25 +1,19 @@
 import { tick } from 'svelte';
 
-import type { Part, PitchedPart } from '$core/arrangement';
+import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Idea } from '$core/ideas';
 import type { Preset, PresetStyle } from '$core/presets';
-import type { Level, Shape, SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
-import type {
-  ArpPartSettings,
-  BassPartSettings,
-  ChordPartSettings,
-  DrumPartSettings,
-} from '$state/parts';
 import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
 import { holdsLoop, holdsParts } from '$state/session';
 
 import type { Conductor } from './conductor.svelte.js';
 import { ideaLine } from './idea-copy.js';
 import { Ideas } from './ideas.js';
+import { PartActions } from './part-actions.js';
 import { loadedPreset } from './preset-copy.js';
 import { START_IDEA_KEY, keyed, tileKey } from './reveal.svelte.js';
 import type { Detail, PartSide, Reveal } from './reveal.svelte.js';
@@ -27,31 +21,22 @@ import type { SoundChooser } from './sound-chooser.svelte.js';
 import type { Studio } from './studio.svelte.js';
 import { Takeover } from './takeover.js';
 
-interface PartChange {
-  readonly on?: boolean;
-  readonly sound?: SoundId;
-}
-
 const rolledLine = (idea: Idea): string => ideaLine(idea.recipe.name);
 
 /** What the page's controls do: change the studio, then tell the player. */
-export class Actions {
+export class Actions extends PartActions {
   readonly takeover: Takeover;
   private readonly ideas: Ideas;
 
   constructor(
-    private readonly studio: Studio,
-    private readonly conductor: Conductor,
+    studio: Studio,
+    conductor: Conductor,
     private readonly reveal: Reveal,
     private readonly chooser: SoundChooser,
   ) {
+    super(studio, conductor);
     this.ideas = new Ideas(studio, chooser);
     this.takeover = new Takeover(studio, conductor, reveal, chooser);
-  }
-
-  /** The player hears about a change only when it changed the saved state. */
-  private whenChanged(changed: boolean, notify: () => void): void {
-    if (changed) notify();
   }
 
   changeTonic = (tonic: PitchClass): void => {
@@ -118,63 +103,6 @@ export class Actions {
     this.whenChanged(this.studio.move(from, to), () => {
       this.conductor.arrangementChanged(followMove(from, to, this.studio.settings.meter));
     });
-  };
-
-  changeChordPart = (change: Partial<ChordPartSettings>): void => {
-    this.whenChanged(this.studio.setChordPart(change), () => {
-      this.conductor.partsChanged();
-    });
-  };
-
-  changeArp = (change: Partial<ArpPartSettings>): void => {
-    this.whenChanged(this.studio.setArp(change), () => {
-      this.conductor.partsChanged();
-    });
-  };
-
-  changeBass = (change: Partial<BassPartSettings>): void => {
-    this.whenChanged(this.studio.setBass(change), () => {
-      this.conductor.partsChanged();
-    });
-  };
-
-  changeDrums = (change: Partial<DrumPartSettings>): void => {
-    this.whenChanged(this.studio.setDrums(change), () => {
-      this.conductor.partsChanged();
-    });
-  };
-
-  changeLevel = (part: Part, level: Level): void => {
-    this.whenChanged(this.studio.setLevel(part, level), () => {
-      this.conductor.levelChanged(part);
-    });
-  };
-
-  changeShape = (part: PitchedPart, shape: Shape): void => {
-    this.whenChanged(this.studio.setShape(part, shape), () => {
-      this.conductor.shapesChanged();
-    });
-  };
-
-  /** A change that any part takes, sent to the settings of `part`. */
-  private changePart(part: Part, change: PartChange): void {
-    const changers: Readonly<Record<Part, (to: PartChange) => void>> = {
-      chords: this.changeChordPart,
-      arp: this.changeArp,
-      bass: this.changeBass,
-      drums: this.changeDrums,
-    };
-
-    changers[part](change);
-  }
-
-  togglePart = (part: Part): void => {
-    this.changePart(part, { on: !this.studio.partsOn[part] });
-  };
-
-  /** The sound chooser's choice, once it can play. */
-  choosePartSound = (part: Part, sound: SoundId): void => {
-    this.changePart(part, { sound });
   };
 
   /** Opens the card of the chord at `index`; its tile again closes it. */
@@ -284,30 +212,6 @@ export class Actions {
       this.conductor.arrangementChanged();
     });
     this.takeover.followSelection();
-  };
-
-  rollChordPart = (): void => {
-    this.whenChanged(this.studio.rollChordPart(), () => {
-      this.conductor.partsChanged();
-    });
-  };
-
-  inventChords = (): void => {
-    this.whenChanged(this.studio.inventChords(), () => {
-      this.conductor.partsChanged();
-    });
-  };
-
-  rollArpSeed = (): void => {
-    this.whenChanged(this.studio.rollArpSeed(), () => {
-      this.conductor.partsChanged();
-    });
-  };
-
-  rollBass = (): void => {
-    this.whenChanged(this.studio.rollBass(), () => {
-      this.conductor.partsChanged();
-    });
   };
 
   undo = (): void => {
