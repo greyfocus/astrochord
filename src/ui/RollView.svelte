@@ -101,7 +101,7 @@
           type="button"
           class="choice"
           aria-pressed={each === part}
-          disabled={!studio.partsOn[each]}
+          disabled={!studio.sounding[each]}
           onclick={() => {
             reveal.switchRoll(each);
           }}
@@ -205,13 +205,25 @@
     padding: var(--space-xs) var(--space-s);
   }
 
-  /* Narrow enough that three, two of them off, stand beside ✕ on a phone. */
+  /* Drums, the fourth, would take a second line on a phone: see below. */
   .parts button {
     display: flex;
     align-items: center;
     gap: var(--space-xs);
     padding-inline: var(--space-s);
     font-size: var(--small-text);
+  }
+
+  /* Tighter on a phone, so that all four stand on one line beside ✕ from 360 px; narrower, they wrap. */
+  @media (max-width: 26rem) {
+    .parts {
+      gap: var(--space-xs);
+      padding-inline: var(--space-s) var(--space-xs);
+    }
+
+    .parts button {
+      padding-inline: var(--space-xs);
+    }
   }
 
   .dot {

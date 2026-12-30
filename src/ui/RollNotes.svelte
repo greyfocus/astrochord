@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
+  import { strengthOf } from '$core/drums';
   import { barsOf, gridLine, rollNames } from '$core/readout';
   import type { GridLine } from '$core/readout';
   import { displayName } from '$core/theory';
@@ -44,7 +45,9 @@
   /** The space after each note, in pixels, which parts it from one that follows on its row. */
   const NOTE_GAP = 1;
 
-  const places = $derived(rollNames(sequence, meter));
+  /** The drums' rows are no keys: none is darker, and their hits have no names. */
+  const drums = $derived(part === 'drums');
+  const places = $derived(drums ? [] : rollNames(sequence, meter));
 
   const total = $derived(sequence.events.length);
   /*
@@ -124,7 +127,7 @@
   {#each rows as pitch (pitch)}
     <div
       class="row"
-      class:black={isBlackKey(pitch)}
+      class:black={!drums && isBlackKey(pitch)}
       data-row={pitch}
       style:height="{rowHeight}px"
     ></div>
@@ -139,7 +142,7 @@
     {#if isDrawn(index)}
       {@const own = places[index] ?? []}
       {@const last = own.at(-1)}
-      {@const slotSteps = last ? last.at + last.room - event.start : 0}
+      {@const slotSteps = last ? last.at + last.room - event.start : event.length}
       <div
         class="slot"
         style:left="{event.start * stepWidth}px"
@@ -153,6 +156,7 @@
           data-note
           data-pitch={event.pitch}
           data-step={event.start}
+          data-strength={drums ? strengthOf(event.velocity) : undefined}
           style:width="{event.length * stepWidth - NOTE_GAP}px"
         >
           <div class="ink">{@render names(event.start, own)}</div>
@@ -231,6 +235,15 @@
     border-radius: 2px;
     background: var(--part);
     color: var(--ink);
+  }
+
+  .note[data-strength='normal'] {
+    background: color-mix(in srgb, var(--part) 55%, var(--surface));
+  }
+
+  .note[data-strength='soft'] {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--part);
   }
 
   .place {

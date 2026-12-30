@@ -1,5 +1,6 @@
 /** The words of the large roll: its titles, its buttons and the list that stands for its drawing. */
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
+import { DRUMS, drumOf, strengthOf } from '$core/drums';
 import type { Chord } from '$core/harmony';
 import { notesInBar } from '$core/readout';
 import type { NoteInBar } from '$core/readout';
@@ -17,7 +18,8 @@ import {
 } from '$core/time';
 import type { Duration, Meter, Position, StepCount } from '$core/time';
 
-import { DRUM_HEADING } from './drum-copy.js';
+import { DRUM_HEADING, hitsPhrase } from './drum-copy.js';
+import type { ListedHit } from './drum-copy.js';
 import { GAP_NAMES } from './views-copy.js';
 
 const ROLL_TITLES: Readonly<Record<Part, string>> = {
@@ -57,6 +59,7 @@ const NAMED_LENGTHS: Readonly<Record<number, string>> = {
   16: 'two thirds of a step',
   24: '1 step',
   32: 'one and a third steps',
+  64: 'two and two thirds steps',
 };
 
 /**
@@ -156,6 +159,34 @@ function phrases(events: readonly NoteEvent[], meter: Meter, cells: StepCount): 
   return [...together.values()].map((notes) => phrase(notes, meter, cells));
 }
 
+/** A hit as the list says it; only the open hat rings, so only its length is said. */
+function listedHit({ pitch, velocity, length }: NoteEvent): readonly ListedHit[] {
+  const drum = drumOf(pitch);
+
+  if (drum === null) return [];
+
+  const rings = drum === 'open' ? lengthLabel(length) : null;
+
+  return [{ drum, strength: strengthOf(velocity), length: rings }];
+}
+
+/** The hits of each place as one phrase, their drums in the views' order. */
+function drumPhrases(
+  events: readonly NoteEvent[],
+  meter: Meter,
+  cells: StepCount,
+): readonly string[] {
+  const together = groupedBy(events, ({ start }) => String(start));
+
+  return [...together.values()].map((notes) => {
+    const hits = notes.flatMap(listedHit);
+    const ordered = [...hits].sort((a, b) => DRUMS.indexOf(a.drum) - DRUMS.indexOf(b.drum));
+    const [{ start }] = notes as [NoteEvent];
+
+    return hitsPhrase(ordered, startLabel(start, meter, cells));
+  });
+}
+
 /** A bar's notes as phrases: first those ringing into it, lowest first, then those struck. */
 function barPhrases(
   notes: readonly NoteInBar[],
@@ -170,7 +201,7 @@ function barPhrases(
 
   return [
     ...(ringing.length === 0 ? [] : [`${ringing.join(' ')} still ringing`]),
-    ...phrases(struck, meter, cells),
+    ...(struck[0]?.part === 'drums' ? drumPhrases : phrases)(struck, meter, cells),
   ];
 }
 

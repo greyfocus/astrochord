@@ -53,6 +53,14 @@ test('each row has its name, chords, summary and buttons that end with its name'
   }
 });
 
+test('a row names the drums among the parts that are on', async () => {
+  const loop = keptLoop('Beat', 1);
+  const parts = { ...loop.content.parts, drums: { ...loop.content.parts.drums, on: true } };
+  const { screen } = await card(storeWith({ ...loop, content: { ...loop.content, parts } }));
+
+  await expect.element(screen.getByText('C major · 78 BPM · 4/4 · Chords, Drums')).toBeVisible();
+});
+
 test('a name of markup shows as text', async () => {
   const name = '<img src=x onerror=alert(1)>';
   const { screen } = await card(storeWith(keptLoop(name, 1, [1], 'm')));

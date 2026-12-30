@@ -4,6 +4,7 @@ import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { gridLine, keyNames, pacesOf, partSequence, rollRows } from '$core/readout';
 import type { GridLine } from '$core/readout';
 import type { StrumPace } from '$core/rhythm';
+import type { Velocity } from '$core/sound';
 import type { Midi, PitchName } from '$core/theory';
 import { comparePlaces, position, runsPast, stepCount, stepsPerBar } from '$core/time';
 import type { Meter, Position, StepCount } from '$core/time';
@@ -15,6 +16,8 @@ export interface PrintNote {
   readonly pitch: Midi;
   readonly from: Position;
   readonly to: Position;
+  /** How hard it is struck, which the drums' roll shows. */
+  readonly velocity: Velocity;
   /** Whether it started on an earlier line, or goes on to a later one. */
   readonly cutStart: boolean;
   readonly cutEnd: boolean;
@@ -65,6 +68,7 @@ function notesBetween(
       pitch: event.pitch,
       from: position(begun > 0 ? event.start - start : 0),
       to: position((ended < 0 ? stop : end) - start),
+      velocity: event.velocity,
       cutStart: begun < 0,
       cutEnd: ended > 0,
     };

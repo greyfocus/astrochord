@@ -229,6 +229,33 @@ test('with a drum playing the lane has its ⤢', async () => {
     .not.toBeNull();
 });
 
+test('a triplet beat’s drums open large, on their own cells and by their names', async () => {
+  const screen = await renderApp({
+    connectAudio: setup().connectAudio,
+    store: store({ drums: { ...DRUMS, beat: 'shuffle' } }),
+  });
+
+  await screen.getByRole('button', { name: 'Larger drum notes' }).click();
+  await expect.element(screen.getByRole('heading', { name: 'Drum notes' })).toBeInTheDocument();
+
+  const dialog = screen.getByRole('dialog').element();
+  const textsOf = (selector: string) =>
+    Array.from(dialog.querySelectorAll(selector), (each) =>
+      each.textContent.replaceAll(/\s+/g, ' ').trim(),
+    );
+  const lines = () =>
+    Array.from(dialog.querySelectorAll('path[data-line]'), (path) => path.getAttribute('d'))
+      .join('')
+      .split('M').length - 1;
+
+  await expect
+    .poll(() => textsOf('[data-pitch].key'))
+    .toEqual(['Closed hat F♯1', 'Snare D1', 'Kick C1']);
+  // Twelve cells in each of the two bars.
+  await expect.poll(lines).toBe(24);
+  await expect.poll(() => textsOf('li').join(' ')).toContain('Kick');
+});
+
 test.each([
   ['the only part that is on', CHORDS_OFF, false],
   ['beside the chords', DEFAULT_PARTS.chords, true],

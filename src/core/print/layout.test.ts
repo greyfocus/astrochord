@@ -151,6 +151,25 @@ describe('printLayout', () => {
     expect(layout(bars(1, ...hits)).parts.get('drums')?.rows).toEqual([37, 38, 36]);
   });
 
+  it('cuts the drums into lines too, each hit with how hard it is struck', () => {
+    const struck = (at: number, loud: number): NoteEvent => ({
+      ...note(at, 1, 36, 'drums'),
+      velocity: velocity(loud),
+    });
+    const { lines } = layout(bars(5, struck(0, 1), struck(63, 0.42), struck(64, 0.78)));
+    const hits = lines.map((line) =>
+      line.rolls[0]?.notes.map((hit) => [hit.from, hit.to, hit.velocity]),
+    );
+
+    expect(hits).toEqual([
+      [
+        [0, 1, 1],
+        [63, 64, 0.42],
+      ],
+      [[0, 1, 0.78]],
+    ]);
+  });
+
   it('takes a part’s rows and key names from the whole loop', () => {
     const { parts } = layout(bars(5, note(0, 4, 60), note(64, 4, 76), note(0, 4, 40, 'bass')));
     const chords = parts.get('chords');

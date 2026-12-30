@@ -1,7 +1,9 @@
 /** What the page says of the drums, word for word as the drum spec has it. */
 import { fittedHits } from '$core/arpeggio';
-import { BEAT_GROUPS } from '$core/drums';
+import { BEAT_GROUPS, drumKeyName, drumOf } from '$core/drums';
 import type { BeatId, BentDrum, Drum, DrumBar, Strength } from '$core/drums';
+import { displayName } from '$core/theory';
+import type { Midi } from '$core/theory';
 import type { Meter, StepCount } from '$core/time';
 
 export const DRUMS_NAME = 'Drums';
@@ -38,6 +40,72 @@ export function drumLine(drum: Drum, key: string, hits: readonly SpokenHit[]): s
   );
 
   return `${DRUM_NAMES[drum]}, ${key}: ${said.join(', ')}`;
+}
+
+/** A drum's row in a roll: its key's number, and the name and key to label it with. */
+export interface NamedRow {
+  readonly pitch: Midi;
+  readonly drum: Drum;
+  readonly name: string;
+  readonly key: string;
+}
+
+/** The labels of a drum roll's rows, in their order. */
+export const drumRowNames = (rows: readonly Midi[]): readonly NamedRow[] =>
+  rows.flatMap((pitch) => {
+    const drum = drumOf(pitch);
+
+    if (drum === null) return [];
+
+    const key = displayName(drumKeyName(drum));
+
+    return [{ pitch, drum, name: DRUM_NAMES[drum], key }];
+  });
+
+/**
+ * A row's name and key on two lines, for the narrow margin of the page to print: `Closed`, then
+ * `hat F♯1`.
+ */
+export function drumNameLines({ name, key }: NamedRow): readonly [string, string] {
+  const [first = '', ...rest] = name.split(' ');
+
+  return [first, [...rest, key].join(' ')];
+}
+
+/** A hit in the large list: its length only for the open hat, which rings. */
+export interface ListedHit {
+  readonly drum: Drum;
+  readonly strength: Strength;
+  readonly length: string | null;
+}
+
+/** What is said of a hit beside its name: its strength when not normal, and how long it rings. */
+const detailsOf = ({ strength, length }: ListedHit): readonly (string | null)[] => [
+  strength === 'normal' ? null : strength,
+  length,
+];
+
+/** A hit's own say among others: `Open hat loud for 2 steps`; empty with nothing to add. */
+function ownDetails(hit: ListedHit): readonly string[] {
+  const [strength, length] = detailsOf(hit);
+  const added = [strength, length === null ? null : `for ${String(length)}`].filter(Boolean);
+
+  return added.length === 0 ? [] : [`${DRUM_NAMES[hit.drum]} ${added.join(' ')}`];
+}
+
+/**
+ * The hits that start at one place as one phrase: `Kick at 1.1, loud`. What is true of them all
+ * is said once, and else each drum that has something to add says it: `Closed hat, Kick at 1.1:
+ * Kick loud`.
+ */
+export function hitsPhrase(hits: readonly ListedHit[], at: string): string {
+  const phrase = `${hits.map(({ drum }) => DRUM_NAMES[drum]).join(', ')} at ${at}`;
+  const said = hits.map((hit) => detailsOf(hit).filter(Boolean).join(', '));
+  const [shared = '', ...others] = new Set(said);
+
+  if (others.length > 0) return `${phrase}: ${hits.flatMap(ownDetails).join(', ')}`;
+
+  return shared === '' ? phrase : `${phrase}, ${shared}`;
 }
 
 export const BEAT_LABEL = 'Beat';

@@ -1,5 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { afterEach, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import type { Part } from '$core/arrangement';
 import { partSequence } from '$core/readout';
 import { stepCount } from '$core/time';
@@ -36,8 +37,9 @@ function props(part: Part = 'arp') {
 
 type Given = ReturnType<typeof props>;
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
+  await page.viewport(414, 896);
 });
 
 const mount = (given: Given = props()) => render(RollView, given);
@@ -107,6 +109,24 @@ test('lists the parts, the shown one pressed and an off one disabled, each with 
 
   await screen.getByRole('button', { name: 'Chords', exact: true }).click();
   expect(given.reveal.roll).toBe('chords');
+});
+
+test.each([
+  ['while a drum plays', [], false],
+  [
+    'not with every drum at None, which would open it empty',
+    (['kick', 'snare', 'closed'] as const).map((drum) => ({ drum, hits: 0, rotate: 0 })),
+    true,
+  ],
+])('the drums, on, can be chosen %s', async (_how, bent, disabled) => {
+  const given = props();
+
+  given.studio.setDrums({ on: true, bent });
+
+  const screen = await mount(given);
+
+  await expect.element(screen.getByRole('button', { name: 'Drums', exact: true })).toBeVisible();
+  expect(partButtons(screen.container).at(-1)?.disabled).toBe(disabled);
 });
 
 test('✕ closes the roll', async () => {
@@ -255,4 +275,39 @@ test('a quick switch to another part and back lists the notes in a later task to
       return listed().length;
     })
     .toBe(4);
+});
+
+/** The boxes of the four part buttons, all four parts on, in a window this wide. */
+async function partBoxes(width: number): Promise<DOMRect[]> {
+  await page.viewport(width, 800);
+
+  const given = props();
+
+  given.studio.setBass({ on: true });
+  given.studio.setDrums({ on: true });
+
+  const { container } = await mount(given);
+
+  return partButtons(container).map((button) => button.getBoundingClientRect());
+}
+
+/** The least a touch target measures each way, in pixels. */
+const TOUCH_TARGET = 44;
+
+test.each([360, 390])('at %i px the four parts stand on one line beside ✕', async (width) => {
+  const boxes = await partBoxes(width);
+
+  expect(boxes).toHaveLength(4);
+  expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThanOrEqual(TOUCH_TARGET);
+    expect(box.height).toBeGreaterThanOrEqual(TOUCH_TARGET);
+  }
+});
+
+test('at 320 px the parts wrap onto a second line', async () => {
+  const boxes = await partBoxes(320);
+
+  expect(new Set(boxes.map((box) => box.top)).size).toBe(2);
 });
