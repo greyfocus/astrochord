@@ -13,7 +13,8 @@ import {
   type SoundEngine,
   type SoundNote,
 } from '$playback/player';
-import { SYNTH_CATALOGUE, SYNTH_KITS } from '$playback/synth-catalogue';
+import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
+import { KitPlayer } from './kit-player';
 import { createLimiter, type Limiter } from './limiter';
 import { Ringing } from './ringing';
 import { VoiceStock } from './voice-stock';
@@ -27,13 +28,14 @@ import type { Voice, VoiceFactory } from './voices';
 // channels meet in holds those.
 const OUTPUT_GAIN = 0.48;
 
+/**
+ * A hit's gain at full velocity on a channel at full level: the drums were heard and chosen at this
+ * against the other parts.
+ */
+const DRUM_GAIN = 0.52;
+
 /** How long a channel takes to reach a new gain, so that it does not click. */
 const GAIN_RAMP_SECONDS = 0.02;
-
-/** The voices of a sound, null for a kit, which has none; undefined for an unknown sound. */
-function voicesOf(sound: SoundId): VoiceFactory | null | undefined {
-  return SYNTH_KITS.some(({ id }) => id === sound) ? null : VOICES.get(sound);
-}
 
 interface Active {
   readonly ringing: Ringing<Voice>;
@@ -42,7 +44,7 @@ interface Active {
 
 class SynthEngine implements SoundEngine {
   readonly defaultSound = SYNTH_CATALOGUE.fallback;
-  private readonly loaded = new Map<SoundId, VoiceFactory | null>();
+  private readonly loaded = new Map<SoundId, VoiceFactory>();
   private readonly channels = new Map<Channel, Gain>();
   private readonly stock = new VoiceStock<SoundId, Voice>();
   private readonly active = new Map<number, Active>();
@@ -50,6 +52,7 @@ class SynthEngine implements SoundEngine {
   private nextHandle = 0;
   private readonly toneContext: BaseContext;
   private readonly limiter: Limiter;
+  private readonly kits: KitPlayer;
 
   constructor(private readonly setup: EngineSetup) {
     // Tone adopts this context globally, so one engine per app. Never dispose Tone's Context: that
@@ -58,6 +61,8 @@ class SynthEngine implements SoundEngine {
     setContext(setup.context);
     this.toneContext = getContext();
     this.limiter = createLimiter(setup.context, setup.output);
+    // The channel's gain has the output gain in it, so it is taken out of the drums' own.
+    this.kits = new KitPlayer(setup.context, DRUM_GAIN / OUTPUT_GAIN);
   }
 
   sounds(): readonly SoundInfo[] {
@@ -65,7 +70,9 @@ class SynthEngine implements SoundEngine {
   }
 
   load(sound: SoundId, options: LoadOptions = {}): Promise<void> {
-    const factory = voicesOf(sound);
+    if (this.kits.has(sound)) return this.kits.load(sound, options);
+
+    const factory = VOICES.get(sound);
 
     if (factory === undefined) {
       return Promise.reject(new Error(`Unknown sound: ${sound}`));
@@ -77,7 +84,7 @@ class SynthEngine implements SoundEngine {
 
     this.loaded.set(sound, factory);
 
-    if (factory !== null) this.stock.add(sound, factory.create);
+    this.stock.add(sound, factory.create);
     options.onProgress?.(1);
 
     return Promise.resolve();
@@ -91,12 +98,13 @@ class SynthEngine implements SoundEngine {
       if (ringing.note.sound === sound) this.endVoice(handle);
     }
 
+    this.kits.unload(sound);
     this.loaded.delete(sound);
     this.ledger.forget(sound);
   }
 
   isLoaded(sound: SoundId): boolean {
-    return this.loaded.has(sound);
+    return this.loaded.has(sound) || this.kits.isLoaded(sound);
   }
 
   setGain(channel: Channel, gain: number, at?: Seconds): void {
@@ -130,14 +138,17 @@ class SynthEngine implements SoundEngine {
   }
 
   play(note: SoundNote): void {
+    if (this.kits.has(note.sound)) {
+      this.kits.play(note, this.gainFor(note.channel));
+
+      return;
+    }
+
     const factory = this.loaded.get(note.sound);
 
     if (factory === undefined) {
       throw new Error(`Sound not loaded: ${note.sound}`);
     }
-
-    // A kit has no sound of its own yet: its notes are left out.
-    if (factory === null) return;
 
     const handle = this.nextHandle++;
     const voice = this.stock.take(note.sound);
@@ -168,18 +179,22 @@ class SynthEngine implements SoundEngine {
   }
 
   cancelFrom(time: Seconds): void {
+    this.kits.cancelFrom(time);
     this.ledger.cancelFrom(time).forEach((handle) => {
       this.endVoice(handle);
     });
   }
 
   releaseAll(time: Seconds, channel?: Channel): void {
+    this.kits.releaseAll(time, channel);
+
     for (const handle of this.ledger.releaseAll(time, channel)) {
       this.releaseEarly(handle, time);
     }
   }
 
   dispose(): void {
+    this.kits.dispose();
     this.stock.dispose();
     [...this.active.keys()].forEach((handle) => {
       this.endVoice(handle);

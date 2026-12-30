@@ -119,6 +119,19 @@ export const LONG_LOOPS: readonly Loop[] = [
   ),
 ].map((loop) => ({ ...loop, name: `${loop.name}, held and ringing`, envelope: LOUDEST }));
 
+/**
+ * The loop the kits are rendered over: it comes nearest full scale with drums on it. Measured
+ * with every kit, under Funk and under every drum on every step, it reached 0.924 and 0.954;
+ * no other loop went past 0.878.
+ */
+export function loudestLoop(): Loop {
+  const found = LONG_LOOPS.find((loop) => loop.chords === SOFT_PAD);
+
+  if (found === undefined) throw new Error('no long loop in Soft pad');
+
+  return found;
+}
+
 /** The fastest arpeggio over two bars of block chords, all in the electric piano. */
 export function fastestLoop() {
   const [sound] = SYNTH_SOUNDS.filter(({ id }) => id === ELECTRIC_PIANO);

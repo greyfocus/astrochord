@@ -27,6 +27,7 @@ export interface SoundEngine {
   readonly defaultSound: SoundId;
   sounds(): readonly SoundInfo[];
   load(sound: SoundId, options?: LoadOptions): Promise<void>;
+  /** Drops the sound and ends its notes, but for a kit's hits: what rings of one rings on. */
   unload(sound: SoundId): void;
   isLoaded(sound: SoundId): boolean;
   /**
@@ -42,6 +43,9 @@ export interface SoundEngine {
    * arrive in (see NoteLedger). The note's envelope is applied as it is given. When its release is
    * longer than the sound's own, a later note on the pitch also takes over what still rings of it,
    * held or ended: it fades over the later note's attack, from 0.1 to 0.4 seconds (ADR 0032).
+   *
+   * A kit's hit is another matter (ADR 0038): it sounds until it has died away, and neither its
+   * note's end nor another hit on its key ends it. Only the open hat ends with its note.
    */
   play(note: SoundNote): void;
   /** Drops the notes whose time is at or after `time`. */
@@ -50,6 +54,8 @@ export interface SoundEngine {
    * Releases the notes sounding at `time`, as if they ended then. A note starting exactly at
    * `time` is left to `cancelFrom`, so stopping calls both: together they end every note still
    * sounding after `time`. With a channel, only that channel's notes are released (ADR 0024, 0027).
+   * A kit's hits that still ring are silenced quickly too, though their notes may have ended
+   * (ADR 0038).
    */
   releaseAll(time: Seconds, channel?: Channel): void;
   dispose(): void;
