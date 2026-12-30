@@ -3,15 +3,18 @@
   import { PARTS } from '$core/arrangement';
   import { addressOf } from '$state/address';
 
+  import { NO_DRUM_NOTE } from './drum-copy.js';
   import { ADD_CHORD_FIRST } from './loops-copy.js';
   import type { LoopShelf } from './loop-shelf.svelte.js';
   import { EVERY_PART_OFF, OPEN_PAGE_LABEL, PAGE_HINT, PAGE_TO_PRINT } from './print-copy.js';
 
   interface Props {
     shelf: LoopShelf;
+    /** Whether any part has notes in the loop, which the shelf does not know. */
+    sounding: boolean;
   }
 
-  const { shelf }: Props = $props();
+  const { shelf, sounding }: Props = $props();
 
   const loop = $derived(shelf.working);
 
@@ -19,7 +22,10 @@
   const reason = $derived.by(() => {
     if (loop.progression.length === 0) return ADD_CHORD_FIRST;
 
-    return PARTS.some((part) => loop.parts[part].on) ? null : EVERY_PART_OFF;
+    if (!PARTS.some((part) => loop.parts[part].on)) return EVERY_PART_OFF;
+
+    // Only drums with every drum silenced are left on.
+    return sounding ? null : NO_DRUM_NOTE;
   });
 </script>
 

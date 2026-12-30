@@ -2,7 +2,10 @@
 import { expect, test, vi } from 'vitest';
 import { DEFAULT_TEMPO, secondsPerStep } from '$core/time';
 import { START_DELAY } from '$playback/player';
+import type { Actions } from './actions.js';
 import { IN_BAR_2, playing, settle } from './app-fixtures';
+import { controls } from './conductor-fixtures';
+import { Reveal } from './reveal.svelte.js';
 
 const STEP = secondsPerStep(DEFAULT_TEMPO);
 /** The first step of the playing loop that starts after `time`. */
@@ -72,5 +75,42 @@ test('an edit before a drumless loop takes over leaves the old hits ringing unti
   expect(ends).toHaveLength(before.length);
   ends.forEach((end, index) => {
     expect(end).toBeCloseTo(Math.min(before[index] ?? 0, takesOverAt));
+  });
+});
+
+test.each([
+  [
+    'a change of the drums',
+    (actions: Actions) => {
+      actions.changeDrums({ beat: 'funk' });
+    },
+  ],
+  [
+    'a rolled beat',
+    (actions: Actions) => {
+      actions.rollBeat();
+    },
+  ],
+  [
+    'an invented beat',
+    (actions: Actions) => {
+      actions.inventBeat();
+    },
+  ],
+] as const)('the player hears %s while it plays', async (_what, change) => {
+  const { s, studio, link, conductor } = await playing();
+  const { actions } = controls(link, studio, conductor, new Reveal());
+
+  actions.changeDrums({ on: true, beat: 'invent' });
+  await settle();
+
+  const setSequence = vi.spyOn(s.player, 'setSequence');
+  const before = studio.sequence;
+
+  change(actions);
+
+  expect(studio.sequence).not.toEqual(before);
+  await vi.waitFor(() => {
+    expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined, new Set());
   });
 });

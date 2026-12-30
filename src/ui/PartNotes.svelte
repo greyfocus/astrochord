@@ -14,6 +14,7 @@
   import ChordsPartBody from './ChordsPartBody.svelte';
   import type { Conductor } from './conductor.svelte.js';
   import DrumGrid from './DrumGrid.svelte';
+  import DrumPartBody from './DrumPartBody.svelte';
   import MoreRow from './MoreRow.svelte';
   import NoteList from './NoteList.svelte';
   import { partCells } from './part-cells.js';
@@ -137,7 +138,18 @@
         }}
       />
     {:else}
-      {@render steps()}
+      <DrumPartBody
+        settings={studio.parts.drums}
+        {meter}
+        onchange={actions.changeDrums}
+        onroll={actions.rollBeat}
+        oninvent={actions.inventBeat}
+        {steps}
+        moreOpen={reveal.moreOpen.drums}
+        onmore={() => {
+          reveal.moreOpen.drums = !reveal.moreOpen.drums;
+        }}
+      />
     {/if}
   </fieldset>
   {#if !wide && sounds && isPitched(part)}
