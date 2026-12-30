@@ -9,7 +9,7 @@ import type { Midi } from '$core/theory';
 import { seconds } from '$core/time';
 import type { SoundEngine, SoundNote } from '$playback/player';
 import { ELECTRIC_PIANO } from '$playback/synth-catalogue';
-import { createSynthEngine } from '$playback/synth-sounds';
+import { createLimiter, createSynthEngine } from '$playback/synth-sounds';
 
 import { ownEnvelope } from './sound-loops-fixtures.js';
 
@@ -43,6 +43,10 @@ export function between(samples: Float32Array, from: number, to = Infinity): Flo
 
 export function peak(samples: Float32Array): number {
   return samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+}
+
+export function rms(samples: Float32Array): number {
+  return Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
 }
 
 /** The largest change from one sample to the next: a click is far larger than the sound's own. */
@@ -83,6 +87,47 @@ export async function renderNotes(
   return samples;
 }
 
+interface Tone {
+  readonly level: number;
+  /** Whether the limiter is disposed of before anything is rendered. */
+  readonly disposed?: boolean;
+}
+
+/** A steady tone sent through a limiter of the engine's kind. */
+export async function toneThroughLimiter(
+  context: OfflineAudioContext,
+  { level, disposed = false }: Tone,
+): Promise<Float32Array> {
+  const limiter = createLimiter(context, context.destination);
+  const tone = new OscillatorNode(context, { frequency: 440 });
+
+  tone.connect(new GainNode(context, { gain: level })).connect(limiter.input);
+  tone.start();
+
+  if (disposed) limiter.dispose();
+
+  const samples = await samplesOf(context);
+
+  limiter.dispose();
+
+  return samples;
+}
+
+/** Not at 0: the output takes a moment to open once the context starts. */
+export const NOTE_AT = 0.1;
+/** Rendered past a note's end, for its release. */
+const RELEASE_ROOM = 0.2;
+
+/** The peak of one note alone, so that no other note's tail counts for it. */
+export async function peakAlone(
+  render: (length: number, notes: readonly SoundNote[]) => Promise<Float32Array>,
+  note: SoundNote,
+): Promise<number> {
+  const length = NOTE_AT + note.duration + RELEASE_ROOM;
+
+  return peak(await render(length, [{ ...note, time: seconds(NOTE_AT) }]));
+}
+
 /** A note at 0 in its sound's own envelope. */
 export function single(sound: SoundId, pitch: Midi, length: number): SoundNote {
   return {
@@ -109,6 +154,16 @@ export function smallSpeaker(context: OfflineAudioContext): AudioNode {
 }
 
 export type GainCall = (engine: SoundEngine) => void;
+
+/** When a gain set for later takes hold. */
+export const CHANGE_AT = 0.3;
+export const HALF = 0.5;
+
+export const scaled = (samples: Float32Array) => samples.map((sample) => sample * HALF);
+
+export const later: GainCall = (engine) => {
+  engine.setGain('arp', 0, seconds(CHANGE_AT));
+};
 
 interface GainCalls {
   /** When `change` is called: 0 before audio has started, later while it runs. */
@@ -150,6 +205,14 @@ export async function withGain(
   engine.dispose();
 
   return samples;
+}
+
+const GAIN_NOTE = 0.6;
+
+/** `withGain`, each call in a context of its own, which `offline` makes. */
+export function gainRendererOn(offline: (length: number) => OfflineAudioContext) {
+  return (calledAt: number, change?: GainCall, atStart?: GainCall) =>
+    withGain(offline(GAIN_NOTE), { calledAt, change, atStart });
 }
 
 /** Calls `call` with `AudioParam` as browsers without `cancelAndHoldAtTime` have it. */

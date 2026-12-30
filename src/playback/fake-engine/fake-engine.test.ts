@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DRUM_KEYS } from '$core/drums';
+import type { Drum } from '$core/drums';
 import { midi } from '$core/theory';
 import { seconds } from '$core/time';
 import { soundId, velocity } from '$core/sound';
 import type { SoundNote } from '$playback/player';
-import { TEST_SOUND } from './doubles';
+import { TEST_KIT, TEST_SOUND } from './doubles';
 import { FakeSoundEngine } from './fake-engine';
 
 function note(pitch: number, time: number, duration: number): SoundNote {
@@ -198,5 +200,60 @@ describe('FakeSoundEngine playing', () => {
     engine.setGain('arp', 1);
 
     expect(gains()).toEqual([1, 1, 1]);
+  });
+});
+
+describe('FakeSoundEngine playing a kit', () => {
+  const engine = () => new FakeSoundEngine([TEST_SOUND, TEST_KIT]);
+  const hit = (drum: Drum, time: number): SoundNote => ({
+    ...note(DRUM_KEYS[drum], time, 0.25),
+    channel: 'drums',
+    sound: TEST_KIT.id,
+  });
+  const ends = (fake: FakeSoundEngine) => fake.struck.map((n) => n.end);
+
+  it('lets a hit ring for a second past its note, all but the open hat', () => {
+    const fake = engine();
+
+    fake.play(hit('ride', 0));
+    fake.play(hit('open', 0));
+
+    expect(ends(fake)).toEqual([1, 0.25]);
+  });
+
+  it('cuts nothing for another hit on the key', () => {
+    const fake = engine();
+
+    fake.play(hit('kick', 0));
+    fake.play(hit('kick', 0.5));
+
+    expect(ends(fake)).toEqual([1, 1.5]);
+  });
+
+  it('releaseAll ends a hit whose note has ended, of its channel only', () => {
+    const fake = engine();
+
+    fake.play(hit('kick', 0));
+    fake.releaseAll(seconds(0.5), 'chords');
+
+    expect(ends(fake)).toEqual([1]);
+
+    fake.releaseAll(seconds(0.5), 'drums');
+    fake.releaseAll(seconds(0.75));
+
+    expect(ends(fake)).toEqual([0.5]);
+  });
+
+  it('leaves a hit not begun to cancelFrom', () => {
+    const fake = engine();
+
+    fake.play(hit('kick', 0.5));
+    fake.releaseAll(seconds(0.5));
+
+    expect(ends(fake)).toEqual([1.5]);
+
+    fake.cancelFrom(seconds(0.5));
+
+    expect(fake.struck).toEqual([]);
   });
 });

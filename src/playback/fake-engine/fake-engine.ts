@@ -1,6 +1,7 @@
+import { DRUM_KEYS } from '$core/drums';
 import type { Midi } from '$core/theory';
 import { seconds, type Seconds } from '$core/time';
-import type { SoundId, SoundInfo } from '$core/sound';
+import { isKit, type SoundId, type SoundInfo } from '$core/sound';
 import {
   NoteLedger,
   type Channel,
@@ -15,6 +16,9 @@ interface Played {
   cancelled: boolean;
 }
 
+/** How long a kit's hit is taken to ring, whatever its note's length (ADR 0038). */
+const HIT_RINGS_SECONDS = 1;
+
 /** A gain a channel has from a time on. */
 interface GainChange {
   readonly from: number;
@@ -22,6 +26,11 @@ interface GainChange {
 }
 
 export type StruckNote = SoundNote & { readonly end: Seconds };
+
+/** An open hat ends with its note; every other hit rings out by itself. */
+function hitEnd({ pitch, time, duration }: SoundNote): Seconds {
+  return seconds(time + (pitch === DRUM_KEYS.open ? duration : HIT_RINGS_SECONDS));
+}
 
 /** The test double of ADR 0021: records notes and works out what would sound. */
 export class FakeSoundEngine implements SoundEngine {
@@ -110,6 +119,13 @@ export class FakeSoundEngine implements SoundEngine {
     }
 
     const handle = this.records.length;
+
+    if (this.isKitNote(note)) {
+      this.records.push({ note, end: hitEnd(note), cancelled: false });
+
+      return;
+    }
+
     const end = seconds(note.time + note.duration);
 
     this.records.push({ note, end, cancelled: false });
@@ -127,12 +143,22 @@ export class FakeSoundEngine implements SoundEngine {
   }
 
   cancelFrom(time: Seconds): void {
+    for (const hit of this.hits()) {
+      if (hit.note.time >= time) hit.cancelled = true;
+    }
+
     for (const handle of this.ledger.cancelFrom(time)) {
       this.record(handle).cancelled = true;
     }
   }
 
   releaseAll(time: Seconds, channel?: Channel): void {
+    for (const hit of this.hits()) {
+      const meant = channel === undefined || hit.note.channel === channel;
+
+      if (meant && hit.note.time < time && time < hit.end) hit.end = time;
+    }
+
     for (const handle of this.ledger.releaseAll(time, channel)) {
       this.endAt(handle, time);
     }
@@ -148,6 +174,15 @@ export class FakeSoundEngine implements SoundEngine {
       .filter((r) => !r.cancelled && r.note.time <= time && time < r.end)
       .map((r) => r.note.pitch)
       .sort((a, b) => a - b);
+  }
+
+  private isKitNote({ sound }: SoundNote): boolean {
+    return this.catalogue.some((s) => s.id === sound && isKit(s));
+  }
+
+  /** A kit's notes are in no ledger: nothing but `releaseAll` and `cancelFrom` ends them. */
+  private hits(): readonly Played[] {
+    return this.records.filter((r) => this.isKitNote(r.note));
   }
 
   private endAt(handle: number, at: Seconds): void {
