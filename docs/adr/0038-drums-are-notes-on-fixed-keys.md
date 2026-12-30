@@ -54,8 +54,8 @@ views have a row per semitone. Four facts shape the decision:
   parts' notes where it must, and strikes again those that are still
   due to sound. It does neither to a drum hit that has begun: cutting a
   kick can be heard, and striking it again would be a second hit. Nor
-  does a change of tempo cut short a hit still to come in the current
-  step, since nothing would go on from the cut.
+  does a change of tempo cut short a hit still to come before the
+  change takes hold, since nothing would go on from the cut.
 - **Drums have no Shape.** What holds a shape for each part leaves the
   drums out, and none is saved. `SoundInfo` still requires an envelope;
   every kit gives one fixed fall, for the page to draw. The player hands
