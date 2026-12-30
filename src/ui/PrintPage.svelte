@@ -36,7 +36,7 @@
     const { settings, parts } = content;
     const { meter } = settings;
     const { key, chords, sequence } = arrangeLoop(content, catalogue);
-    const cells = cellsOfParts(parts.arp, meter);
+    const cells = cellsOfParts(parts, meter);
     const layout = printLayout(sequence, meter, cells);
 
     if (layout.parts.size === 0) return null;

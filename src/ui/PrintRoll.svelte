@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Part } from '$core/arrangement';
   import type { PrintNote, PrintPart, PrintRoll } from '$core/print';
-  import { displayName, midi } from '$core/theory';
+  import { displayName } from '$core/theory';
   import type { Midi } from '$core/theory';
   import { comparePlaces } from '$core/time';
   import type { StepCount } from '$core/time';
@@ -55,12 +55,7 @@
 
   const part: Part = $derived(roll.part);
   const name = $derived(rollName(part, bars));
-  const pitches = $derived(
-    Array.from({ length: shared.rows.high - shared.rows.low + 1 }, (_, i) =>
-      midi(shared.rows.high - i),
-    ),
-  );
-  const height = $derived(HEAD_HEIGHT + pitches.length * ROW_HEIGHT);
+  const height = $derived(HEAD_HEIGHT + shared.rows.length * ROW_HEIGHT);
   const perStep = $derived((PAGE_WIDTH - KEYS_WIDTH - RIGHT_ROOM) / width);
   const starts = $derived(roll.grid.filter(({ line }) => line === 'bar'));
   /** Where the line's last bar ends. */
@@ -68,7 +63,7 @@
 
   const xOf = (at: number) => KEYS_WIDTH + at * perStep;
   const widthOf = ({ from, to }: PrintNote) => Math.max(LEAST_NOTE, (to - from) * perStep);
-  const topOf = (pitch: Midi) => HEAD_HEIGHT + (shared.rows.high - pitch) * ROW_HEIGHT;
+  const topOf = (pitch: Midi) => HEAD_HEIGHT + shared.rows.indexOf(pitch) * ROW_HEIGHT;
 
   /**
    * The notches of a note's cut ends: paper in a V from the edge, so that the end looks torn off
@@ -124,7 +119,7 @@
     {#each starts.slice(0, -1) as start, index (start.at)}
       <text class="title" x={xOf(start.at) + TEXT_GAP} y={TITLE_BASELINE}>{titles[index]}</text>
     {/each}
-    {#each pitches as pitch (pitch)}
+    {#each shared.rows as pitch (pitch)}
       {@const top = topOf(pitch)}
       {@const key = shared.names.get(pitch)}
       {#if isBlackKey(pitch)}

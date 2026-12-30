@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { partSequence } from '$core/readout';
 import { midi, noteName, pitchName } from '$core/theory';
-import type { PitchClass } from '$core/theory';
+import type { Midi, PitchClass } from '$core/theory';
 import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
 import { DEFAULT_PARTS } from '$state/parts';
@@ -102,6 +102,10 @@ export function sizeTo(box: HTMLElement, width: number, height: number): void {
   box.style.width = `${String(width)}px`;
   box.style.height = `${String(height)}px`;
 }
+
+/** Every pitch from `high` down to `low`, as a roll's rows are listed. */
+export const semitones = (low: number, high: number): readonly Midi[] =>
+  Array.from({ length: high - low + 1 }, (_, i) => midi(high - i));
 
 export const box = (element: Element) => element.getBoundingClientRect();
 export const middle = (element: Element) => box(element).top + box(element).height / 2;

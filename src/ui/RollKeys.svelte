@@ -1,12 +1,13 @@
 <!-- The keyboard down the roll's left side: a key for each row, the highest at the top. -->
 <script lang="ts">
   import { displayName } from '$core/theory';
-  import type { Midi, MidiRange, PitchName } from '$core/theory';
+  import type { Midi, PitchName } from '$core/theory';
 
   import { keyShapes } from './keys.js';
 
   interface Props {
-    rows: MidiRange;
+    /** From the top. */
+    rows: readonly Midi[];
     /** The names of the keys the part plays. */
     names: ReadonlyMap<Midi, PitchName>;
     rowHeight: number;
@@ -14,7 +15,7 @@
 
   const { rows, names, rowHeight }: Props = $props();
 
-  const keys = $derived([...keyShapes(rows)].reverse());
+  const keys = $derived(rows.flatMap((pitch) => keyShapes({ low: pitch, high: pitch })));
 </script>
 
 <div class="keys">

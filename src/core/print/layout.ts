@@ -4,7 +4,7 @@ import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { gridLine, keyNames, pacesOf, partSequence, rollRows } from '$core/readout';
 import type { GridLine } from '$core/readout';
 import type { StrumPace } from '$core/rhythm';
-import type { Midi, MidiRange, PitchName } from '$core/theory';
+import type { Midi, PitchName } from '$core/theory';
 import { comparePlaces, position, runsPast, stepCount, stepsPerBar } from '$core/time';
 import type { Meter, Position, StepCount } from '$core/time';
 
@@ -35,7 +35,8 @@ export interface PrintLine {
 
 /** What a part's rolls share on every line. */
 export interface PrintPart {
-  readonly rows: MidiRange;
+  /** From the top. */
+  readonly rows: readonly Midi[];
   readonly names: ReadonlyMap<Midi, PitchName>;
   readonly paces: readonly StrumPace[];
 }
@@ -83,7 +84,7 @@ function partsOf(sequence: Sequence, meter: Meter): ReadonlyMap<Part, PrintPart>
   return new Map(
     PARTS.flatMap((part) => {
       const own = partSequence(sequence, part);
-      const rows = rollRows(own);
+      const rows = rollRows(own, part);
 
       if (rows === null) return [];
 

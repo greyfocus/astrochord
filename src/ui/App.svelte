@@ -203,7 +203,7 @@
   <RollView
     part={reveal.roll}
     {studio}
-    cells={partCells(reveal.roll, studio.parts.arp, studio.settings.meter)}
+    cells={partCells(reveal.roll, studio.parts, studio.settings.meter)}
     {conductor}
     {reveal}
     {status}

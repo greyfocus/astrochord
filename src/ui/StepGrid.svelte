@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Part, Sequence } from '$core/arrangement';
+  import type { PitchedPart, Sequence } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
   import { gridCells } from '$core/readout';
   import type { GridCell } from '$core/readout';
@@ -12,7 +12,7 @@
   interface Props {
     sequence: Sequence;
     chords: readonly Chord[];
-    part: Part;
+    part: PitchedPart;
     /** The bar shown, counted from 0. */
     bar: number;
     meter: Meter;

@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 
 import type { PrintNote, PrintPart, PrintRoll as Roll } from '$core/print';
 import { midi } from '$core/theory';
+import type { Midi } from '$core/theory';
 import { position, stepCount } from '$core/time';
 
 import { BALLAD, TALLEST, THREE_PARTS, hashOf, printPage } from './print-fixtures';
@@ -136,11 +137,14 @@ const piece = (
   cuts: { readonly cutStart: boolean; readonly cutEnd: boolean },
 ): PrintNote => ({ pitch: midi(60), from: position(span.from), to: position(span.to), ...cuts });
 
-/** One roll of one bar with these notes. */
-async function drawn(...notes: readonly PrintNote[]) {
+/** One roll of one bar with these notes, on these rows. */
+async function drawn(
+  notes: readonly PrintNote[],
+  rows: readonly Midi[] = [midi(61), midi(60), midi(59)],
+) {
   const roll: Roll = { part: 'chords', notes, grid: [{ at: position(0), line: 'bar' }] };
   const shared: PrintPart = {
-    rows: { low: midi(59), high: midi(61) },
+    rows,
     names: new Map(),
     paces: [],
   };
@@ -161,10 +165,10 @@ async function drawn(...notes: readonly PrintNote[]) {
 }
 
 test('a cut end is notched in from that end, and a whole one is not', async () => {
-  const { all, boxes } = await drawn(
+  const { all, boxes } = await drawn([
     piece({ from: 0, to: 8 }, { cutStart: true, cutEnd: false }),
     piece({ from: 56, to: 64 }, { cutStart: false, cutEnd: true }),
-  );
+  ]);
   const [first, last] = boxes('[data-note]');
   const [start, end] = boxes('[data-cut]');
 
@@ -175,11 +179,23 @@ test('a cut end is notched in from that end, and a whole one is not', async () =
 });
 
 test('the shortest piece, cut at both ends, is not notched away', async () => {
-  const { boxes } = await drawn(piece({ from: 0, to: 0.01 }, { cutStart: true, cutEnd: true }));
+  const { boxes } = await drawn([piece({ from: 0, to: 0.01 }, { cutStart: true, cutEnd: true })]);
   const [note] = boxes('[data-note]');
   const notches = boxes('[data-cut]');
 
   expect(notches).toHaveLength(2);
 
   for (const notch of notches) expect(notch.width).toBeLessThan(note.width / 2);
+});
+
+test('puts a note on the row where its key stands in the list, whatever keys the list holds', async () => {
+  // As a drum roll's rows stand: by drum, not by pitch. The note's row is the second.
+  const note = {
+    ...piece({ from: 0, to: 4 }, { cutStart: false, cutEnd: false }),
+    pitch: midi(38),
+  };
+  const { boxes } = await drawn([note], [midi(37), midi(38), midi(36)]);
+  const [head, row, inset] = [24, 8, 0.75];
+
+  expect(boxes('[data-note]')[0].y).toBeCloseTo(head + row + inset);
 });

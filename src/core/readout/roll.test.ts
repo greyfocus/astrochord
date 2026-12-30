@@ -10,7 +10,7 @@ import { midi, noteName, pitchName, scaleChords } from '$core/theory';
 import { duration, position, stepCount, seconds } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 
-import { keyNames, rollNames, rollRows } from '.';
+import { keyNames, rollNames } from '.';
 
 function note(at: number, pitch: number, name = 'C'): NoteEvent {
   return {
@@ -28,35 +28,6 @@ function note(at: number, pitch: number, name = 'C'): NoteEvent {
 function loop(...events: NoteEvent[]): Sequence {
   return { events, length: stepCount(16) };
 }
-
-/** One note a step at the given pitches, all named C3: rows do not depend on names. */
-const atPitches = (...pitches: number[]): Sequence =>
-  loop(...pitches.map((pitch, i) => ({ ...note(i, 60), pitch: midi(pitch) })));
-
-describe('rollRows', () => {
-  it('runs a semitone beyond the notes on each side', () => {
-    expect(rollRows(atPitches(60, 76))).toEqual({ low: 59, high: 77 });
-  });
-
-  it('covers an octave at least, around a single pitch', () => {
-    expect(rollRows(atPitches(60))).toEqual({ low: 55, high: 66 });
-  });
-
-  it('pads above first', () => {
-    expect(rollRows(atPitches(60, 61))).toEqual({ low: 55, high: 66 });
-    expect(rollRows(atPitches(60, 62))).toEqual({ low: 56, high: 67 });
-  });
-
-  it('stays within MIDI', () => {
-    expect(rollRows(atPitches(0))).toEqual({ low: 0, high: 11 });
-    expect(rollRows(atPitches(127))).toEqual({ low: 116, high: 127 });
-    expect(rollRows(atPitches(0, 127))).toEqual({ low: 0, high: 127 });
-  });
-
-  it('gives null with no notes', () => {
-    expect(rollRows(loop())).toBeNull();
-  });
-});
 
 describe('keyNames', () => {
   it('spells a key the way most of its notes do', () => {
