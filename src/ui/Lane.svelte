@@ -9,6 +9,7 @@
   import type { Shape, SoundInfo } from '$core/sound';
   import type { Meter, Position } from '$core/time';
 
+  import { NO_DRUM_NOTE } from './drum-copy.js';
   import LaneExpand from './LaneExpand.svelte';
   import LaneSound from './LaneSound.svelte';
   import LaneSwitch from './LaneSwitch.svelte';
@@ -92,6 +93,8 @@
         <span class="note"><span>{OFF_LANE_NOTES[part]}</span></span>
       {:else if bars === 0}
         <span class="note"><span>{EMPTY_LANE_NOTE}</span></span>
+      {:else if part === 'drums' && notes.events.length === 0}
+        <span class="note"><span>{NO_DRUM_NOTE}</span></span>
       {/if}
     </span>
   </button>

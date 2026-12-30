@@ -55,16 +55,14 @@
   // Derived, so that the layout is new only when what it holds is, not whenever a prop is set.
   const notes = $derived(sequence);
   const barSteps = $derived(stepsPerBar(meter));
-  const rows = $derived(rollRows(notes));
+  const rows = $derived(rollRows(notes, part));
   const names = $derived(keyNames(notes, meter));
   const bars = $derived(notes.length / barSteps);
   const placed = $derived(
     [viewWidth, viewHeight, keysWidth, rulerHeight, line].every((size) => size > 0),
   );
   const step = $derived(placed ? stepWidth(viewWidth - keysWidth, bars, meter) : 0);
-  const row = $derived(
-    placed && rows ? rowHeight(viewHeight - rulerHeight, rows.high - rows.low + 1, line) : 0,
-  );
+  const row = $derived(placed && rows ? rowHeight(viewHeight - rulerHeight, rows.length, line) : 0);
   const layout = $derived<RollLayout | null>(
     placed && rows && scroller
       ? {

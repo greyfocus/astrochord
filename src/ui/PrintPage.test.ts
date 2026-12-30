@@ -19,7 +19,7 @@ function layoutOf(content: LoopContent) {
   const { settings, parts } = content;
   const { sequence } = arrangeLoop(content, SYNTH_CATALOGUE);
 
-  return printLayout(sequence, settings.meter, cellsOfParts(parts.arp, settings.meter));
+  return printLayout(sequence, settings.meter, cellsOfParts(parts, settings.meter));
 }
 
 const labels = () => [...document.querySelectorAll('.label')].map((el) => el.textContent.trim());

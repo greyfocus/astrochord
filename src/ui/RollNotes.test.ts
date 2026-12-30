@@ -2,13 +2,13 @@ import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 
 import type { NoteEvent } from '$core/arrangement';
-import { midi } from '$core/theory';
+import { midi, noteName, pitchName } from '$core/theory';
 import { duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Meter } from '$core/time';
 
 import { DEFAULT_PARTS } from '$state/parts';
 
-import { box, everyStep } from './roll-fixtures';
+import { box, everyStep, semitones } from './roll-fixtures';
 import RollNotes from './RollNotes.svelte';
 import { everyCell, studioOf } from './views-fixtures';
 
@@ -16,7 +16,7 @@ function propsOf(cells: number, meter: Meter = '4/4') {
   return {
     part: 'arp' as const,
     sequence: everyCell(cells, meter),
-    rows: { low: midi(84), high: midi(96) },
+    rows: semitones(84, 96),
     meter,
     cells: stepCount(cells),
     stepWidth: 20,
@@ -81,7 +81,7 @@ test('draws its notes when scrolled past the start, as Safari’s overscroll doe
   const props = {
     part: 'arp' as const,
     sequence: everyStep(60, 'C'),
-    rows: { low: midi(48), high: midi(72) },
+    rows: semitones(48, 72),
     meter: '4/4' as const,
     cells: stepCount(16),
     stepWidth: 20,
@@ -101,7 +101,7 @@ test('draws a tied note on past the bar line, named within its first bar', async
   const props = {
     part: 'chords' as const,
     sequence: { length: stepCount(32), events: [held] },
-    rows: { low: midi(48), high: midi(72) },
+    rows: semitones(48, 72),
     meter: '4/4' as const,
     cells: stepCount(16),
     stepWidth: 20,
@@ -148,7 +148,7 @@ test.each(['fast', 'slow'] as const)(
         ...propsOf(16),
         part: 'chords' as const,
         sequence: studio.sequence,
-        rows: { low: midi(48), high: midi(72) },
+        rows: semitones(48, 72),
       },
     });
     const gap = (strum === 'fast' ? 0.125 : 0.5) * propsOf(16).stepWidth;
@@ -165,3 +165,19 @@ test.each(['fast', 'slow'] as const)(
     expect(rights[2]).toBeCloseTo(rights[0] ?? 0, 1);
   },
 );
+
+test('puts a note on the row its pitch has in the list, whatever the pitches’ order', async () => {
+  const given = propsOf(16);
+  const events = given.sequence.events
+    .slice(0, 1)
+    .map((event) => ({ ...event, pitch: midi(38), name: pitchName(noteName('D'), midi(38)) }));
+  const rows = [midi(37), midi(38), midi(36)];
+  const sequence = { ...given.sequence, events };
+  const { container } = await render(RollNotes, { props: { ...given, rows, sequence } });
+
+  await expect.poll(() => container.querySelector('.slot')).not.toBeNull();
+  expect(container.querySelector<HTMLElement>('.slot')?.style.top).toBe('10px');
+  expect(
+    [...container.querySelectorAll('[data-row]')].map((row) => row.getAttribute('data-row')),
+  ).toEqual(['37', '38', '36']);
+});

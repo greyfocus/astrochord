@@ -7,8 +7,8 @@
   import type { Part, Sequence } from '$core/arrangement';
   import { barsOf, gridLine, rollNames } from '$core/readout';
   import type { GridLine } from '$core/readout';
-  import { displayName, midi } from '$core/theory';
-  import type { MidiRange } from '$core/theory';
+  import { displayName } from '$core/theory';
+  import type { Midi } from '$core/theory';
   import { stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
@@ -19,7 +19,8 @@
   interface Props {
     part: Part;
     sequence: Sequence;
-    rows: MidiRange;
+    /** From the top. */
+    rows: readonly Midi[];
     meter: Meter;
     /** How many cells a bar is shown in: a line stands before each. */
     cells: StepCount;
@@ -43,9 +44,6 @@
   /** The space after each note, in pixels, which parts it from one that follows on its row. */
   const NOTE_GAP = 1;
 
-  const pitches = $derived(
-    Array.from({ length: rows.high - rows.low + 1 }, (_, i) => midi(rows.high - i)),
-  );
   const places = $derived(rollNames(sequence, meter));
 
   const total = $derived(sequence.events.length);
@@ -97,7 +95,7 @@
 
     for (let cell = 0; cell < (sequence.length / size) * cells; cell += 1) {
       paths[gridLine(cell, cells, meter)] +=
-        `M${String((cell * size) / cells)} 0V${String(pitches.length)}`;
+        `M${String((cell * size) / cells)} 0V${String(rows.length)}`;
     }
 
     return Object.entries(paths);
@@ -121,9 +119,9 @@
   class="notes"
   data-part={part}
   style:width="{sequence.length * stepWidth}px"
-  style:height="{pitches.length * rowHeight}px"
+  style:height="{rows.length * rowHeight}px"
 >
-  {#each pitches as pitch (pitch)}
+  {#each rows as pitch (pitch)}
     <div
       class="row"
       class:black={isBlackKey(pitch)}
@@ -131,7 +129,7 @@
       style:height="{rowHeight}px"
     ></div>
   {/each}
-  <svg viewBox="0 0 {sequence.length} {pitches.length}" preserveAspectRatio="none">
+  <svg viewBox="0 0 {sequence.length} {rows.length}" preserveAspectRatio="none">
     {#each lines as [kind, path] (kind)}
       <path data-line={kind} d={path} />
     {/each}
@@ -145,7 +143,7 @@
       <div
         class="slot"
         style:left="{event.start * stepWidth}px"
-        style:top="{(rows.high - event.pitch) * rowHeight}px"
+        style:top="{rows.indexOf(event.pitch) * rowHeight}px"
         style:width="{slotSteps * stepWidth}px"
         style:height="{rowHeight}px"
       >

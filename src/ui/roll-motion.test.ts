@@ -4,11 +4,12 @@ import type { NoteEvent, Sequence } from '$core/arrangement';
 import { midi } from '$core/theory';
 import { position, stepCount } from '$core/time';
 
+import { semitones } from './roll-fixtures';
 import { RollMotion } from './roll-motion.svelte.js';
 
 /** Two bars of triplets, rows of 10 pixels and a view of 200 by 200. */
 const SIZES = {
-  rows: { low: midi(36), high: midi(84) },
+  rows: semitones(36, 84),
   barSteps: stepCount(16),
   viewWidth: 200,
   viewHeight: 200,
@@ -54,4 +55,22 @@ test('a note between steps is of the bar it starts in', () => {
 
   // Just down to the lower note of bar 2: row 24 ends at 250.
   expect(scroller.scrollTop).toBe(50);
+});
+
+test('finds a note’s row by its place in the list, whatever keys the list holds', () => {
+  // As a drum roll's rows stand: by drum, not by pitch. The note's row is the second, at 10.
+  const rows = [midi(37), midi(38), midi(36)];
+  const events = [{ start: position(0), pitch: midi(38) }] as unknown as NoteEvent[];
+  const sequence: Sequence = { length: stepCount(16), events };
+  const scroller = scrollerOf(16 * SIZES.stepWidth, 490);
+  const view = { ...SIZES, rows, scroller, sequence, viewHeight: 10 };
+
+  scroller.style.height = '10px';
+  new RollMotion(
+    () => view,
+    () => null,
+    0,
+  ).changed();
+
+  expect(scroller.scrollTop).toBe(10);
 });

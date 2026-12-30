@@ -26,6 +26,7 @@ const CELLS: Readonly<Record<Part, StepCount>> = {
 
 /** The names of the pitch classes used here. */
 const NAMES: ReadonlyMap<number, string> = new Map([
+  [1, 'C#'],
   [2, 'D'],
   [4, 'E'],
 ]);
@@ -49,6 +50,10 @@ const bars = (count: number, ...events: NoteEvent[]): Sequence => ({
 });
 
 const layout = (sequence: Sequence) => printLayout(sequence, '4/4', CELLS);
+
+/** Every semitone from `high` down to `low`. */
+const down = (high: number, low: number) =>
+  Array.from({ length: high - low + 1 }, (_, i) => high - i);
 
 /** A part's notes on a line as "pitch from to". */
 function notesOn(line: PrintLine | undefined, part: Part): readonly string[] {
@@ -140,14 +145,20 @@ describe('printLayout', () => {
     ]);
   });
 
+  it('gives the drums a row for each drum that plays, in their order', () => {
+    const hits = [36, 38, 37].map((pitch, at) => note(at, 1, pitch, 'drums'));
+
+    expect(layout(bars(1, ...hits)).parts.get('drums')?.rows).toEqual([37, 38, 36]);
+  });
+
   it('takes a part’s rows and key names from the whole loop', () => {
     const { parts } = layout(bars(5, note(0, 4, 60), note(64, 4, 76), note(0, 4, 40, 'bass')));
     const chords = parts.get('chords');
 
-    expect(chords?.rows).toEqual({ low: 59, high: 77 });
+    expect(chords?.rows).toEqual(down(77, 59));
     expect([...(chords?.names.keys() ?? [])]).toEqual([60, 76]);
     expect(chords?.paces).toEqual([]);
-    expect(parts.get('bass')?.rows).toEqual({ low: 35, high: 46 });
+    expect(parts.get('bass')?.rows).toEqual(down(46, 35));
   });
 
   it('draws the lines of each part’s own cells, and one at the line’s end', () => {

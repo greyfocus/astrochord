@@ -13,6 +13,7 @@
   import BassPartBody from './BassPartBody.svelte';
   import ChordsPartBody from './ChordsPartBody.svelte';
   import type { Conductor } from './conductor.svelte.js';
+  import DrumGrid from './DrumGrid.svelte';
   import MoreRow from './MoreRow.svelte';
   import NoteList from './NoteList.svelte';
   import { partCells } from './part-cells.js';
@@ -44,7 +45,7 @@
   const { part, studio, conductor, actions, reveal, wide }: Props = $props();
 
   const meter = $derived(studio.settings.meter);
-  const cells = $derived(partCells(part, studio.parts.arp, meter));
+  const cells = $derived(partCells(part, studio.parts, meter));
   const on = $derived(studio.partsOn[part]);
   /** Whether there is anything of this part to show as notes. */
   const sounds = $derived(studio.chords.length > 0 && on);
@@ -66,7 +67,10 @@
 </script>
 
 {#snippet steps()}
-  {#if sounds}
+  {#if sounds && !isPitched(part)}
+    <h3>{STEPS_TITLE}</h3>
+    <DrumGrid sequence={studio.sequence} {meter} {cells} position={conductor.position} />
+  {:else if sounds && isPitched(part)}
     <h3>{STEPS_TITLE}</h3>
     <p class="hint">{stepsHint(cells, meter)}</p>
     <StepGrid
@@ -132,6 +136,8 @@
           reveal.moreOpen.bass = !reveal.moreOpen.bass;
         }}
       />
+    {:else}
+      {@render steps()}
     {/if}
   </fieldset>
   {#if !wide && sounds && isPitched(part)}

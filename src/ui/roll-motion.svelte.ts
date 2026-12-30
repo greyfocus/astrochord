@@ -4,7 +4,7 @@
  */
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { barsOf, notesInBar } from '$core/readout';
-import type { MidiRange } from '$core/theory';
+import type { Midi } from '$core/theory';
 import type { StepCount } from '$core/time';
 
 import { barView, beyond, firstBarOf, scrollFor, shownBarOf } from './roll-place.js';
@@ -15,7 +15,8 @@ import { RowFollow } from './row-follow.js';
 export interface RollLayout {
   readonly scroller: HTMLElement;
   readonly sequence: Sequence;
-  readonly rows: MidiRange;
+  /** From the top. */
+  readonly rows: readonly Midi[];
   readonly barSteps: StepCount;
   /** The scroller's sizes as last measured. */
   readonly viewWidth: number;
@@ -52,7 +53,7 @@ const down = ({ scroller, viewHeight, rulerHeight }: RollLayout): Stretch => ({
 });
 
 const rowOf = (roll: RollLayout, note: NoteEvent): Stretch => {
-  const from = (roll.rows.high - note.pitch) * roll.rowHeight;
+  const from = roll.rows.indexOf(note.pitch) * roll.rowHeight;
 
   return { from, to: from + roll.rowHeight };
 };
@@ -75,7 +76,7 @@ function showNotes(roll: RollLayout, bar: number): void {
     from: Math.min(...notes.map(({ from }) => from)),
     to: Math.max(...notes.map(({ to }) => to)),
   };
-  const content = (roll.rows.high - roll.rows.low + 1) * roll.rowHeight;
+  const content = roll.rows.length * roll.rowHeight;
 
   roll.scroller.scrollTo({ top: scrollFor(down(roll), span, content, fadeOf(roll.scroller)) });
 }
