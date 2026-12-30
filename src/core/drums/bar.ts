@@ -1,5 +1,5 @@
 /** One bar of drums: reading a written one, and the hits a bar gives. */
-import { METERS, beatLength, duration, position, stepCount, stepsPerBar } from '$core/time';
+import { METERS, cellsPerBeat, duration, position, stepCount, stepsPerBar } from '$core/time';
 import type { Duration, Meter, Position, StepCount } from '$core/time';
 
 import { BEAT_TABLE } from './beat-table';
@@ -7,10 +7,13 @@ import type { WrittenBeatId } from './beats';
 import { DRUMS } from './drums';
 import type { Drum, Strength } from './drums';
 
+/** What one drum plays in each cell of a bar, null for silence. */
+export type DrumRow = readonly (Strength | null)[];
+
 /** One bar on its own grid of cells: what each drum plays in each, null for silence. */
 export interface DrumBar {
   readonly cells: StepCount;
-  readonly rows: Readonly<Partial<Record<Drum, readonly (Strength | null)[]>>>;
+  readonly rows: Readonly<Partial<Record<Drum, DrumRow>>>;
 }
 
 /** A hit of the bar; places are exact divisions, as ADR 0028 asks. */
@@ -29,7 +32,7 @@ const STRENGTHS: Readonly<Partial<Record<string, Strength>>> = {
 
 export function writtenBar(beat: WrittenBeatId, meter: Meter): DrumBar {
   let cells = 0;
-  const rows: Partial<Record<Drum, readonly (Strength | null)[]>> = {};
+  const rows: Partial<Record<Drum, DrumRow>> = {};
 
   for (const line of BEAT_TABLE[beat].trim().split('\n')) {
     const [drum, ...bars] = line.trim().split(/\s{2,}/);
@@ -48,8 +51,7 @@ const strikes = (bar: DrumBar, drum: Drum, at: number): boolean => Boolean(bar.r
 
 /** The cells an open hat rings for: up to the next hat, a beat at most, never past the bar. */
 function ringCells(bar: DrumBar, from: number, meter: Meter): number {
-  const beat = (bar.cells * beatLength(meter)) / stepsPerBar(meter);
-  const most = Math.min(beat, bar.cells - from);
+  const most = Math.min(cellsPerBeat(bar.cells, meter), bar.cells - from);
   let cells = 1;
 
   while (cells < most && !strikes(bar, 'open', from + cells)) {
