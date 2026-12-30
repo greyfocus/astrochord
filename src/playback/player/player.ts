@@ -3,11 +3,11 @@ import type { Level, Shape } from '$core/sound';
 import { position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
-import type { Channel } from './channels';
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
-import { joiningNotes, stepNotes, toNote } from './handover';
+import { stepNotes, toNote } from './handover';
 import { LevelChanges, type Mix } from './levels';
 import { changedUnder, playheadAt } from './playhead';
+import { carryOn, handRest, joinBar } from './rejoin';
 import { runFrom, tailFrom } from './run';
 import type { Run } from './run';
 import {
@@ -122,7 +122,7 @@ export class Player {
     run.sequence = sequence;
     run.byStep = groupByStep(sequence);
     run.nextStep = firstStepAtOrAfter(run.timeline, now);
-    this.carryOn(run, { changed, now, retimed });
+    carryOn(this.engine, run, { changed, now, retimed });
     this.schedule();
   }
 
@@ -151,7 +151,7 @@ export class Player {
 
     run.nextStep = next;
 
-    const tail = [...carried, ...this.handRest(run, now, next)];
+    const tail = [...carried, ...handRest(this.engine, run, now, next)];
     const timeline = retime(run.timeline, next, secondsPerStep(tempo));
 
     const at = stepTime(timeline, next);
@@ -183,8 +183,8 @@ export class Player {
     run.timeline = retime(run.timeline, next, secondsPerStep(tempo));
     run.nextStep = next;
     run.rejoinAt = rejoinAt;
-    this.handRest(run, now, next);
-    this.joinBar(run, { since: step(0), before: rejoinAt, parts: null });
+    handRest(this.engine, run, now, next);
+    joinBar(this.engine, run, { since: step(0), before: rejoinAt, parts: null });
     this.schedule();
   }
 
@@ -293,85 +293,6 @@ export class Player {
   }
 
   /**
-   * After the cancel at `now`: the changed parts are released and join at the
-   * next step, and the notes still to come in this step are handed over. The
-   * other parts get back the rest of the bar joined at a step still ahead,
-   * which the cancel dropped. In a step whose tempo changed, every part joins
-   * anew at the next step, from the new sequence.
-   */
-  private carryOn(
-    run: Run,
-    edit: {
-      readonly changed: ReadonlySet<Channel>;
-      readonly now: Seconds;
-      readonly retimed: boolean;
-    },
-  ): void {
-    const { changed, now, retimed } = edit;
-    const cancel = cancelPoint(now);
-
-    for (const channel of changed) this.engine.releaseAll(now, channel);
-
-    this.handRest(run, now, retimed ? run.nextStep : null);
-
-    if (retimed) {
-      const before = stepTime(run.timeline, run.nextStep);
-
-      this.joinBar(run, { since: step(0), before, parts: null });
-
-      return;
-    }
-
-    for (const note of run.joined) {
-      if (note.time >= cancel && !changed.has(note.channel)) this.engine.play(note);
-    }
-
-    this.joinBar(run, { since: step(0), before: cancel, parts: changed });
-  }
-
-  /**
-   * Hands over the notes of the step sounding now that are still to come, if the next step to
-   * hand over is past it; exactly on a step, `schedule` hands them all over. One that runs past
-   * the step `cut` is given only up to it. Returns them.
-   */
-  private handRest(run: Run, now: Seconds, cut: Step | null): readonly SoundNote[] {
-    const current = stepAt(run.timeline, now);
-
-    if (current === null || current >= run.nextStep) return [];
-
-    const rest = stepNotes(run, run.timeline, current, cut).filter(
-      (note) => note.time >= cancelPoint(now),
-    );
-
-    for (const note of rest) this.engine.play(note);
-
-    return rest;
-  }
-
-  /**
-   * Strikes again at the next step what covers it but began earlier in its bar (see
-   * `joiningNotes`), of the `parts` given (all when null). The other parts keep their notes in
-   * `run.joined`.
-   */
-  private joinBar(
-    run: Run,
-    join: {
-      readonly since: Step;
-      readonly before: Seconds;
-      readonly parts: ReadonlySet<Channel> | null;
-    },
-  ): void {
-    const { since, before, parts } = join;
-    const all = joiningNotes(run, run.timeline, { at: run.nextStep, since, before });
-    const joined = all.filter((note) => parts === null || parts.has(note.channel));
-
-    joined.forEach((note) => {
-      this.engine.play(note);
-    });
-    run.joined = [...run.joined.filter((n) => parts !== null && !parts.has(n.channel)), ...joined];
-  }
-
-  /**
    * Skips the steps a long gap between ticks left behind: the notes still to come in the current
    * one are handed over, and what still sounds of the bar is joined. Without a gap, or with a
    * sound not loaded, it does nothing.
@@ -383,8 +304,8 @@ export class Player {
     if (skipped >= first || this.refusal(run.sequence) !== null) return;
 
     run.nextStep = first;
-    this.handRest(run, now, null);
-    this.joinBar(run, { since: skipped, before: cancelPoint(now), parts: null });
+    handRest(this.engine, run, now, null);
+    joinBar(this.engine, run, { since: skipped, before: cancelPoint(now), parts: null });
   }
 
   /**
