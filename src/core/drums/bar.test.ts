@@ -53,9 +53,14 @@ describe('hitsOf', () => {
     ['4/4', 'x...............', 4],
     ['3/4', 'x...........', 4],
     ['6/8', 'x...........', 6],
-  ] as const)('rings an open hat on its own for a beat in %s', (meter, open, length) => {
-    expect(openHats(bar({ open }), meter)).toEqual([[0, length]]);
-  });
+    ['4/4', 'x...........', 4],
+    ['3/4', 'x........', 4],
+  ] as const)(
+    'rings an open hat on its own for a beat in %s, written %s',
+    (meter, open, length) => {
+      expect(openHats(bar({ open }), meter)).toEqual([[0, length]]);
+    },
+  );
 
   it('rings an open hat no further than the bar', () => {
     expect(openHats(bar({ open: '...............x' }), '4/4')).toEqual([[15, 1]]);

@@ -12,6 +12,11 @@ export function countLength(meter: Meter): StepCount {
   return COUNT_LENGTH_BY_METER[meter];
 }
 
+/** How many of the `cells` a bar is shown in make up one beat. */
+export function cellsPerBeat(cells: StepCount, meter: Meter): StepCount {
+  return stepCount((cells * beatLength(meter)) / stepsPerBar(meter));
+}
+
 /** How many of the `cells` a bar is shown in make up one count. */
 export function cellsPerCount(cells: StepCount, meter: Meter): StepCount {
   return stepCount((cells * countLength(meter)) / stepsPerBar(meter));
