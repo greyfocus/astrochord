@@ -1,7 +1,7 @@
 # 0038. Drums are notes on fixed keys
 
 - **Date:** 2026-12-30
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amends:** ADR 0022 (what a kit is, how its notes end, and what
   replaces a sound), ADR 0024 and ADR 0028 (drum hits are neither
   released nor joined again by an edit), ADR 0027 (the damper rule does
