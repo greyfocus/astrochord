@@ -10,16 +10,14 @@ import { DEFAULT_STATE } from '$state/saved';
 
 import { applyIdea } from './idea';
 import { openLoop } from './open';
+import { setArp, setBass, setChordPart } from './part-changes';
 import {
   add,
   move,
   remove,
   select,
   sessionFrom,
-  setArp,
-  setBass,
   setChordKind,
-  setChordPart,
   setKeyboardOpen,
   setLevel,
   setMeter,
@@ -50,7 +48,8 @@ const A: LoopContent = {
     chords: { ...DEFAULT_PARTS.chords, pattern: 'ballad', sound: soundId('pad') },
     arp: { ...DEFAULT_PARTS.arp, on: true, sound: soundId('pluck'), seed: 7 },
     bass: { ...DEFAULT_PARTS.bass, on: true, sound: soundId('low'), seed: 8 },
-    levels: { chords: level(10), arp: level(20), bass: level(30) },
+    drums: { ...DEFAULT_PARTS.drums, on: true, sound: soundId('dusty-kit') },
+    levels: { chords: level(10), arp: level(20), bass: level(30), drums: level(40) },
     shapes: { chords: 'soft', arp: 'short', bass: 'long-tail' },
   },
 };
@@ -67,7 +66,10 @@ function busy(): Session {
     progression: [one, four, five],
     keyboardOpen: true,
     settings: { ...DEFAULT_STATE.settings, tonic: pitchClass(noteName('D')), meter: '3/4' },
-    parts: { ...DEFAULT_PARTS, levels: { chords: level(50), arp: level(60), bass: level(70) } },
+    parts: {
+      ...DEFAULT_PARTS,
+      levels: { chords: level(50), arp: level(60), bass: level(70), drums: level(80) },
+    },
   });
 }
 

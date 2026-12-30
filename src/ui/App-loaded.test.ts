@@ -64,6 +64,14 @@ const CHANGES: readonly [string, (screen: Screen) => Promise<void>][] = [
     },
   ],
   [
+    'drums',
+    async (screen) => {
+      await openLane(screen, 'drums');
+      await screen.getByRole('switch', { name: 'Drums', exact: true }).click();
+      await closeDetail(screen);
+    },
+  ],
+  [
     'chord rhythm',
     async (screen) => {
       await openLane(screen, 'chords');

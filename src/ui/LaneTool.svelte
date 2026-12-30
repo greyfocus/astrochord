@@ -43,7 +43,8 @@
     width: var(--tool-width);
     height: var(--touch-target);
     margin-right: calc(var(--place) * var(--tool-width));
-    padding: var(--space-xs) 0 0;
+    /* A short wide window has lower lane heads, which the box must not reach past. */
+    padding: var(--tool-box-top, var(--space-xs)) 0 0;
     border: 0;
     background: none;
     color: var(--part);
@@ -56,7 +57,7 @@
     align-items: center;
     justify-content: center;
     width: 2.5rem;
-    height: 1.75rem;
+    height: var(--tool-box-height, 1.75rem);
     border: 1px solid var(--key-edge);
     border-radius: 0.4rem;
     background: color-mix(in srgb, var(--border) 60%, var(--lane));

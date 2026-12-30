@@ -1,21 +1,18 @@
 // What the engine makes of each note's envelope, rendered offline and measured (ADR 0032).
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { DEFAULT_ARP } from '$core/arpeggio';
-import { arrangeProgression } from '$core/arrangement';
 import { velocity } from '$core/sound';
 import type { Envelope, SoundId } from '$core/sound';
-import { midi, noteName, scaleChords } from '$core/theory';
-import { DEFAULT_METER, MS_PER_SECOND, bpm, seconds } from '$core/time';
+import { midi } from '$core/theory';
+import { MS_PER_SECOND, bpm, seconds } from '$core/time';
 import type { Seconds } from '$core/time';
-import { voiceProgression } from '$core/voicing';
 import { ManualTicker } from '$playback/fake-engine';
 import { Player, TICK_INTERVAL_MS } from '$playback/player';
 import type { SoundEngine, SoundNote } from '$playback/player';
-import { ELECTRIC_PIANO, SYNTH_SOUNDS } from '$playback/synth-catalogue';
+import { ELECTRIC_PIANO, ROOM_KIT, SYNTH_SOUNDS } from '$playback/synth-catalogue';
 import { VoiceStock } from '$playback/synth-sounds';
 
-import { ownEnvelope } from './sound-loops-fixtures.js';
+import { fastestLoop, ownEnvelope } from './sound-loops-fixtures.js';
 import {
   RENDER_TIMEOUT_MS,
   SAMPLE_RATE,
@@ -253,23 +250,6 @@ describe.each(SYNTH_SOUNDS)('$name', ({ id }) => {
   });
 });
 
-/** The fastest arpeggio over two bars of block chords, all in the electric piano. */
-function fastestLoop() {
-  const [sound] = SYNTH_SOUNDS.filter(({ id }) => id === ELECTRIC_PIANO);
-
-  if (sound === undefined) throw new Error('no electric piano');
-
-  const chords = scaleChords(noteName('C'), 'major', 'seventh').slice(0, 2);
-
-  return arrangeProgression({
-    chords,
-    voicings: voiceProgression(chords, { style: 'spread', voiceLeading: true, range: sound.range }),
-    meter: DEFAULT_METER,
-    chordPart: { sound, pattern: 'pulse' },
-    arp: { sound, settings: { ...DEFAULT_ARP, rate: '1/32', octaves: 3, gate: 'long' }, seed: 1 },
-  });
-}
-
 test(
   'the longest release keeps no more than 60 voices out on the fastest loop',
   async () => {
@@ -311,3 +291,21 @@ test(
   },
   RENDER_TIMEOUT_MS,
 );
+
+// Until the kits have their sound, their notes are heard by nobody, and stop nothing.
+test('a kit loads, and its notes make no sound', async () => {
+  const kick = { ...single(ELECTRIC_PIANO, midi(36), LENGTH), sound: ROOM_KIT };
+  const context = offline(LENGTH);
+  const engine = engineOn(context);
+
+  await engine.load(ROOM_KIT);
+  expect(engine.isLoaded(ROOM_KIT)).toBe(true);
+  engine.play(kick);
+  engine.releaseAll(seconds(0));
+  engine.cancelFrom(seconds(0));
+
+  expect(peak(await samplesOf(context))).toBe(0);
+
+  engine.unload(ROOM_KIT);
+  expect(engine.isLoaded(ROOM_KIT)).toBe(false);
+});

@@ -55,7 +55,8 @@ describe('the saved record', () => {
         // Without Lift in the record, four bars would load with it off.
         arp: { ...DEFAULT_PARTS.arp, on: true, octaves: 2, bars: 4, lift: true },
         bass: { ...DEFAULT_PARTS.bass, on: true, pattern: 'walking' },
-        levels: { chords: level(80), arp: level(0), bass: level(40) },
+        drums: { ...DEFAULT_PARTS.drums, on: true, beat: 'funk' },
+        levels: { chords: level(80), arp: level(0), bass: level(40), drums: level(20) },
         shapes: { ...DEFAULT_PARTS.shapes, bass: 'long-tail' },
       },
       keyboardOpen: true,

@@ -13,7 +13,7 @@ import {
   type SoundEngine,
   type SoundNote,
 } from '$playback/player';
-import { SYNTH_CATALOGUE } from '$playback/synth-catalogue';
+import { SYNTH_CATALOGUE, SYNTH_KITS } from '$playback/synth-catalogue';
 import { createLimiter, type Limiter } from './limiter';
 import { Ringing } from './ringing';
 import { VoiceStock } from './voice-stock';
@@ -30,6 +30,11 @@ const OUTPUT_GAIN = 0.48;
 /** How long a channel takes to reach a new gain, so that it does not click. */
 const GAIN_RAMP_SECONDS = 0.02;
 
+/** The voices of a sound, null for a kit, which has none; undefined for an unknown sound. */
+function voicesOf(sound: SoundId): VoiceFactory | null | undefined {
+  return SYNTH_KITS.some(({ id }) => id === sound) ? null : VOICES.get(sound);
+}
+
 interface Active {
   readonly ringing: Ringing<Voice>;
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -37,7 +42,7 @@ interface Active {
 
 class SynthEngine implements SoundEngine {
   readonly defaultSound = SYNTH_CATALOGUE.fallback;
-  private readonly loaded = new Map<SoundId, VoiceFactory>();
+  private readonly loaded = new Map<SoundId, VoiceFactory | null>();
   private readonly channels = new Map<Channel, Gain>();
   private readonly stock = new VoiceStock<SoundId, Voice>();
   private readonly active = new Map<number, Active>();
@@ -60,7 +65,7 @@ class SynthEngine implements SoundEngine {
   }
 
   load(sound: SoundId, options: LoadOptions = {}): Promise<void> {
-    const factory = VOICES.get(sound);
+    const factory = voicesOf(sound);
 
     if (factory === undefined) {
       return Promise.reject(new Error(`Unknown sound: ${sound}`));
@@ -71,7 +76,8 @@ class SynthEngine implements SoundEngine {
     }
 
     this.loaded.set(sound, factory);
-    this.stock.add(sound, factory.create);
+
+    if (factory !== null) this.stock.add(sound, factory.create);
     options.onProgress?.(1);
 
     return Promise.resolve();
@@ -129,6 +135,9 @@ class SynthEngine implements SoundEngine {
     if (factory === undefined) {
       throw new Error(`Sound not loaded: ${note.sound}`);
     }
+
+    // A kit has no sound of its own yet: its notes are left out.
+    if (factory === null) return;
 
     const handle = this.nextHandle++;
     const voice = this.stock.take(note.sound);

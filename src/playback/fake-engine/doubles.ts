@@ -65,3 +65,12 @@ export const TEST_BASS: SoundInfo = {
   envelope: { attack: seconds(0.015), decay: seconds(0.6), sustain: 0.7, release: seconds(0.1) },
   range: { low: midi(28), high: midi(84) },
 };
+
+/** A kit for tests, so the drums have a sound of their own. */
+export const TEST_KIT: SoundInfo = {
+  ...TEST_SOUND,
+  id: soundId('test-kit'),
+  name: 'Test kit',
+  family: 'acoustic-kit',
+  envelope: { attack: seconds(0.001), decay: seconds(0.3), sustain: 0, release: seconds(0.1) },
+};

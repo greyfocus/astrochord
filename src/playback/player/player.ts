@@ -21,7 +21,7 @@ import {
   stepTime,
 } from './schedule';
 import type { Timeline } from './schedule';
-import { NATURAL_SHAPES, envelopeFor } from './shapes';
+import { NATURAL_SHAPES, envelopeFor, shapeOf } from './shapes';
 import type { Shapes } from './shapes';
 
 export type PlayOutcome = 'started' | 'empty' | 'not-loaded';
@@ -259,7 +259,7 @@ export class Player {
   /** A run whose notes take the shape their part has when they are handed over. */
   private runFrom(sequence: Sequence, timeline: Timeline, tail: readonly SoundNote[]): Run {
     const envelopeOf = (event: NoteEvent) =>
-      envelopeFor(this.engine.sounds(), event, this.shapes[event.part]);
+      envelopeFor(this.engine.sounds(), event, shapeOf(this.shapes, event.part));
 
     return runFrom(sequence, timeline, { envelopeOf, tail });
   }

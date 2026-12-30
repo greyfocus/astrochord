@@ -245,6 +245,10 @@
     fill: var(--print-bass);
   }
 
+  [data-part='drums'] .note {
+    fill: var(--print-drums);
+  }
+
   .row {
     stroke: var(--print-step);
     stroke-width: 0.25;

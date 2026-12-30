@@ -30,7 +30,8 @@
     on: boolean;
     notice: string | null;
     sound: SoundInfo;
-    shape: Shape;
+    /** Null for the drums, which have none. */
+    shape: Shape | null;
     /** Which of the part's details is open. */
     side: PartSide | null;
     /** Whether an open sheet concerns something else. */
@@ -113,7 +114,7 @@
 <style>
   /* One cell, which the button fills and the others lie over. */
   .lane {
-    --head-height: 2.25rem;
+    --head-height: var(--lane-head-height, 2.25rem);
     --head-padding: calc((var(--head-height) - 1lh) / 2);
     font-size: var(--small-text);
     display: grid;

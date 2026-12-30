@@ -1,12 +1,12 @@
-import type { Part } from '$core/arrangement';
+import type { Part, PitchedPart } from '$core/arrangement';
 import { normaliseRef, sameRefs } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
 import { sameShape } from '$core/sound';
 import type { Level, Shape } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
-import { DEFAULT_PARTS, sameShapes } from '$state/parts';
-import type { ArpPartSettings, BassPartSettings, ChordPartSettings, Parts } from '$state/parts';
+import { DEFAULT_PARTS, sameDrums, sameShapes } from '$state/parts';
+import type { Parts } from '$state/parts';
 import {
   addChord,
   barAfterMove,
@@ -58,7 +58,7 @@ function withSettings(session: Session, change: Partial<Settings>): Session {
 }
 
 /** A change to a part; `change` names the parts it changes. */
-function changeParts(session: Session, change: Partial<Parts>): Session {
+export function changeParts(session: Session, change: Partial<Parts>): Session {
   const { saved } = session;
 
   return {
@@ -104,26 +104,6 @@ export function setChordKind(session: Session, chordKind: ChordKind): Session {
   return withSettings(session, { chordKind });
 }
 
-export function setChordPart(session: Session, change: Partial<ChordPartSettings>): Session {
-  const { chords } = session.saved.parts;
-
-  return differs(chords, change)
-    ? changeParts(session, { chords: { ...chords, ...change } })
-    : session;
-}
-
-export function setArp(session: Session, change: Partial<ArpPartSettings>): Session {
-  const { arp } = session.saved.parts;
-
-  return differs(arp, change) ? changeParts(session, { arp: { ...arp, ...change } }) : session;
-}
-
-export function setBass(session: Session, change: Partial<BassPartSettings>): Session {
-  const { bass } = session.saved.parts;
-
-  return differs(bass, change) ? changeParts(session, { bass: { ...bass, ...change } }) : session;
-}
-
 export function setLevel(session: Session, part: Part, level: Level): Session {
   const { levels } = session.saved.parts;
 
@@ -132,7 +112,7 @@ export function setLevel(session: Session, part: Part, level: Level): Session {
     : changeParts(session, { levels: { ...levels, [part]: level } });
 }
 
-export function setShape(session: Session, part: Part, shape: Shape): Session {
+export function setShape(session: Session, part: PitchedPart, shape: Shape): Session {
   const { shapes } = session.saved.parts;
 
   return sameShape(shapes[part], shape)
@@ -246,6 +226,7 @@ export function startAgain(session: Session): Session {
     differs(parts.chords, DEFAULT_PARTS.chords) ||
     differs(parts.arp, DEFAULT_PARTS.arp) ||
     differs(parts.bass, DEFAULT_PARTS.bass) ||
+    !sameDrums(parts.drums, DEFAULT_PARTS.drums) ||
     differs(parts.levels, DEFAULT_PARTS.levels) ||
     !sameShapes(parts.shapes, DEFAULT_PARTS.shapes);
 

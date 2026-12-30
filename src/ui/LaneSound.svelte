@@ -14,21 +14,24 @@
     part: Part;
     on: boolean;
     sound: SoundInfo;
-    shape: Shape;
+    /** Null for the drums, which draw their kit's own fall. */
+    shape: Shape | null;
     /** Whether the part's sound is open. */
     expanded: boolean;
     onopen: (opener: HTMLElement) => void;
   }
 
   const { part, on, sound, shape, expanded, onopen }: Props = $props();
+
+  const envelope = $derived(shape === null ? sound.envelope : envelopeOf(shape, sound.envelope));
 </script>
 
 <LaneTool
   place={1}
   onpress={onopen}
   data-focus-key={soundKey(part)}
-  aria-label={soundButtonLabel(part, sound.name, shapeName(shape))}
+  aria-label={soundButtonLabel(part, sound.name, shape === null ? null : shapeName(shape))}
   aria-expanded={expanded}
 >
-  <EnvelopeGlyph envelope={envelopeOf(shape, sound.envelope)} quiet={!on} />
+  <EnvelopeGlyph {envelope} quiet={!on} />
 </LaneTool>

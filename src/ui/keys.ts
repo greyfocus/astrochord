@@ -1,4 +1,4 @@
-import type { Part } from '$core/arrangement';
+import type { PitchedPart } from '$core/arrangement';
 import { SEMITONES_PER_OCTAVE, displayName, midi, noteName, pitchName } from '$core/theory';
 import type { Midi, MidiRange } from '$core/theory';
 import type { VoicedNote } from '$core/voicing';
@@ -21,7 +21,7 @@ export type PairRole = 'stay' | 'leave' | 'arrive';
 /** How one key is marked: the parts lighting it (space-separated), the part it is outlined for, and its role in a pair. */
 export interface KeyMark {
   readonly lit?: string | undefined;
-  readonly outline?: Part;
+  readonly outline?: PitchedPart;
   readonly pair?: PairRole;
 }
 

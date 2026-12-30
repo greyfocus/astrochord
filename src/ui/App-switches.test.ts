@@ -54,9 +54,9 @@ function record({ on, degrees = FOUR, tonic = 0, seventh = false }: Saved) {
   };
 }
 
-const BOTH_ON = { chords: true, arp: true, bass: false };
-const ARP_ONLY = { chords: false, arp: true, bass: false };
-const NONE = { chords: false, arp: false, bass: false };
+const BOTH_ON = { chords: true, arp: true, bass: false, drums: false };
+const ARP_ONLY = { chords: false, arp: true, bass: false, drums: false };
+const NONE = { chords: false, arp: false, bass: false, drums: false };
 
 async function mount(saved: Saved, size: readonly [number, number] = [414, 896]) {
   await page.viewport(...size);
@@ -107,7 +107,9 @@ test('switching the chord part off while playing leaves the arpeggio sounding', 
 });
 
 test('with every part off the loop plays on and the stage says so', async () => {
-  const { s, screen } = await mount({ on: { chords: true, arp: false, bass: false } });
+  const { s, screen } = await mount({
+    on: { chords: true, arp: false, bass: false, drums: false },
+  });
 
   await play(screen);
   s.tickThrough(0, START_DELAY + 0.2);

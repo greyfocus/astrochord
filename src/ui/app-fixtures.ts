@@ -9,7 +9,13 @@ import type { Degree, Midi } from '$core/theory';
 import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedChord } from '$core/voicing';
-import { TEST_BASS, TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
+import {
+  TEST_BASS,
+  TEST_KIT,
+  TEST_SOUND,
+  TEST_SOUND_2,
+  rig as playbackRig,
+} from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { DEFAULT_STATE, STORAGE_KEY } from '$state/saved';
 import type { KeyValueStore } from '$state/saved';
@@ -22,8 +28,13 @@ import { Studio } from './studio.svelte.js';
 
 /** The test catalogue: the chord part's sound is also the fallback, the other parts have their own. */
 export const TEST_CATALOGUE: SoundCatalogue = {
-  sounds: [TEST_SOUND, TEST_SOUND_2, TEST_BASS],
-  defaults: { chords: TEST_SOUND.id, arp: TEST_SOUND_2.id, bass: TEST_BASS.id },
+  sounds: [TEST_SOUND, TEST_SOUND_2, TEST_BASS, TEST_KIT],
+  defaults: {
+    chords: TEST_SOUND.id,
+    arp: TEST_SOUND_2.id,
+    bass: TEST_BASS.id,
+    drums: TEST_KIT.id,
+  },
   fallback: TEST_SOUND.id,
 };
 
@@ -72,7 +83,9 @@ export async function openLane(screen: Screen, part: Part): Promise<void> {
 
 /** Opens a part's sound with the button on its lane. */
 export async function openSound(screen: Screen, part: Part): Promise<void> {
-  const name = new RegExp(`^${{ chords: 'Chord', arp: 'Arp', bass: 'Bass' }[part]} sound`);
+  const name = new RegExp(
+    `^${{ chords: 'Chord', arp: 'Arp', bass: 'Bass', drums: 'Drum' }[part]} sound`,
+  );
 
   await screen.getByRole('button', { name }).click();
 }

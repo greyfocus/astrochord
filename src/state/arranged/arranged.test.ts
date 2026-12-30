@@ -28,11 +28,21 @@ function sound(id: string, low: number, high: number): SoundInfo {
 }
 
 const KEYS = sound('keys', 36, 96);
-const SOUNDS = { chords: KEYS, arp: sound('pluck', 48, 96), bass: sound('low', 28, 60) };
+const SOUNDS = {
+  chords: KEYS,
+  arp: sound('pluck', 48, 96),
+  bass: sound('low', 28, 60),
+  drums: { ...sound('kit', 36, 51), family: 'lofi-kit' as const },
+};
 
 const CATALOGUE: SoundCatalogue = {
   sounds: Object.values(SOUNDS),
-  defaults: { chords: KEYS.id, arp: SOUNDS.arp.id, bass: SOUNDS.bass.id },
+  defaults: {
+    chords: KEYS.id,
+    arp: SOUNDS.arp.id,
+    bass: SOUNDS.bass.id,
+    drums: SOUNDS.drums.id,
+  },
   fallback: KEYS.id,
 };
 

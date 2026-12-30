@@ -28,7 +28,7 @@ function quieter(studio: Studio, sound = studio.parts.chords.sound): LoopContent
     parts: {
       ...parts,
       chords: { ...parts.chords, sound },
-      levels: { chords: level(20), arp: level(50), bass: level(80) },
+      levels: { chords: level(20), arp: level(50), bass: level(80), drums: level(60) },
     },
   };
 }

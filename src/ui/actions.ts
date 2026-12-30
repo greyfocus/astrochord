@@ -1,6 +1,6 @@
 import { tick } from 'svelte';
 
-import type { Part } from '$core/arrangement';
+import type { Part, PitchedPart } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Idea } from '$core/ideas';
 import type { Preset, PresetStyle } from '$core/presets';
@@ -8,7 +8,12 @@ import type { Level, Shape, SoundId } from '$core/sound';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
-import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
+import type {
+  ArpPartSettings,
+  BassPartSettings,
+  ChordPartSettings,
+  DrumPartSettings,
+} from '$state/parts';
 import { followMeter, followMove, followRemoval, isFull } from '$state/progression';
 import { holdsLoop, holdsParts } from '$state/session';
 
@@ -133,13 +138,19 @@ export class Actions {
     });
   };
 
+  changeDrums = (change: Partial<DrumPartSettings>): void => {
+    this.whenChanged(this.studio.setDrums(change), () => {
+      this.conductor.partsChanged();
+    });
+  };
+
   changeLevel = (part: Part, level: Level): void => {
     this.whenChanged(this.studio.setLevel(part, level), () => {
       this.conductor.levelChanged(part);
     });
   };
 
-  changeShape = (part: Part, shape: Shape): void => {
+  changeShape = (part: PitchedPart, shape: Shape): void => {
     this.whenChanged(this.studio.setShape(part, shape), () => {
       this.conductor.shapesChanged();
     });
@@ -151,6 +162,7 @@ export class Actions {
       chords: this.changeChordPart,
       arp: this.changeArp,
       bass: this.changeBass,
+      drums: this.changeDrums,
     };
 
     changers[part](change);

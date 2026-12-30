@@ -1,3 +1,4 @@
+import { isKit } from '$core/sound';
 import type { SoundId, SoundInfo } from '$core/sound';
 
 import type { Part } from './parts';
@@ -17,20 +18,29 @@ function find(catalogue: SoundCatalogue, id: SoundId): SoundInfo {
   return found;
 }
 
+/** The sounds a part may play: kits for the drums, the others for the rest. */
+export function soundsFor(catalogue: SoundCatalogue, part: Part): readonly SoundInfo[] {
+  return catalogue.sounds.filter((sound) => isKit(sound) === (part === 'drums'));
+}
+
 /**
- * The sound a part plays: the saved one if the catalogue has it, the part's
- * default when none was saved, otherwise the fallback, flagged as replaced.
+ * The sound a part plays: the saved one if the part may play it, the part's default when none was
+ * saved, otherwise a replacement, flagged as such: the fallback, or for the drums their default.
  */
 export function chooseSound(
   catalogue: SoundCatalogue,
   part: Part,
   saved: SoundId | null,
 ): { readonly sound: SoundInfo; readonly replaced: boolean } {
-  if (saved === null) return { sound: find(catalogue, catalogue.defaults[part]), replaced: false };
+  const usual = catalogue.defaults[part];
 
-  const known = catalogue.sounds.find((s) => s.id === saved);
+  if (saved === null) return { sound: find(catalogue, usual), replaced: false };
+
+  const known = soundsFor(catalogue, part).find((s) => s.id === saved);
 
   if (known !== undefined) return { sound: known, replaced: false };
 
-  return { sound: find(catalogue, catalogue.fallback), replaced: true };
+  const instead = part === 'drums' ? usual : catalogue.fallback;
+
+  return { sound: find(catalogue, instead), replaced: true };
 }

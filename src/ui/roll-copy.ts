@@ -17,12 +17,14 @@ import {
 } from '$core/time';
 import type { Duration, Meter, Position, StepCount } from '$core/time';
 
+import { DRUM_HEADING } from './drum-copy.js';
 import { GAP_NAMES } from './views-copy.js';
 
 const ROLL_TITLES: Readonly<Record<Part, string>> = {
   chords: 'Chord notes',
   arp: 'Arp notes',
   bass: 'Bass notes',
+  drums: `${DRUM_HEADING} notes`,
 };
 
 export const rollTitle = (part: Part): string => ROLL_TITLES[part];

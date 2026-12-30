@@ -14,6 +14,8 @@ import type { VoicedChord, VoicedNote } from '$core/voicing';
 import { chordPartEvents } from './chord-part';
 import type { ChordPartInput } from './chord-part';
 import { damped } from './damper';
+import { drumEvents } from './drum-part';
+import type { DrumPartInput } from './drum-part';
 import { ARTICULATION, byStartPartPitch } from './events';
 import type { NoteEvent, Sequence } from './events';
 
@@ -91,6 +93,8 @@ interface ArrangementInput {
   readonly arp: ArpPartInput | null;
   /** Absent or null plays no bass. */
   readonly bass?: BassPartInput | null;
+  /** Absent or null plays no drums. */
+  readonly drums?: DrumPartInput | null;
 }
 
 function arpEvents(input: ArrangementInput, chord: VoicedChord, bar: number): readonly NoteEvent[] {
@@ -125,11 +129,11 @@ function bassEvents(input: ArrangementInput): readonly NoteEvent[] {
 
 /**
  * One bar per chord: its voicing played with the pattern, and the arpeggio of
- * the chord beside it, over the bass line. A part that is off has no events; the loop keeps its
+ * the chord beside it, over the bass line and the drums. A part that is off has no events; the loop keeps its
  * length. The damper rule of ADR 0022 is applied to the result.
  */
 export function arrangeProgression(input: ArrangementInput): Sequence {
-  const { chords, voicings, meter, chordPart } = input;
+  const { chords, voicings, meter, chordPart, drums = null } = input;
 
   if (chords.length !== voicings.length) {
     throw new RangeError(`${String(chords.length)} chords but ${String(voicings.length)} voicings`);
@@ -139,6 +143,7 @@ export function arrangeProgression(input: ArrangementInput): Sequence {
     ...(chordPart === null ? [] : chordPartEvents(voicings, meter, chordPart)),
     ...chords.flatMap((chord, bar) => arpEvents(input, chord, bar)),
     ...bassEvents(input),
+    ...(drums === null ? [] : drumEvents(drums, chords.length, meter)),
   ];
 
   return {

@@ -69,6 +69,7 @@ test('the third lane says the bass is off, and its dot is named for it', async (
     'lane-chords',
     'lane-arp',
     'lane-bass',
+    'lane-drums',
   ]);
 });
 

@@ -10,11 +10,11 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 
 import { applyIdea } from './idea';
+import { setChordPart } from './part-changes';
 import {
   clear,
   replaceProgression,
   sessionFrom,
-  setChordPart,
   setLevel,
   setShape,
   startAgain,

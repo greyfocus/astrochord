@@ -25,6 +25,9 @@ const RANGES: Readonly<Record<SoundFamily, readonly [number, number]>> = {
   pad: [36, 84],
   pluck: [48, 96],
   bass: [28, 84],
+  'acoustic-kit': [36, 51],
+  'electronic-kit': [36, 51],
+  'lofi-kit': [36, 51],
 };
 
 function soundOf(family: SoundFamily): SoundInfo {

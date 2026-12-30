@@ -4,6 +4,7 @@ import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { MAX_CHORDS } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
+import { setArp, setBass, setChordPart } from './part-changes';
 import {
   add,
   clear,
@@ -11,10 +12,7 @@ import {
   remove,
   select,
   sessionFrom,
-  setArp,
-  setBass,
   setChordKind,
-  setChordPart,
   setLevel,
   setMeter,
   setScale,
@@ -212,6 +210,7 @@ describe('setLevel', () => {
       chords: FULL_LEVEL,
       arp: level(50),
       bass: FULL_LEVEL,
+      drums: FULL_LEVEL,
     });
     expect(next.saved.parts.chords).toBe(before.chords);
     expect(next.saved.parts.arp).toBe(before.arp);

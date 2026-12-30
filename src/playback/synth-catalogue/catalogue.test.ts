@@ -5,7 +5,16 @@ import { arpTones } from '$core/arpeggio';
 import { palette } from '$core/harmony';
 import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES, tonicOf } from '$core/theory';
 import { VOICING_STYLES, voiceProgression } from '$core/voicing';
-import { ELECTRIC_PIANO, PLUCK, ROUND_BASS, SOFT_PAD, SYNTH_CATALOGUE, SYNTH_SOUNDS } from '.';
+import {
+  ELECTRIC_PIANO,
+  PLUCK,
+  ROOM_KIT,
+  ROUND_BASS,
+  SOFT_PAD,
+  SYNTH_CATALOGUE,
+  SYNTH_KITS,
+  SYNTH_SOUNDS,
+} from '.';
 
 const ARP_OCTAVES_MOST = 3;
 /**
@@ -121,16 +130,43 @@ describe('SYNTH_SOUNDS', () => {
   it('has a default sound for each part and a fallback', () => {
     const ids = SYNTH_SOUNDS.map((s) => s.id);
 
-    expect(SYNTH_CATALOGUE.sounds).toBe(SYNTH_SOUNDS);
+    expect(SYNTH_CATALOGUE.sounds).toEqual([...SYNTH_SOUNDS, ...SYNTH_KITS]);
     expect(SYNTH_CATALOGUE.defaults).toEqual({
       chords: ELECTRIC_PIANO,
       arp: PLUCK,
       bass: ROUND_BASS,
+      drums: ROOM_KIT,
     });
     expect(SYNTH_CATALOGUE.fallback).toBe(ELECTRIC_PIANO);
     expect(ids).toContain(SYNTH_CATALOGUE.defaults.chords);
     expect(ids).toContain(SYNTH_CATALOGUE.defaults.arp);
     expect(ids).toContain(SYNTH_CATALOGUE.fallback);
+  });
+
+  it('has three kits, from the kick to the ride, each in a family of its own', () => {
+    expect(
+      SYNTH_KITS.map((s) => [s.id, s.name, s.family, s.character, s.range.low, s.range.high]),
+    ).toEqual([
+      ['room-kit', 'Room kit', 'acoustic-kit', 'Dry and natural, for rock, pop and jazz.', 36, 51],
+      [
+        'machine-kit',
+        'Machine kit',
+        'electronic-kit',
+        'Deep and crisp, for dance and R&B.',
+        36,
+        51,
+      ],
+      ['dusty-kit', 'Dusty kit', 'lofi-kit', 'Short and muffled, for lo-fi and hip-hop.', 36, 51],
+    ]);
+  });
+
+  it('gives every kit the one quick fall, to draw, and nothing to download', () => {
+    for (const kit of SYNTH_KITS) {
+      expect(isEnvelope(kit.envelope)).toBe(true);
+      expect(kit.envelope).toBe(SYNTH_KITS[0]?.envelope);
+      expect(kit.envelope.sustain).toBe(0);
+      expect([kit.downloadBytes, kit.hasPedal, kit.credit]).toEqual([0, false, null]);
+    }
   });
 
   it('imports nothing from Tone.js', () => {

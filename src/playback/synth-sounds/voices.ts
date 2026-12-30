@@ -12,7 +12,7 @@ import {
   PLUCK,
   ROUND_BASS,
   SOFT_PAD,
-  SYNTH_CATALOGUE,
+  SYNTH_SOUNDS,
 } from '$playback/synth-catalogue';
 import type { StockedVoice } from './voice-stock';
 
@@ -195,7 +195,7 @@ function factoryOf({ id, envelope }: SoundInfo): VoiceFactory {
   return { create, soundRelease: envelope.release };
 }
 
-/** One voice factory per sound of the catalogue; building it fails when a sound has no voice. */
+/** One voice factory per pitched sound of the catalogue; building it fails when one has no voice. */
 export const VOICES: ReadonlyMap<SoundId, VoiceFactory> = new Map(
-  SYNTH_CATALOGUE.sounds.map((sound) => [sound.id, factoryOf(sound)]),
+  SYNTH_SOUNDS.map((sound) => [sound.id, factoryOf(sound)]),
 );

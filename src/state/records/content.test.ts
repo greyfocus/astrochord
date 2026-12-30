@@ -27,8 +27,16 @@ function sound(id: string): SoundInfo {
 }
 
 const CATALOGUE: SoundCatalogue = {
-  sounds: ['keys', 'pluck', 'low', 'other'].map(sound),
-  defaults: { chords: soundId('keys'), arp: soundId('pluck'), bass: soundId('low') },
+  sounds: [
+    ...['keys', 'pluck', 'low', 'other'].map(sound),
+    { ...sound('kit'), family: 'lofi-kit' },
+  ],
+  defaults: {
+    chords: soundId('keys'),
+    arp: soundId('pluck'),
+    bass: soundId('low'),
+    drums: soundId('kit'),
+  },
   fallback: soundId('keys'),
 };
 

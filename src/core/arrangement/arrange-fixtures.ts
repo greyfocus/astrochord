@@ -13,6 +13,7 @@ import { voiceProgression } from '$core/voicing';
 import type { VoicingStyle } from '$core/voicing';
 
 import { arrangeProgression } from './arrange';
+import type { DrumPartInput } from './drum-part';
 import type { NoteEvent, Sequence } from './events';
 
 const triads = scaleChords(noteName('C'), 'major', 'triad');
@@ -87,6 +88,7 @@ interface ArrangedOptions {
   seed?: number;
   /** Arranges with no chord part. */
   chordsOff?: boolean;
+  drums?: DrumPartInput;
 }
 
 function chordPartOf({ chordsOff, pattern = 'block', strum = 'off' }: ArrangedOptions) {
@@ -126,6 +128,7 @@ export function arrangedChords(
             seed: BASS_SEED,
             key: { tonic: noteName('C'), scale: 'major' },
           },
+    drums: options.drums ?? null,
   });
 }
 

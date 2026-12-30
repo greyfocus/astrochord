@@ -1,12 +1,14 @@
 import { BASS_RHYTHMS } from '$core/bass';
 import type { BassRhythm } from '$core/bass';
+import { BEAT_GROUPS, sameInventedBar } from '$core/drums';
+import type { BeatId } from '$core/drums';
 import { SEED_LIMIT, pick, randomSeed, weightedPick } from '$core/random';
 import type { Random } from '$core/random';
 import { PATTERN_GROUPS, sameInvention } from '$core/rhythm';
 import type { Meter } from '$core/time';
 import { VOICING_STYLES } from '$core/voicing';
 
-import type { ChordPartSettings } from './parts';
+import type { ChordPartSettings, DrumPartSettings } from './parts';
 
 /** Each rhythm with its weight: its group's weights add up to 1, so no group crowds out another. */
 const RHYTHM_WEIGHTS = Object.values(PATTERN_GROUPS).flatMap((ids) =>
@@ -45,6 +47,40 @@ export function rollInvention(
   const { seed } = settings;
 
   return { seed: rollLineSeed(seed, random, (other) => sameInvention(other, seed, meter)) };
+}
+
+/**
+ * Another beat than the current one, each group as likely as another. Invent comes with a new
+ * seed.
+ */
+export function rollBeat(
+  settings: DrumPartSettings,
+  random: Random,
+  meter: Meter,
+): Partial<DrumPartSettings> {
+  // Weighed without the current beat, so that its group is as likely as ever.
+  const others = Object.values(BEAT_GROUPS).flatMap((ids) => {
+    const left = (ids as readonly BeatId[]).filter((beat) => beat !== settings.beat);
+
+    return left.map((beat) => ({ beat, weight: 1 / left.length }));
+  });
+  const { beat } = weightedPick(random, others, (other) => other.weight);
+
+  if (beat !== 'invent') return { beat };
+
+  return { beat, ...rollInventedBeat(settings, random, meter) };
+}
+
+/** A new seed for Invent, whose bar differs in this meter from the current seed's; no bends. */
+export function rollInventedBeat(
+  settings: DrumPartSettings,
+  random: Random,
+  meter: Meter,
+): Partial<DrumPartSettings> {
+  const { seed } = settings;
+  const same = (other: number) => sameInventedBar(other, seed, meter);
+
+  return { seed: rollLineSeed(seed, random, same), bent: [] };
 }
 
 /** A rhythm for the bass drawn at random, always a different one from the current. */

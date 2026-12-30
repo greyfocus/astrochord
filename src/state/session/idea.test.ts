@@ -8,6 +8,7 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 
 import { applyIdea } from './idea';
+import { setArp, setBass, setChordPart } from './part-changes';
 import {
   add,
   clear,
@@ -16,10 +17,7 @@ import {
   remove,
   replaceProgression,
   select,
-  setArp,
-  setBass,
   setChordKind,
-  setChordPart,
   setKeyboardOpen,
   setLevel,
   setMeter,
@@ -80,7 +78,8 @@ function busy(): Session {
         seed: 4,
       },
       bass: { ...DEFAULT_PARTS.bass, on: false, rhythm: 'push', sound: soundId('gone'), seed: 5 },
-      levels: { chords: level(40), arp: level(50), bass: level(60) },
+      drums: { ...DEFAULT_PARTS.drums, on: true, beat: 'funk' as const },
+      levels: { chords: level(40), arp: level(50), bass: level(60), drums: level(70) },
       shapes: { chords: 'soft', arp: 'short', bass: 'long-tail' },
     },
   } as const;

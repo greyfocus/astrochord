@@ -3,6 +3,7 @@ import { noteName, pitchClass } from '$core/theory';
 import { bpm } from '$core/time';
 import { MAX_CHORDS } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
+import { setArp, setChordPart } from './part-changes';
 import {
   add,
   clear,
@@ -12,9 +13,7 @@ import {
   replaceProgression,
   select,
   sessionFrom,
-  setArp,
   setChordKind,
-  setChordPart,
   setKeyboardOpen,
   setMeter,
   setScale,

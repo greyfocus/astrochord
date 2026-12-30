@@ -7,6 +7,9 @@ export const ELECTRIC_PIANO = soundId('electric-piano');
 export const SOFT_PAD = soundId('soft-pad');
 export const PLUCK = soundId('pluck');
 export const ROUND_BASS = soundId('round-bass');
+export const ROOM_KIT = soundId('room-kit');
+export const MACHINE_KIT = soundId('machine-kit');
+export const DUSTY_KIT = soundId('dusty-kit');
 
 function synthSound(
   sound: Pick<SoundInfo, 'id' | 'name' | 'character' | 'family' | 'range' | 'envelope'>,
@@ -78,8 +81,42 @@ export const SYNTH_SOUNDS: readonly SoundInfo[] = [
   }),
 ];
 
+/** A kit's hits ring out by themselves: one quick fall, for the page to draw (ADR 0038). */
+const KIT_FALL: SoundInfo['envelope'] = {
+  attack: seconds(0.001),
+  decay: seconds(0.3),
+  sustain: 0,
+  release: seconds(0.1),
+};
+
+/** From the kick's key to the ride's. */
+function synthKit(kit: Pick<SoundInfo, 'id' | 'name' | 'character' | 'family'>): SoundInfo {
+  return synthSound({ ...kit, range: { low: midi(36), high: midi(51) }, envelope: KIT_FALL });
+}
+
+export const SYNTH_KITS: readonly SoundInfo[] = [
+  synthKit({
+    id: ROOM_KIT,
+    name: 'Room kit',
+    character: 'Dry and natural, for rock, pop and jazz.',
+    family: 'acoustic-kit',
+  }),
+  synthKit({
+    id: MACHINE_KIT,
+    name: 'Machine kit',
+    character: 'Deep and crisp, for dance and R&B.',
+    family: 'electronic-kit',
+  }),
+  synthKit({
+    id: DUSTY_KIT,
+    name: 'Dusty kit',
+    character: 'Short and muffled, for lo-fi and hip-hop.',
+    family: 'lofi-kit',
+  }),
+];
+
 export const SYNTH_CATALOGUE: SoundCatalogue = {
-  sounds: SYNTH_SOUNDS,
-  defaults: { chords: ELECTRIC_PIANO, arp: PLUCK, bass: ROUND_BASS },
+  sounds: [...SYNTH_SOUNDS, ...SYNTH_KITS],
+  defaults: { chords: ELECTRIC_PIANO, arp: PLUCK, bass: ROUND_BASS, drums: ROOM_KIT },
   fallback: ELECTRIC_PIANO,
 };

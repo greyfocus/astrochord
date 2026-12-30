@@ -35,6 +35,13 @@ const CONTENT: LoopContent = {
       sound: soundId('pluck'),
       seed: 9,
     },
+    drums: {
+      on: true,
+      beat: 'invent',
+      seed: 21,
+      sound: soundId('dusty-kit'),
+      bent: [{ drum: 'kick', hits: 5, rotate: 2 }],
+    },
     arp: {
       on: true,
       mode: 'alberti',
@@ -56,7 +63,7 @@ const CONTENT: LoopContent = {
       sound: soundId('round-bass'),
       seed: 7,
     },
-    levels: { chords: level(50), arp: level(0), bass: level(5) },
+    levels: { chords: level(50), arp: level(0), bass: level(5), drums: level(35) },
     shapes: {
       chords: 'soft',
       arp: { attack: seconds(0.0021), decay: seconds(0.7), sustain: 0, release: seconds(3) },
@@ -139,6 +146,22 @@ describe('readRecord', () => {
       'a borrowed degree the scale does not borrow',
       { ...BARE, progression: [{ ...CHORD, degree: 2, borrowed: true }] },
     ],
+    ['an unknown beat', withPart('drums', { beat: 'samba' })],
+    ['an unknown drum', withPart('drums', { bent: [{ drum: 'tom', hits: 3, rotate: 0 }] })],
+    ['17 hits', withPart('drums', { bent: [{ drum: 'kick', hits: 17, rotate: 0 }] })],
+    ['a rotate of 16', withPart('drums', { bent: [{ drum: 'kick', hits: 3, rotate: 16 }] })],
+    [
+      'a drum bent twice',
+      withPart('drums', {
+        bent: [
+          { drum: 'kick', hits: 3, rotate: 0 },
+          { drum: 'kick', hits: 5, rotate: 0 },
+        ],
+      }),
+    ],
+    ['a string for a number of hits', withPart('drums', { bent: [{ drum: 'kick', hits: '3' }] })],
+    ['a string for a seed of the drums', withPart('drums', { seed: '5' })],
+    ['bends that are not a list', withPart('drums', { bent: 'kick' })],
   ])('calls %s damaged', (_, record) => {
     expect(readRecord(record)).toEqual({ status: 'damaged' });
   });
@@ -159,7 +182,7 @@ describe('readRecord', () => {
   ])('reads %s as full', (_, record) => {
     const { levels } = contentIn(JSON.parse(JSON.stringify(record))).parts;
 
-    expect(levels).toEqual({ chords: 50, arp: 100, bass: 5 });
+    expect(levels).toEqual({ chords: 50, arp: 100, bass: 5, drums: 35 });
   });
 
   it('reads levels that are not a record as full', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Part, Sequence } from '$core/arrangement';
+  import type { PitchedPart, Sequence } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
   import { barNotes } from '$core/readout';
   import type { Meter } from '$core/time';
@@ -14,7 +14,7 @@
     /** The index of the chord sounding now, or null. */
     current: number | null;
     /** The part whose notes follow each chord's name; null when only the Bass line does. */
-    part: Part | null;
+    part: PitchedPart | null;
     /** Whether each chord also gets a line of its bass notes. */
     bass?: boolean;
     /** Whether the bass walks, which is listed as it is played, repeats included. */
@@ -35,7 +35,7 @@
   }: Props = $props();
 
   /** A part's notes as text, bar by bar. */
-  function listed(of: Part): readonly string[] {
+  function listed(of: PitchedPart): readonly string[] {
     const order = of === 'bass' && walking ? 'as-played' : 'lowest-first';
 
     return barNotes(sequence, of, meter, order).map((bar) => bar.map(copyName).join(' '));

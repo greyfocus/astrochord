@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MIDDLE_C, midi } from '$core/theory';
 
-import { DRUM_KEYS, DRUMS, drumKeyName, drumOf } from '.';
+import { DRUM_KEYS, DRUMS, STRENGTH_VELOCITIES, drumKeyName, drumOf, strengthOf } from '.';
 
 describe('the drums', () => {
   it('stand from the ride down to the kick', () => {
@@ -26,5 +26,15 @@ describe('the drums', () => {
   it('has no drum on another key', () => {
     expect(drumOf(MIDDLE_C)).toBeNull();
     expect(drumOf(midi(40))).toBeNull();
+  });
+});
+
+describe('the strengths', () => {
+  it('have a velocity each', () => {
+    expect(STRENGTH_VELOCITIES).toEqual({ loud: 1, normal: 0.78, soft: 0.42 });
+  });
+
+  it.each(['loud', 'normal', 'soft'] as const)('reads %s back from its velocity', (strength) => {
+    expect(strengthOf(STRENGTH_VELOCITIES[strength])).toBe(strength);
   });
 });

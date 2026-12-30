@@ -87,6 +87,10 @@ test.each([
   [1280, 641],
   [1280, 700],
   [1280, 737],
+  [1024, 840],
+  [1280, 840],
+  [1024, 849],
+  [1280, 849],
 ])('at %i by %i the stage does not overflow, empty or after a preset', async (width, height) => {
   await page.viewport(width, height);
 
@@ -98,6 +102,33 @@ test.each([
   await screen.getByRole('button', { name: /^Axis/ }).click();
   await expect.element(screen.getByText(/^Loaded "Axis"\./)).toBeVisible();
   await expect.poll(() => overflow(screen)).toBeLessThanOrEqual(0);
+});
+
+test.each([
+  [1024, 600],
+  [1280, 720],
+  [1280, 800],
+])('at %i by %i no lane button’s box covers the notes', async (width, height) => {
+  await page.viewport(width, height);
+
+  const { screen } = await mountLoop(width, height);
+
+  // Every lane on, so that each has its two buttons.
+  for (const name of ['Arp lane', 'Bass lane', 'Drums lane']) {
+    await screen.getByRole('switch', { name }).click();
+  }
+
+  await tapChord(screen, 'C · I');
+
+  const boxes = () => [...screen.container.querySelectorAll('.lane .box')];
+
+  await expect.poll(() => boxes().length).toBe(8);
+
+  for (const box of boxes()) {
+    const svg = box.closest('.lane')?.querySelector('.roll svg') as SVGElement;
+
+    expect(box.getBoundingClientRect().bottom).toBeLessThanOrEqual(svg.getBoundingClientRect().top);
+  }
 });
 
 const scroller = (screen: Screen) => screen.container.querySelector('.scroll') as HTMLElement;

@@ -1,5 +1,5 @@
 import { chooseSound } from '$core/arrangement';
-import type { Part, SoundCatalogue } from '$core/arrangement';
+import type { Part, PitchedPart, SoundCatalogue } from '$core/arrangement';
 import {
   explainProgression,
   palette,
@@ -19,7 +19,12 @@ import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
 import { sequenceOf, voicingsOf } from '$state/arranged';
 import { rollChordPart, rollInvention, rollSeed } from '$state/parts';
-import type { ArpPartSettings, BassPartSettings, ChordPartSettings } from '$state/parts';
+import type {
+  ArpPartSettings,
+  BassPartSettings,
+  ChordPartSettings,
+  DrumPartSettings,
+} from '$state/parts';
 import type { LoopContent } from '$state/records';
 import * as transitions from '$state/session';
 import type { Session, UndoPoint } from '$state/session';
@@ -28,10 +33,8 @@ import type { SavedState } from '$state/saved';
 import { keyOf } from '$state/settings';
 
 import { rolledBass } from './bass-roll.js';
+import { listedPartOf } from './listed-part.js';
 import { soundNotice } from './part-copy.js';
-
-/** The order in which parts are taken as the one to outline and list. */
-const LISTING_ORDER: readonly Part[] = ['chords', 'bass', 'arp'];
 
 /** The session as runes: every change is applied, and saved when it changes the saved state;
  * each says whether the saved state changed. */
@@ -52,34 +55,43 @@ export class Studio {
   private readonly chordPart = $derived(this.parts.chords);
   private readonly arpPart = $derived(this.parts.arp);
   private readonly bassPart = $derived(this.parts.bass);
+  private readonly drumPart = $derived(this.parts.drums);
+  private readonly partSettings = $derived({
+    chords: this.chordPart,
+    arp: this.arpPart,
+    bass: this.bassPart,
+    drums: this.drumPart,
+  });
   readonly partsOn: Readonly<Record<Part, boolean>> = $derived({
     chords: this.chordPart.on,
     arp: this.arpPart.on,
     bass: this.bassPart.on,
+    drums: this.drumPart.on,
   });
   /** The part whose notes are outlined and listed: the first that is on of these. */
-  readonly listedPart: Part | null = $derived(
-    LISTING_ORDER.find((part) => this.partsOn[part]) ?? null,
-  );
+  readonly listedPart: PitchedPart | null = $derived(listedPartOf(this.partsOn));
   readonly keyboardOpen = $derived(this.session.saved.keyboardOpen);
   private readonly chosenChords = $derived(this.choose('chords', this.chordPart.sound));
   private readonly chosenArp = $derived(this.choose('arp', this.arpPart.sound));
   private readonly chosenBass = $derived(this.choose('bass', this.bassPart.sound));
+  private readonly chosenDrums = $derived(this.choose('drums', this.drumPart.sound));
   /** The sound each part plays: the saved one, or its replacement. */
   readonly chordSound: SoundInfo = $derived(this.chosenChords.sound);
   readonly arpSound: SoundInfo = $derived(this.chosenArp.sound);
   readonly bassSound: SoundInfo = $derived(this.chosenBass.sound);
-  /** The same three by part, for a view of any one part; the arrangement reads them apart. */
+  /** The same by part, the drums too, for a view of any one part; the arrangement reads them apart. */
   readonly soundOf: Readonly<Record<Part, SoundInfo>> = $derived({
     chords: this.chordSound,
     arp: this.arpSound,
     bass: this.bassSound,
+    drums: this.chosenDrums.sound,
   });
   /** For each part, the line saying that its saved sound is not in the catalogue, else null. */
   readonly soundNoticeOf: Readonly<Record<Part, string | null>> = $derived({
     chords: this.chosenChords.replaced ? soundNotice(this.chordSound.name) : null,
     arp: this.chosenArp.replaced ? soundNotice(this.arpSound.name) : null,
     bass: this.chosenBass.replaced ? soundNotice(this.bassSound.name) : null,
+    drums: this.chosenDrums.replaced ? soundNotice(this.chosenDrums.sound.name) : null,
   });
   /** The chords voiced once: the chord part plays them and the arpeggiator is built on them. */
   readonly voicings = $derived(voicingsOf(this.chords, this.chordPart, this.chordSound));
@@ -152,11 +164,17 @@ export class Studio {
     return this.apply(transitions.setBass(this.session, { ...keep, ...change }));
   }
 
+  setDrums(change: Partial<DrumPartSettings>): boolean {
+    const keep = this.chosenDrums.replaced ? { sound: this.chosenDrums.sound.id } : {};
+
+    return this.apply(transitions.setDrums(this.session, { ...keep, ...change }));
+  }
+
   setLevel(part: Part, level: Level): boolean {
     return this.apply(transitions.setLevel(this.session, part, level));
   }
 
-  setShape(part: Part, shape: Shape): boolean {
+  setShape(part: PitchedPart, shape: Shape): boolean {
     return this.apply(transitions.setShape(this.session, part, shape));
   }
 
@@ -287,8 +305,8 @@ export class Studio {
       chords: this.chords,
       voicings: this.voicings,
       meter: this.meter,
-      parts: { chords: this.chordPart, arp: this.arpPart, bass: this.bassPart },
-      sounds: { chords: this.chordSound, arp: this.arpSound, bass: this.bassSound },
+      parts: this.partSettings,
+      sounds: this.soundOf,
     });
   }
 

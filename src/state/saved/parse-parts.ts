@@ -8,29 +8,14 @@ import {
   isArpRotate,
 } from '$core/arpeggio';
 import { BASS_PATTERNS, BASS_RHYTHMS } from '$core/bass';
-import { isSeed } from '$core/random';
 import { PATTERN_IDS, STRUMS } from '$core/rhythm';
-import { NAMED_SHAPES, isEnvelope, isLevel, soundId } from '$core/sound';
-import type { Level, Shape, SoundId } from '$core/sound';
+import { NAMED_SHAPES, isEnvelope, isLevel } from '$core/sound';
+import type { Level, Shape } from '$core/sound';
 import { VOICING_STYLES } from '$core/voicing';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { ArpPartSettings, BassPartSettings, ChordPartSettings, Parts } from '$state/parts';
-import { isRecord, oneOf } from './fields';
-
-/** A sound id of the right shape is kept; the page checks it against the catalogue. */
-function parseSound(value: unknown): SoundId | null {
-  if (typeof value !== 'string') return null;
-
-  try {
-    return soundId(value);
-  } catch {
-    return null;
-  }
-}
-
-function parseSeed(value: unknown, fallback: number): number {
-  return isSeed(value) ? value : fallback;
-}
+import { isRecord, oneOf, parseSeed, parseSound } from './fields';
+import { parseDrums } from './parse-drums';
 
 function parseChords(value: unknown): ChordPartSettings {
   const defaults = DEFAULT_PARTS.chords;
@@ -96,6 +81,7 @@ function parseLevels(value: unknown): Parts['levels'] {
     chords: read(fields.chords, DEFAULT_PARTS.levels.chords),
     arp: read(fields.arp, DEFAULT_PARTS.levels.arp),
     bass: read(fields.bass, DEFAULT_PARTS.levels.bass),
+    drums: read(fields.drums, DEFAULT_PARTS.levels.drums),
   };
 }
 
@@ -126,6 +112,7 @@ export function parseParts(value: unknown): Parts {
     chords: parseChords(fields.chords),
     arp: parseArp(fields.arp),
     bass: parseBass(fields.bass),
+    drums: parseDrums(fields.drums),
     levels: parseLevels(fields.levels),
     shapes: parseShapes(fields.shapes),
   };

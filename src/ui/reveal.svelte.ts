@@ -28,7 +28,7 @@ export function stillHolds(
     readonly parts: Parts;
   },
 ): boolean {
-  const { chords, arp, bass, shapes } = loaded.parts;
+  const { chords, arp, bass, drums, shapes } = loaded.parts;
 
   return (
     now.undoPoint === loaded.point &&
@@ -36,6 +36,7 @@ export function stillHolds(
     now.parts.chords === chords &&
     now.parts.arp === arp &&
     now.parts.bass === bass &&
+    now.parts.drums === drums &&
     now.parts.shapes === shapes
   );
 }
@@ -127,7 +128,12 @@ export class Reveal {
   chordTab: ChordTab = $state('next');
   tileTapped = $state(false);
   laneTapped = $state(false);
-  moreOpen: Record<Part, boolean> = $state({ chords: false, arp: false, bass: false });
+  moreOpen: Record<Part, boolean> = $state({
+    chords: false,
+    arp: false,
+    bass: false,
+    drums: false,
+  });
   presetStyle: PresetStyle = $state('pop');
   /** Whether a preset also applies its style. */
   presetStyled = $state(true);
