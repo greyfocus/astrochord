@@ -1,4 +1,5 @@
-import type { PositionMap } from '$core/arrangement';
+import { PARTS } from '$core/arrangement';
+import type { Part, PositionMap } from '$core/arrangement';
 
 import type { AudioRig } from './audio-link.svelte.js';
 import type { SoundLoader } from './sound-loader.js';
@@ -30,6 +31,8 @@ export class LoopSwap {
   private queuedFollow: PositionMap | undefined;
   /** The rig whose loop is still to be replaced, tempo and all. */
   private replacing: AudioRig | null = null;
+  /** The parts that were on in the loop the player last got. */
+  private handed: readonly Part[] = [];
 
   constructor(studio: Studio, sounds: SoundLoader, end: SwapEnd) {
     this.studio = studio;
@@ -41,6 +44,11 @@ export class LoopSwap {
   get pending(): boolean {
     // A dead rig's player is stopped without a word to anyone here.
     return this.replacing?.player.isPlaying() === true;
+  }
+
+  /** Notes which parts are on in the loop the player is being given whole, or by a swap. */
+  keep(): void {
+    this.handed = PARTS.filter((part) => this.studio.partsOn[part]);
   }
 
   /**
@@ -94,7 +102,11 @@ export class LoopSwap {
 
   private handOver(rig: AudioRig, follow: PositionMap | undefined): void {
     if (this.replacing !== rig) {
-      rig.player.setSequence(this.studio.sequence, follow);
+      // Read now, not when the swap was asked for.
+      const off = new Set(this.handed.filter((part) => !this.studio.partsOn[part]));
+
+      this.keep();
+      rig.player.setSequence(this.studio.sequence, follow, off);
 
       return;
     }
@@ -103,6 +115,7 @@ export class LoopSwap {
     this.replacing = null;
     const { sequence, settings, parts } = this.studio;
 
+    this.keep();
     rig.player.replace(sequence, settings.tempo, { levels: parts.levels, shapes: parts.shapes });
   }
 

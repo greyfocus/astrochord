@@ -161,6 +161,7 @@ export class Conductor {
         rig.player.setLevel(part, this.studio.parts.levels[part]);
       });
       rig.player.setShapes(this.studio.parts.shapes);
+      this.loop.keep();
       rig.player.play(this.studio.sequence, this.studio.settings.tempo);
       this.refreshPlaying(rig.player.isPlaying());
     });

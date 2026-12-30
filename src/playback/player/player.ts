@@ -3,6 +3,7 @@ import type { Level, Shape } from '$core/sound';
 import { position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
+import { HELD_CHANNELS, RINGING_CHANNELS } from './channels';
 import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
 import { stepNotes, toNote } from './handover';
 import { LevelChanges, type Mix } from './levels';
@@ -62,7 +63,10 @@ export class Player {
 
     if (this.run !== null) this.stop();
 
-    this.run = this.runFrom(sequence, this.timelineFromNow(tempo), []);
+    this.run = this.runFrom(sequence, this.timelineFromNow(tempo), {
+      tail: [],
+      takesOverAt: null,
+    });
     this.ticker.start(() => {
       this.schedule();
     });
@@ -87,8 +91,11 @@ export class Player {
    * step are handed over at once (ADR 0028). After a long gap between ticks,
    * what a late tick would hand over comes first. A preview still sounding is
    * released.
+   *
+   * A hit of the drums that has begun rings on, whatever the new loop holds (ADR 0038). `off`
+   * names the parts just switched off, whose ringing notes are silenced too.
    */
-  setSequence(sequence: Sequence, follow?: PositionMap): void {
+  setSequence(sequence: Sequence, follow?: PositionMap, off: ReadonlySet<Part> = new Set()): void {
     const run = this.run;
 
     if (run === null) return;
@@ -109,7 +116,7 @@ export class Player {
     const changed = changedUnder(run.timeline, now, head, loops);
     const retimed = run.rejoinAt !== null && cancel <= run.rejoinAt;
 
-    this.cancelAhead(run, now);
+    this.cancelAndSilence(run, now, off);
     this.engine.releaseAll(now, 'preview');
 
     if (head !== null) {
@@ -159,7 +166,10 @@ export class Player {
     this.engine.releaseAll(at);
     this.levels.changeAt(mix.levels, { at, now });
     this.shapes = mix.shapes;
-    this.run = this.runFrom(sequence, rebaseTimeline(timeline, next, step(0)), tail);
+    this.run = this.runFrom(sequence, rebaseTimeline(timeline, next, step(0)), {
+      tail,
+      takesOverAt: at,
+    });
     this.schedule();
   }
 
@@ -167,7 +177,8 @@ export class Player {
    * Changes the step length. The next step keeps its time and the ones after
    * it follow `tempo`; the notes still to come before it keep theirs. What
    * sounds then ends at the next step, where the rest of its bar joins again
-   * with the new length. Stopped, it does nothing.
+   * with the new length. A hit of the drums that has begun rings on, and one still to come
+   * before the next step keeps its time and length. Stopped, it does nothing.
    */
   setTempo(tempo: Bpm): void {
     const run = this.run;
@@ -179,7 +190,9 @@ export class Player {
     const rejoinAt = stepTime(run.timeline, next);
 
     this.cancelAhead(run, now);
-    this.engine.releaseAll(rejoinAt);
+
+    for (const channel of HELD_CHANNELS) this.engine.releaseAll(rejoinAt, channel);
+
     run.timeline = retime(run.timeline, next, secondsPerStep(tempo));
     run.nextStep = next;
     run.rejoinAt = rejoinAt;
@@ -257,11 +270,15 @@ export class Player {
   }
 
   /** A run whose notes take the shape their part has when they are handed over. */
-  private runFrom(sequence: Sequence, timeline: Timeline, tail: readonly SoundNote[]): Run {
+  private runFrom(
+    sequence: Sequence,
+    timeline: Timeline,
+    before: Pick<Run, 'tail' | 'takesOverAt'>,
+  ): Run {
     const envelopeOf = (event: NoteEvent) =>
       envelopeFor(this.engine.sounds(), event, shapeOf(this.shapes, event.part));
 
-    return runFrom(sequence, timeline, { envelopeOf, tail });
+    return runFrom(sequence, timeline, { envelopeOf, ...before });
   }
 
   private timelineFromNow(tempo: Bpm): Timeline {
@@ -279,8 +296,24 @@ export class Player {
   }
 
   /**
+   * `cancelAhead` for a loop swapped with the parts `off` switched off: what rings of them is
+   * released, and the tail holds their notes no more.
+   */
+  private cancelAndSilence(run: Run, now: Seconds, off: ReadonlySet<Part>): void {
+    const silenced = RINGING_CHANNELS.filter(
+      (channel) => channel !== 'preview' && off.has(channel),
+    );
+
+    run.tail = run.tail.filter((note) => !silenced.includes(note.channel));
+    this.cancelAhead(run, now);
+
+    for (const channel of silenced) this.engine.releaseAll(now, channel);
+  }
+
+  /**
    * Cancels what is still to come at `now`, and hands over again the tail: the notes of the loop
-   * before, which no step of this run would give. Returns those.
+   * before, which no step of this run would give. Returns those. Where this loop has still to
+   * take over, what rings out is released there again, the tail just handed over with it.
    */
   private cancelAhead(run: Run, now: Seconds): readonly SoundNote[] {
     this.engine.cancelFrom(cancelPoint(now));
@@ -288,6 +321,10 @@ export class Player {
     const tail = tailFrom(run, now);
 
     for (const note of tail) this.engine.play(note);
+
+    if (run.takesOverAt !== null && now < run.takesOverAt) {
+      for (const channel of RINGING_CHANNELS) this.engine.releaseAll(run.takesOverAt, channel);
+    }
 
     return tail;
   }

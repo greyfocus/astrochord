@@ -35,6 +35,11 @@ export class TempoMap {
     return found === undefined ? -1 : found.step + (time - found.time) / found.length;
   }
 
+  /** How long a step is at the place `steps`. */
+  lengthAt(steps: number): number {
+    return this.segments.reduce((last, s) => (s.step <= steps ? s : last)).length;
+  }
+
   /** A tempo change takes hold at the next step. */
   change(time: number, tempo: number): void {
     const next = this.stepAtOrAfter(time);

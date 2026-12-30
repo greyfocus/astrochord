@@ -1,3 +1,4 @@
+export { ringsOut } from './channels';
 export type { Channel } from './channels';
 export { NoteLedger, samePitch } from './ledger';
 export type { EarlyRelease, LedgerEntry } from './ledger';

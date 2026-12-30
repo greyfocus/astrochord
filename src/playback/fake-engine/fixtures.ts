@@ -2,6 +2,7 @@ import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import { arrangePreview, arrangeProgression } from '$core/arrangement';
 import type { Sequence } from '$core/arrangement';
+import type { DrumSettings } from '$core/drums';
 import { midi, noteName, pitchName, scaleChords } from '$core/theory';
 import type { Degree, Midi, ScaleChord } from '$core/theory';
 import { soundId, velocity } from '$core/sound';
@@ -91,6 +92,9 @@ export interface PartsLoop {
   readonly pitches?: readonly number[];
   /** Arranges with no chord part. */
   readonly chordsOff?: boolean;
+  /** The drums in `drumKit`, by default the test kit; without them none play. */
+  readonly drums?: DrumSettings;
+  readonly drumKit?: SoundInfo;
 }
 
 /** The chord part in `chordSound`, with any arpeggio over it in `arpSound`. */
@@ -114,7 +118,12 @@ export function loopWithArp(options: PartsLoop): Sequence {
       options.arp === null
         ? null
         : { sound: options.arpSound ?? TEST_SOUND_2, settings: options.arp, seed: ARP_SEED },
+    drums: drumPartOf(options),
   });
+}
+
+function drumPartOf({ drums, drumKit = TEST_KIT }: PartsLoop) {
+  return drums === undefined ? null : { sound: drumKit, settings: drums };
 }
 
 export function loop(...degrees: Degree[]): Sequence {
