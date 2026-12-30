@@ -9,6 +9,8 @@
 
   import { isBlackKey } from './keys.js';
   import { partName, rollName } from './print-copy.js';
+  import PrintDrums from './PrintDrums.svelte';
+  import { notchesOf } from './print-notches.js';
 
   interface Props {
     roll: PrintRoll;
@@ -33,6 +35,8 @@
   /** Above the rows, for the part's label and the bars' titles. */
   const HEAD_HEIGHT = 24;
   const ROW_HEIGHT = 8;
+  /** A drum's row holds its name over its key. */
+  const DRUM_ROW_HEIGHT = 17;
   const LABEL_BASELINE = 8;
   const TITLE_BASELINE = 20;
   /** The room between a text and the line beside it. */
@@ -46,16 +50,15 @@
    */
   const RIGHT_ROOM = 3;
   const ROW_LINE_WIDTH = 0.25;
-  /** How deep the paper bites into the end of a note that goes on over a line's end. */
-  const NOTCH_DEPTH = 2;
-  /** A notch takes one of this many parts of a piece at most: a short one with two is seen. */
-  const NOTCH_PARTS = 3;
   /** The paper left before a note that another of its pitch runs into, so that both are seen. */
   const BREAK_WIDTH = 0.75;
 
   const part: Part = $derived(roll.part);
   const name = $derived(rollName(part, bars));
-  const height = $derived(HEAD_HEIGHT + shared.rows.length * ROW_HEIGHT);
+  /** The drums' rows are no keys, and their hits are drawn by their strength. */
+  const drums = $derived(part === 'drums');
+  const rowHeight = $derived(drums ? DRUM_ROW_HEIGHT : ROW_HEIGHT);
+  const height = $derived(HEAD_HEIGHT + shared.rows.length * rowHeight);
   const perStep = $derived((PAGE_WIDTH - KEYS_WIDTH - RIGHT_ROOM) / width);
   const starts = $derived(roll.grid.filter(({ line }) => line === 'bar'));
   /** Where the line's last bar ends. */
@@ -63,35 +66,17 @@
 
   const xOf = (at: number) => KEYS_WIDTH + at * perStep;
   const widthOf = ({ from, to }: PrintNote) => Math.max(LEAST_NOTE, (to - from) * perStep);
-  const topOf = (pitch: Midi) => HEAD_HEIGHT + shared.rows.indexOf(pitch) * ROW_HEIGHT;
+  const topOf = (pitch: Midi) => HEAD_HEIGHT + shared.rows.indexOf(pitch) * rowHeight;
 
-  /**
-   * The notches of a note's cut ends: paper in a V from the edge, so that the end looks torn off
-   * and not like the end or the start of a note.
-   */
-  function notchesOf(note: PrintNote) {
-    const left = xOf(note.from);
-    const right = left + widthOf(note);
-    const top = topOf(note.pitch) + NOTE_INSET;
-    const depth = Math.min(NOTCH_DEPTH, widthOf(note) / NOTCH_PARTS);
-
-    const bottom = top + ROW_HEIGHT - 2 * NOTE_INSET;
-
-    const from = (end: string, edge: number, tip: number) => {
-      const corners = [
-        [edge, top],
-        [tip, (top + bottom) / 2],
-        [edge, bottom],
-      ];
-
-      return { end, points: corners.join(' ') };
-    };
-
-    return [
-      ...(note.cutStart ? [from('start', left, left + depth)] : []),
-      ...(note.cutEnd ? [from('end', right, right - depth)] : []),
-    ];
-  }
+  const cutsOf = (note: PrintNote) =>
+    notchesOf({
+      x: xOf(note.from),
+      y: topOf(note.pitch) + NOTE_INSET,
+      width: widthOf(note),
+      height: ROW_HEIGHT - 2 * NOTE_INSET,
+      cutStart: note.cutStart,
+      cutEnd: note.cutEnd,
+    });
 
   /** Whether another note of the pitch is still sounding, or only just ended, where this starts. */
   const runInto = (note: PrintNote) =>
@@ -121,8 +106,8 @@
     {/each}
     {#each shared.rows as pitch (pitch)}
       {@const top = topOf(pitch)}
-      {@const key = shared.names.get(pitch)}
-      {#if isBlackKey(pitch)}
+      {@const key = drums ? undefined : shared.names.get(pitch)}
+      {#if !drums && isBlackKey(pitch)}
         <rect
           class="black"
           data-black={pitch}
@@ -132,7 +117,7 @@
           height={ROW_HEIGHT}
         />
       {/if}
-      {@const under = top + ROW_HEIGHT - ROW_LINE_WIDTH / 2}
+      {@const under = top + rowHeight - ROW_LINE_WIDTH / 2}
       <line class="row" x1={KEYS_WIDTH} x2={end} y1={under} y2={under} />
       {#if key !== undefined}
         <text class="key" x={KEYS_WIDTH - TEXT_GAP} y={top + ROW_HEIGHT / 2}>
@@ -144,7 +129,17 @@
     {#each roll.grid as { at, line } (at)}
       <line data-line={line} x1={xOf(at)} x2={xOf(at)} y1={HEAD_HEIGHT} y2={height} />
     {/each}
-    {#each roll.notes as note, index (index)}
+    {#if drums}
+      <PrintDrums
+        notes={roll.notes}
+        rows={shared.rows}
+        {rowHeight}
+        namesEnd={KEYS_WIDTH - TEXT_GAP}
+        {xOf}
+        {topOf}
+      />
+    {/if}
+    {#each drums ? [] : roll.notes as note, index (index)}
       {@const top = topOf(note.pitch) + NOTE_INSET}
       {#if runInto(note)}
         <rect
@@ -165,7 +160,7 @@
         width={widthOf(note)}
         height={ROW_HEIGHT - 2 * NOTE_INSET}
       />
-      {#each notchesOf(note) as notch (notch.end)}
+      {#each cutsOf(note) as notch (notch.end)}
         <polygon class="break" data-cut={notch.end} points={notch.points} />
       {/each}
     {/each}
@@ -238,10 +233,6 @@
 
   [data-part='bass'] .note {
     fill: var(--print-bass);
-  }
-
-  [data-part='drums'] .note {
-    fill: var(--print-drums);
   }
 
   .row {

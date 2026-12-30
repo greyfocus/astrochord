@@ -5,14 +5,13 @@
 -->
 <script lang="ts">
   import type { Sequence } from '$core/arrangement';
-  import { drumKeyName, drumOf, strengthOf } from '$core/drums';
+  import { strengthOf } from '$core/drums';
   import { rollRows } from '$core/readout';
-  import { displayName } from '$core/theory';
   import type { Midi } from '$core/theory';
   import { cellOf, cellsPerBeat, stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
-  import { DRUMS_NAME, DRUM_NAMES, NO_DRUM_NOTE, drumLine } from './drum-copy.js';
+  import { DRUMS_NAME, NO_DRUM_NOTE, drumLine, drumRowNames } from './drum-copy.js';
 
   interface Props {
     sequence: Sequence;
@@ -54,11 +53,7 @@
   }
 
   const rows = $derived(
-    (rollRows(sequence, 'drums') ?? []).flatMap((pitch) => {
-      const drum = drumOf(pitch);
-
-      if (drum === null) return [];
-
+    drumRowNames(rollRows(sequence, 'drums') ?? []).map(({ pitch, drum, name, key }) => {
       const all = rowOf(pitch);
       const beats = Array.from({ length: cells / perBeat }, (_, beat) =>
         all.slice(beat * perBeat, (beat + 1) * perBeat),
@@ -66,9 +61,8 @@
       const hits = all.flatMap(({ index, strength }) =>
         strength === null ? [] : [{ at: index + 1, strength }],
       );
-      const key = displayName(drumKeyName(drum));
 
-      return [{ drum, key, beats, line: drumLine(drum, key, hits) }];
+      return { drum, name, key, beats, line: drumLine(drum, key, hits) };
     }),
   );
 </script>
@@ -81,7 +75,7 @@
       {#each rows as row (row.drum)}
         <div class="row" data-drum={row.drum}>
           <div class="name">
-            <span>{DRUM_NAMES[row.drum]}</span>
+            <span>{row.name}</span>
             <span class="key">{row.key}</span>
           </div>
           <div class="beats">

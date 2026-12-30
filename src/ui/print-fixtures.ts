@@ -77,6 +77,13 @@ export const THREE_PARTS: LoopContent = {
   },
 };
 
+/** Eight bars of chords over Boom bap, which has hits of all three strengths. */
+export const WITH_DRUMS: LoopContent = {
+  settings: THREE_PARTS.settings,
+  progression: THREE_PARTS.progression,
+  parts: { ...DEFAULT_PARTS, drums: { ...DEFAULT_PARTS.drums, on: true, beat: 'boom-bap' } },
+};
+
 const SIXTEEN_BARS = 16;
 
 /** The tallest roll the ranges allow: 50 rows, over 16 bars. */

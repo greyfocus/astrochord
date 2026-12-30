@@ -19,6 +19,7 @@
   import RollKeys from './RollKeys.svelte';
   import RollNotes from './RollNotes.svelte';
   import RollRuler from './RollRuler.svelte';
+  import RowLabels from './RowLabels.svelte';
   import { holdRow } from './row-hold.js';
 
   interface Props {
@@ -133,7 +134,11 @@
         </div>
         <div class="body">
           <div class="side" bind:offsetWidth={keysWidth}>
-            <RollKeys {rows} {names} rowHeight={row} />
+            {#if part === 'drums'}
+              <RowLabels {rows} rowHeight={row} />
+            {:else}
+              <RollKeys {rows} {names} rowHeight={row} />
+            {/if}
           </div>
           {#if placed}
             <!-- Another part's notes come afresh, from the bar in view. -->

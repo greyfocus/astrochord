@@ -7,6 +7,8 @@ import { barTexts, barTitle, expandLabel, lengthLabel, rollTitle } from './roll-
 import { studioOf } from './views-fixtures';
 import { DEFAULT_PARTS } from '$state/parts';
 import type { PatternId, Strum } from '$core/rhythm';
+import type { BeatId, BentDrum } from '$core/drums';
+import { partSequence } from '$core/readout';
 
 const [C_AM, E_FLAT] = [studioOf([1, 6]).chords, studioOf([1], {}, { tonic: 3 as PitchClass })];
 
@@ -26,15 +28,14 @@ function sequenceOf(
 }
 
 test('each part has a title and a button label', () => {
-  expect([rollTitle('chords'), rollTitle('arp'), rollTitle('bass')]).toEqual([
-    'Chord notes',
-    'Arp notes',
-    'Bass notes',
-  ]);
-  expect([expandLabel('chords'), expandLabel('arp'), expandLabel('bass')]).toEqual([
+  const parts = ['chords', 'arp', 'bass', 'drums'] as const;
+
+  expect(parts.map(rollTitle)).toEqual(['Chord notes', 'Arp notes', 'Bass notes', 'Drum notes']);
+  expect(parts.map(expandLabel)).toEqual([
     'Larger chord notes',
     'Larger arp notes',
     'Larger bass notes',
+    'Larger drum notes',
   ]);
 });
 
@@ -242,5 +243,45 @@ describe('a strummed strike', () => {
     expect(strummedTexts([1], 'backbeat', 'slow')[0]).toBe(
       'Bar 1, C: C3 E3 G3 at 1.2, strummed a 1/128 note apart, 1 step; C3 E3 G3 at 1.4, strummed a 1/128 note apart, 1 step',
     );
+  });
+});
+
+/** The large list of the drums over two bars, C and Am, at this meter and these cells. */
+function drumTexts(beat: BeatId, cells: number, bent: readonly BentDrum[] = []) {
+  const drums = { ...DEFAULT_PARTS.drums, on: true, beat, bent };
+  const studio = studioOf([1, 6], { drums });
+
+  return barTexts(partSequence(studio.sequence, 'drums'), studio.chords, '4/4', stepCount(cells));
+}
+
+describe('the text list of the drums', () => {
+  test('names drums, with a strength when not normal and no length', () => {
+    const [first] = drumTexts('boom-bap', 16);
+
+    expect(first).toBe(
+      'Bar 1, C: Closed hat, Kick at 1.1: Kick loud; Closed hat at 1.1.3; ' +
+        'Closed hat, Snare at 1.2: Snare loud; Closed hat at 1.2.3; Kick at 1.2.4; ' +
+        'Closed hat at 1.3; Snare at 1.3.2, soft; Closed hat, Kick at 1.3.3; ' +
+        'Closed hat, Snare at 1.4: Snare loud; Closed hat at 1.4.3',
+    );
+  });
+
+  test('gives the open hat its length, and hits of one strength it once', () => {
+    const [first] = drumTexts('two-step', 16);
+
+    expect(first).toContain('Open hat at 1.4.3, 2 steps');
+
+    const [hatless] = drumTexts('four-on-the-floor', 16, [{ drum: 'closed', hits: 0, rotate: 0 }]);
+
+    expect(hatless).toContain('Clap, Kick at 1.2, loud');
+  });
+
+  test('says a triplet beat’s places and an open hat’s length in thirds of a beat', () => {
+    const [first] = drumTexts('shuffle', 12, [{ drum: 'open', hits: 2, rotate: 0 }]);
+
+    // It rings two cells of twelve, two thirds of a beat.
+    expect(first).toMatch(/^Bar 1, C: Open hat, Kick at 1\.1: /);
+    expect(first).toContain('Open hat loud for two and two thirds steps, Kick loud');
+    expect(first).toContain('1.1, triplet 3 of 3');
   });
 });

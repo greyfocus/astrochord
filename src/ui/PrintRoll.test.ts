@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 
 import type { PrintNote, PrintPart, PrintRoll as Roll } from '$core/print';
+import { velocity } from '$core/sound';
 import { midi } from '$core/theory';
 import type { Midi } from '$core/theory';
 import { position, stepCount } from '$core/time';
@@ -135,7 +136,13 @@ test.each([
 const piece = (
   span: { readonly from: number; readonly to: number },
   cuts: { readonly cutStart: boolean; readonly cutEnd: boolean },
-): PrintNote => ({ pitch: midi(60), from: position(span.from), to: position(span.to), ...cuts });
+): PrintNote => ({
+  pitch: midi(60),
+  from: position(span.from),
+  to: position(span.to),
+  velocity: velocity(1),
+  ...cuts,
+});
 
 /** One roll of one bar with these notes, on these rows. */
 async function drawn(
