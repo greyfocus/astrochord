@@ -45,6 +45,30 @@ describe('newIdea', () => {
     expect(roll()).toEqual(roll());
   });
 
+  it.each(SEEDS)('draws the drums after everything else, seed %i', (seed) => {
+    const drumDraws = 3;
+    let calls = 0;
+    const roll = (random: Random) => newIdea({ random, last: null, playable: PLAYABLE });
+    const counted = seededRandom(seed);
+    const { drums, ...rest } = roll(() => {
+      calls += 1;
+
+      return counted();
+    });
+    const replayed = seededRandom(seed);
+    let left = calls - drumDraws;
+    const other = roll(() => {
+      const value = replayed();
+
+      left -= 1;
+
+      return left >= 0 ? value : (value + 0.5) % 1;
+    });
+
+    expect(other.drums.seed).not.toBe(drums.seed);
+    expect({ ...other, drums }).toEqual({ ...rest, drums });
+  });
+
   it.each(RUNS)('never repeats the style or the chord rhythm, run %i', (run) => {
     const ideas = chain(RUN_LENGTH, seededRandom(run), newIdea);
 

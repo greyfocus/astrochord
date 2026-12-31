@@ -12,7 +12,10 @@ import type { Meter } from '$core/time';
 /** Enough to tell any two places apart, without the last digits of a fraction. */
 const DECIMALS = 4;
 
-/** One line for each bar and part that has notes: `chords 1: C3 0+15 E3 0.5+14.5`. */
+/**
+ * One line for each bar and part that has notes: `chords 1: C3 0+15 E3 0.5+14.5`. A drum hit says
+ * how loud it is too: `drums 1: C1 0+1*0.78`.
+ */
 export function linesOf({ events, length }: Sequence, meter: Meter): readonly string[] {
   const bar = stepsPerBar(meter);
   const short = (value: number) => String(Number(value.toFixed(DECIMALS)));
@@ -21,7 +24,11 @@ export function linesOf({ events, length }: Sequence, meter: Meter): readonly st
     PARTS.map((part) => {
       const notes = events
         .filter((note) => note.part === part && Math.floor(note.start / bar) === index)
-        .map((note) => `${note.name} ${short(note.start - index * bar)}+${short(note.length)}`);
+        .map((note) => {
+          const place = `${note.name} ${short(note.start - index * bar)}+${short(note.length)}`;
+
+          return part === 'drums' ? `${place}*${short(note.velocity)}` : place;
+        });
 
       return notes.length === 0 ? '' : `${part} ${String(index + 1)}: ${notes.join(' ')}`;
     }),

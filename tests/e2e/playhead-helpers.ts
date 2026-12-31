@@ -2,7 +2,10 @@ import { expect, type Page } from '@playwright/test';
 import { lane, PLAYING_WAIT } from './helpers.ts';
 
 /** Expects the playhead on a part's lane to move on, as it does while the loop plays. */
-export async function expectMovesOn(page: Page, part: 'chords' | 'arp' | 'bass'): Promise<void> {
+export async function expectMovesOn(
+  page: Page,
+  part: 'chords' | 'arp' | 'bass' | 'drums',
+): Promise<void> {
   const here = (): Promise<number> =>
     lane(page, part).evaluate((element) =>
       Number(element.querySelector('.playhead')?.getAttribute('x1') ?? Number.NaN),

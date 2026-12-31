@@ -134,6 +134,7 @@ test('draws loud solid, normal grey and soft an outline, told apart without colo
   expect(greyOf(normal) - greyOf(loud)).toBeGreaterThan(50);
   expect(greyOf(soft) - greyOf(normal)).toBeGreaterThan(50);
   expect(greyOf(soft)).toBeCloseTo(255, 0);
+  expect(getComputedStyle(soft).stroke).not.toBe('none');
   // Its outline is what is left to see, so it stands well off the paper.
   expect(greyOf(soft) - greyOf(soft, 'stroke')).toBeGreaterThan(50);
 });
