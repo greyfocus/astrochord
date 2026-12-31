@@ -70,7 +70,7 @@ async function seen(chordsLevel: number, arpLevel: number) {
   });
 
   const snapshot = {
-    lanes: all('rect[data-part]').map((rect) => rect.outerHTML),
+    lanes: all(':is(rect, path)[data-part]').map((rect) => rect.outerHTML),
     lit: lit(),
     notes: all('.notes li').map((li) => li.textContent.trim()),
   };
