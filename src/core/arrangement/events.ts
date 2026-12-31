@@ -8,6 +8,14 @@ import type { Duration, Position, StepCount } from '$core/time';
 import { PARTS } from './parts';
 import type { Part } from './parts';
 
+/** Where a swung note stood before it was swung (ADR 0039). */
+export interface StraightPlace {
+  readonly start: Position;
+  readonly length: Duration;
+  /** Where its strike began, for a strummed note. */
+  readonly strumFrom?: Position;
+}
+
 /** One note to play and to show: the single record that screen and audio share. */
 export interface NoteEvent {
   /** Where it begins in the loop, on a whole step or between two (ADR 0028). */
@@ -24,6 +32,8 @@ export interface NoteEvent {
   readonly articulation: Articulation;
   readonly sound: SoundId;
   readonly part: Part;
+  /** On the events of a part that swings, and no others: swing alone does not say where it stood. */
+  readonly straight?: StraightPlace;
 }
 
 /** Note events sorted by start, then part (chords first), then pitch, and the loop length in steps. */
