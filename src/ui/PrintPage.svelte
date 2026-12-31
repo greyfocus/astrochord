@@ -3,6 +3,7 @@
   import type { SoundCatalogue } from '$core/arrangement';
   import { printLayout } from '$core/print';
   import { partSequence } from '$core/readout';
+  import { NO_SWING } from '$core/swing';
   import { readAddress } from '$state/address';
   import { arrangeLoop } from '$state/arranged';
 
@@ -12,6 +13,7 @@
   import { MIDDLE_C, NEWER_PAGE, NO_LOOP, partDetail } from './print-copy.js';
   import PrintRoll from './PrintRoll.svelte';
   import { barTexts, barTitle } from './roll-copy.js';
+  import { listSwingLine, rollSwingLine } from './swing-copy.js';
 
   interface Props {
     catalogue: SoundCatalogue;
@@ -37,15 +39,22 @@
     const { meter } = settings;
     const { key, chords, sequence } = arrangeLoop(content, catalogue);
     const cells = cellsOfParts(parts, meter);
-    const layout = printLayout(sequence, meter, cells);
+    const layout = printLayout(sequence, meter, cells, settings.swing);
 
     if (layout.parts.size === 0) return null;
 
-    const own = [...layout.parts].map(([part, { paces }]) => {
-      const detail = partDetail(part, { arp: parts.arp, meter, paces });
+    const own = [...layout.parts].map(([part, { paces, swing }]) => {
+      const late = swing === NO_SWING ? null : swing;
+      const detail = [
+        partDetail(part, { arp: parts.arp, meter, paces }),
+        late === null ? '' : rollSwingLine(late),
+      ]
+        .filter((words) => words !== '')
+        .join(' · ');
       const texts = barTexts(partSequence(sequence, part), chords, meter, cells[part]);
+      const first = late === null ? [] : [listSwingLine(late)];
 
-      return [part, { detail, texts }] as const;
+      return [part, { detail, texts, first }] as const;
     });
     const titles = chords.map((chord, bar) => barTitle(bar, chord));
 
@@ -83,7 +92,7 @@
             width={shown.layout.width}
             titles={bars.map((bar) => shown.titles[bar] ?? '')}
             detail={words.detail}
-            texts={bars.map((bar) => words.texts[bar] ?? '')}
+            texts={[...words.first, ...bars.map((bar) => words.texts[bar] ?? '')]}
           />
         {/if}
       {/each}

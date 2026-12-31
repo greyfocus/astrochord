@@ -219,3 +219,60 @@ test.each([
     expect(lines[0]?.width).toBeLessThanOrEqual(cell.clientWidth);
   }
 });
+
+/** C major, its arpeggio in long notes, with a swing of 62%. */
+function swungProps(rate: '1/8' | '1/16' | '1/32' | '1/16T', swing: 50 | 62 = 62, at?: number) {
+  const arp = { ...DEFAULT_PARTS.arp, on: true, rate, gate: 'long' as const };
+  const studio = studioOf([1], { arp }, { swing });
+  const cells = stepCount({ '1/8': 8, '1/16': 16, '1/32': 32, '1/16T': 24 }[rate]);
+
+  return { ...props(studio, at ?? null), part: 'arp' as const, cells, swing };
+}
+
+const kinds = (container: Element) => squares(container).map((c) => c.getAttribute('data-kind'));
+const marked = (container: Element) =>
+  squares(container).findIndex((c) => c.getAttribute('aria-current') === 'step');
+
+test('a long 1/16 arpeggio’s grid has the squares it has without swing', async () => {
+  const swung = await render(StepGrid, swungProps('1/16'));
+  const straight = await render(StepGrid, swungProps('1/16', 50));
+
+  expect(kinds(swung.container)).toEqual(kinds(straight.container));
+});
+
+test('the marked square changes when a swung step’s note sounds', async () => {
+  const screen = await render(StepGrid, swungProps('1/16', 62, 1.2));
+
+  expect(marked(screen.container)).toBe(0);
+  await screen.rerender(swungProps('1/16', 62, 1.24));
+  await expect.poll(() => marked(screen.container)).toBe(1);
+});
+
+test.each([
+  ['1/16', 'Swing 62%: the even steps play late.'],
+  ['1/32', 'Swing 62%: the second half of each eighth note plays late.'],
+] as const)('says under a swung %s grid what plays late', async (rate, first) => {
+  const screen = await render(StepGrid, swungProps(rate));
+  const words = `${first} Enter the notes as shown and set the same swing.`;
+
+  await expect.element(screen.getByText(words, { exact: true })).toBeVisible();
+});
+
+test.each([
+  ['1/8', 62],
+  ['1/16T', 62],
+  ['1/16', 50],
+] as const)('says nothing under a %s grid at %i%%', async (rate, swing) => {
+  const screen = await render(StepGrid, swungProps(rate, swing));
+
+  expect(screen.container.textContent).not.toContain('Swing');
+});
+
+test('a chord grid beside a swung arpeggio says nothing and keeps its marked square', async () => {
+  const arp = { ...DEFAULT_PARTS.arp, on: true, rate: '1/16' as const };
+  const studio = studioOf([1], { arp }, { swing: 62 });
+  const screen = await render(StepGrid, { ...props(studio, 1.2), swing: 62 as const });
+
+  expect(screen.container.textContent).not.toContain('Swing');
+  expect(marked(screen.container)).toBe(1);
+});

@@ -10,6 +10,8 @@ import { soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
 import { midi, noteName, pitchName, scaleChords } from '$core/theory';
 import { duration, position, stepCount, stepsPerBar, seconds } from '$core/time';
+import { swungSequence } from '$core/swing';
+import type { Swing } from '$core/swing';
 import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 
@@ -228,5 +230,30 @@ describe('gridCells under a tie', () => {
     const cells = cellsOf(tiedSequence(true), 'chords', 0);
 
     expect(cells[0]).toMatchObject({ names: ['G#3'], whole: true });
+  });
+});
+
+describe('gridCells with swing', () => {
+  /** Two notes, on the first and the fourth sixteenth, with a rest between them. */
+  const notes = sequenceOf('block')
+    .events.slice(0, 2)
+    .map((event, at) => ({
+      ...event,
+      start: position(at * 3),
+      length: duration(1),
+    }));
+  const straight: Sequence = { events: notes, length: stepCount(16) };
+
+  it.each<[Swing, number]>([
+    [54, 16],
+    [62, 16],
+    [66, 16],
+    [66, 32],
+  ])('keeps the straight squares at %i, on %i cells', (swing, cells) => {
+    const swung = swungSequence(straight, swing, new Set());
+    const shown = (sequence: Sequence) =>
+      gridCells({ sequence, part: 'chords', bar: 0, meter: '4/4' }, stepCount(cells));
+
+    expect(shown(swung)).toEqual(shown(straight));
   });
 });

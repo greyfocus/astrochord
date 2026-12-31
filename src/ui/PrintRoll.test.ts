@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 
 import type { PrintNote, PrintPart, PrintRoll as Roll } from '$core/print';
 import { velocity } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { midi } from '$core/theory';
 import type { Midi } from '$core/theory';
 import { position, stepCount } from '$core/time';
@@ -154,6 +155,7 @@ async function drawn(
     rows,
     names: new Map(),
     paces: [],
+    swing: NO_SWING,
   };
   const screen = await render(PrintRoll, {
     roll,

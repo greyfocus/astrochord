@@ -16,6 +16,27 @@ export function straightOf(event: NoteEvent): StraightPlace {
   return { start, length, ...(strum === undefined ? {} : { strumFrom: strum.from }) };
 }
 
+/** The event where it stood without swing, as step grids and text count it. */
+export function unswung(event: NoteEvent): NoteEvent {
+  const { straight, strum, ...rest } = event;
+
+  if (straight === undefined) return event;
+
+  const { start, length, strumFrom } = straight;
+
+  return {
+    ...rest,
+    start,
+    length,
+    ...(strum === undefined ? {} : { strum: { ...strum, from: strumFrom ?? strum.from } }),
+  };
+}
+
+/** The swing that a part's views show: Off where it moves none of the part's events. */
+export function swingOf(events: readonly NoteEvent[], swing: Swing): Swing {
+  return events.some((event) => event.straight !== undefined) ? swing : NO_SWING;
+}
+
 function betweenEighths(at: Position): boolean {
   const eighth = position(Math.round(at / STEPS_PER_EIGHTH) * STEPS_PER_EIGHTH);
 

@@ -1,12 +1,15 @@
 <script lang="ts">
   import type { PitchedPart, Sequence } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
-  import { gridCells } from '$core/readout';
+  import { gridCells, partSequence } from '$core/readout';
   import type { GridCell } from '$core/readout';
+  import { NO_SWING, swingOf, swungCellOf } from '$core/swing';
+  import type { Swing } from '$core/swing';
   import { displayName } from '$core/theory';
-  import { beatLength, cellOf, stepsPerBar } from '$core/time';
+  import { beatLength, stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
+  import { gridSwingLine } from './swing-copy.js';
   import { PART_CAPTIONS } from './views-copy.js';
 
   interface Props {
@@ -20,9 +23,13 @@
     cells: StepCount;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
+    /** The loop's swing. */
+    swing?: Swing;
   }
 
-  const { sequence, chords, part, bar, meter, cells, position }: Props = $props();
+  const { sequence, chords, part, bar, meter, cells, position, swing = NO_SWING }: Props = $props();
+  /** The part's own: Off where the swing moves none of its notes. */
+  const late = $derived(swingOf(partSequence(sequence, part).events, swing));
   const size = $derived(stepsPerBar(meter));
   const shown = $derived(gridCells({ sequence, part, bar, meter }, cells));
   const beatCount = $derived(size / beatLength(meter));
@@ -40,7 +47,9 @@
       );
     }),
   );
-  const playing = $derived(position === null ? null : cellOf(position, size, cells) - bar * cells);
+  const playing = $derived(
+    position === null ? null : swungCellOf(position, size, cells, late) - bar * cells,
+  );
   const caption = $derived(
     `${PART_CAPTIONS[part]}, bar ${String(bar + 1)} of ${String(sequence.length / size)}`,
   );
@@ -86,6 +95,9 @@
       {/each}
     </div>
   </div>
+  {#if late !== NO_SWING}
+    <p class="hint">{gridSwingLine(late, cells, meter)}</p>
+  {/if}
 </figure>
 
 <style>
@@ -97,6 +109,10 @@
     margin-bottom: var(--space-xs);
     font-size: var(--small-text);
     color: var(--muted);
+  }
+
+  figure > p {
+    margin: var(--space-s) 0 0;
   }
 
   .container {

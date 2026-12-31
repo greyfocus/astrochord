@@ -1,5 +1,6 @@
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import type { StrumPace } from '$core/rhythm';
+import { unswung } from '$core/swing';
 import type { PitchName } from '$core/theory';
 import { cellOf, comparePlaces, position, runsPast, stepsPerBar } from '$core/time';
 import type { Meter, Position, StepCount } from '$core/time';
@@ -67,14 +68,17 @@ export function strumPaces(sequence: Sequence, bar: number, meter: Meter): reado
   return pacesOf(inBar);
 }
 
-/** A part's bar, counted from 0, in `cells` equal cells: how many cells the bar is shown in. */
+/**
+ * A part's bar, counted from 0, in `cells` equal cells: how many cells the bar is shown in. The
+ * cells are straight steps, with swing too.
+ */
 export function gridCells(
   { sequence, part, bar, meter }: { sequence: Sequence; part: Part; bar: number; meter: Meter },
   cells: StepCount,
 ): readonly GridCell[] {
   const size = stepsPerBar(meter);
   const first = bar * cells;
-  const events = partSequence(sequence, part).events;
+  const events = partSequence(sequence, part).events.map(unswung);
   const placed = events.map((event) => ({ event, cell: cellOf(shownFrom(event), size, cells) }));
   const pitchesInBar = new Set(notesInBar(events, bar, size).map(({ event }) => event.pitch)).size;
 

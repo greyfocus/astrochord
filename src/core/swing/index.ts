@@ -1,4 +1,4 @@
-export { straightOf, swings, swungParts, swungSequence } from './sequence';
+export { straightOf, swingOf, swings, swungParts, swungSequence, unswung } from './sequence';
 export {
   FULL_SWING,
   HEAVY_SWING,
@@ -7,5 +7,6 @@ export {
   SLIGHT_SWING,
   SWINGS,
   swung,
+  swungCellOf,
 } from './swing';
 export type { Swing } from './swing';

@@ -4,6 +4,7 @@ import { DRUMS, drumOf, strengthOf } from '$core/drums';
 import type { Chord } from '$core/harmony';
 import { notesInBar } from '$core/readout';
 import type { NoteInBar } from '$core/readout';
+import { unswung } from '$core/swing';
 import { displayName } from '$core/theory';
 import {
   cellOf,
@@ -207,7 +208,7 @@ function barPhrases(
 
 /**
  * One line per bar of a part's loop: `Bar 2, Am: A3 C4 E4 at 2.1, 2 steps; …`; `cells` is how
- * many cells the part's views show a bar in.
+ * many cells the part's views show a bar in. Starts and lengths are those without swing.
  */
 export function barTexts(
   sequence: Sequence,
@@ -216,9 +217,10 @@ export function barTexts(
   cells: StepCount,
 ): readonly string[] {
   const size = stepsPerBar(meter);
+  const events = sequence.events.map(unswung);
 
   return Array.from({ length: sequence.length / size }, (_, bar) => {
-    const within = barPhrases(notesInBar(sequence.events, bar, size), meter, cells);
+    const within = barPhrases(notesInBar(events, bar, size), meter, cells);
     const chord = chords[bar];
     const named = chord === undefined ? '' : `, ${displayName(chord.symbol)}`;
     const notes = within.length === 0 ? 'no notes' : within.join('; ');

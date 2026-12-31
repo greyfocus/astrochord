@@ -6,8 +6,9 @@
 <script lang="ts">
   import type { Part, Sequence } from '$core/arrangement';
   import { strengthOf } from '$core/drums';
-  import { barsOf, gridLine, rollNames } from '$core/readout';
-  import type { GridLine } from '$core/readout';
+  import { barsOf, rollNames } from '$core/readout';
+  import { NO_SWING } from '$core/swing';
+  import type { Swing } from '$core/swing';
   import { displayName } from '$core/theory';
   import type { Midi } from '$core/theory';
   import { stepsPerBar } from '$core/time';
@@ -15,6 +16,7 @@
 
   import { afterFrame } from './after-frame.js';
   import { isBlackKey } from './keys.js';
+  import { linePaths } from './roll-lines.js';
   import RollName from './RollName.svelte';
 
   interface Props {
@@ -31,10 +33,22 @@
     position: Position | null;
     /** The first bar in view, asked for as the first batch is drawn. */
     firstBar: () => number;
+    /** The part's own swing: Off where it moves none of its notes. */
+    swing?: Swing;
   }
 
-  const { part, sequence, rows, meter, cells, stepWidth, rowHeight, position, firstBar }: Props =
-    $props();
+  const {
+    part,
+    sequence,
+    rows,
+    meter,
+    cells,
+    stepWidth,
+    rowHeight,
+    position,
+    firstBar,
+    swing = NO_SWING,
+  }: Props = $props();
 
   /**
    * The most notes added to the drawing at once. A long loop's come in batches, with room between
@@ -91,18 +105,9 @@
     });
   });
 
-  /** One path for each kind of line, the fainter first. */
-  const lines = $derived.by(() => {
-    const paths: Record<GridLine, string> = { step: '', count: '', half: '', bar: '' };
-    const size = stepsPerBar(meter);
-
-    for (let cell = 0; cell < (sequence.length / size) * cells; cell += 1) {
-      paths[gridLine(cell, cells, meter)] +=
-        `M${String((cell * size) / cells)} 0V${String(rows.length)}`;
-    }
-
-    return Object.entries(paths);
-  });
+  const lines = $derived(
+    linePaths({ length: sequence.length, rows: rows.length, meter, cells, swing }),
+  );
 </script>
 
 {#snippet names(start: Position, own: (typeof places)[number])}

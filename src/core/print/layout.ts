@@ -5,6 +5,8 @@ import { gridLine, keyNames, pacesOf, partSequence, rollRows } from '$core/reado
 import type { GridLine } from '$core/readout';
 import type { StrumPace } from '$core/rhythm';
 import type { Velocity } from '$core/sound';
+import { swingOf, swung } from '$core/swing';
+import type { Swing } from '$core/swing';
 import type { Midi, PitchName } from '$core/theory';
 import { comparePlaces, position, runsPast, stepCount, stepsPerBar } from '$core/time';
 import type { Meter, Position, StepCount } from '$core/time';
@@ -42,6 +44,8 @@ export interface PrintPart {
   readonly rows: readonly Midi[];
   readonly names: ReadonlyMap<Midi, PitchName>;
   readonly paces: readonly StrumPace[];
+  /** The swing its lines and notes have: Off for a part that it moves nothing of. */
+  readonly swing: Swing;
 }
 
 export interface PrintLayout {
@@ -75,16 +79,16 @@ function notesBetween(
   });
 }
 
-/** A line before every cell, and the bar line that ends the last bar. */
-function gridOf(bars: number, cells: StepCount, meter: Meter): PrintRoll['grid'] {
+/** A line before every cell, where its notes sound, and the bar line that ends the last bar. */
+function gridOf(bars: number, cells: StepCount, meter: Meter, swing: Swing): PrintRoll['grid'] {
   return Array.from({ length: bars * cells + 1 }, (_, cell) => ({
-    at: position((cell * stepsPerBar(meter)) / cells),
+    at: swung(position((cell * stepsPerBar(meter)) / cells), swing),
     line: gridLine(cell, cells, meter),
   }));
 }
 
 /** The parts that play, in their order, with what their rolls take from the whole loop. */
-function partsOf(sequence: Sequence, meter: Meter): ReadonlyMap<Part, PrintPart> {
+function partsOf(sequence: Sequence, meter: Meter, swing: Swing): ReadonlyMap<Part, PrintPart> {
   return new Map(
     PARTS.flatMap((part) => {
       const own = partSequence(sequence, part);
@@ -92,7 +96,12 @@ function partsOf(sequence: Sequence, meter: Meter): ReadonlyMap<Part, PrintPart>
 
       if (rows === null) return [];
 
-      const shared = { rows, names: keyNames(own, meter), paces: pacesOf(own.events) };
+      const shared = {
+        rows,
+        names: keyNames(own, meter),
+        paces: pacesOf(own.events),
+        swing: swingOf(own.events, swing),
+      };
 
       return [[part, shared] as const];
     }),
@@ -103,10 +112,11 @@ export function printLayout(
   sequence: Sequence,
   meter: Meter,
   cells: Readonly<Record<Part, StepCount>>,
+  swing: Swing,
 ): PrintLayout {
   const size = stepsPerBar(meter);
   const count = sequence.length / size;
-  const parts = partsOf(sequence, meter);
+  const parts = partsOf(sequence, meter, swing);
 
   const lines = Array.from({ length: Math.ceil(count / BARS_PER_LINE) }, (_, line) => {
     const first = line * BARS_PER_LINE;
@@ -117,10 +127,10 @@ export function printLayout(
     const length = stepCount(bars.length * size);
     const start = position(first * size);
     const end = position(start + length);
-    const rolls = [...parts.keys()].map((part) => ({
+    const rolls = [...parts].map(([part, shared]) => ({
       part,
       notes: notesBetween(partSequence(sequence, part).events, start, end),
-      grid: gridOf(bars.length, cells[part], meter),
+      grid: gridOf(bars.length, cells[part], meter, shared.swing),
     }));
 
     return { bars, length, rolls };

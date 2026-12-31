@@ -1,6 +1,6 @@
 /** Swing: the second sixteenth of each pair starts late (ADR 0039). */
-import { STEPS_PER_EIGHTH, position } from '$core/time';
-import type { Position } from '$core/time';
+import { STEPS_PER_EIGHTH, cellOf, comparePlaces, position } from '$core/time';
+import type { Position, StepCount } from '$core/time';
 
 /** Where the second sixteenth of a pair starts, in percent of the pair; 50 is off. */
 export const NO_SWING = 50;
@@ -36,4 +36,15 @@ export function swung(at: Position, swing: Swing): Position {
       ? pair + within * middle
       : pair + STEPS_PER_EIGHTH - (STEPS_PER_EIGHTH - within) * (STEPS_PER_EIGHTH - middle),
   );
+}
+
+/**
+ * The cell of the loop that sounds at a place, when a bar of `size` steps has `cells`: a cell
+ * starts where a note on it sounds. No swing is as much as a cell late.
+ */
+export function swungCellOf(at: Position, size: StepCount, cells: StepCount, swing: Swing): number {
+  const cell = cellOf(at, size, cells);
+  const start = swung(position((cell * size) / cells), swing);
+
+  return comparePlaces(at, start) < 0 ? cell - 1 : cell;
 }

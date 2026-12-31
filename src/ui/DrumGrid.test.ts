@@ -8,6 +8,8 @@ import type { DrumPartSettings } from '$state/parts';
 import DrumGrid from './DrumGrid.svelte';
 import './Theme.svelte';
 import { SEVEN_DRUMS, drumsStudio } from './drum-fixtures';
+import { studioOf } from './views-fixtures';
+import { DEFAULT_PARTS } from '$state/parts';
 import { partCells } from './part-cells';
 
 function props(
@@ -214,4 +216,58 @@ test('fits seven rows of 16 cells and their names at 320 px, with nothing to scr
   }
 
   await page.viewport(1280, 720);
+});
+
+/** Boom bap with a swing of 62%. */
+function swung(at: number | null = null, beat: 'boom-bap' | 'shuffle' = 'boom-bap') {
+  const drums = { ...DEFAULT_PARTS.drums, on: true, beat };
+  const studio = studioOf([1], { drums }, { swing: 62 });
+
+  return {
+    sequence: studio.sequence,
+    meter: '4/4' as const,
+    cells: partCells('drums', studio.parts, '4/4'),
+    position: at === null ? null : position(at),
+    swing: 62 as const,
+  };
+}
+
+test('a swung beat keeps its squares, with the words under them', async () => {
+  const screen = await render(DrumGrid, swung());
+  const straight = await render(DrumGrid, props());
+  const words = 'Swing 62%: the even steps play late. Enter the notes as shown';
+
+  expect(rows(screen.container).map(strengths)).toEqual(rows(straight.container).map(strengths));
+  await expect.element(screen.getByText(words, { exact: false })).toBeVisible();
+});
+
+test('the marked cell changes when a swung step’s hits sound', async () => {
+  const screen = await render(DrumGrid, swung(1.2));
+  const marked = () =>
+    cellsOf(rows(screen.container)[0]).findIndex((cell) => cell.ariaCurrent === 'step');
+
+  expect(marked()).toBe(0);
+  await screen.rerender(swung(1.24));
+  await expect.poll(marked).toBe(1);
+});
+
+test('a beat in triplets has no words', async () => {
+  const { container } = await render(DrumGrid, swung(null, 'shuffle'));
+
+  expect(container.textContent).not.toContain('Swing');
+});
+
+test('a beat in triplets has no words beside a swung arpeggio', async () => {
+  const drums = { ...DEFAULT_PARTS.drums, on: true, beat: 'shuffle' as const };
+  const arp = { ...DEFAULT_PARTS.arp, on: true, rate: '1/16' as const };
+  const studio = studioOf([1], { drums, arp }, { swing: 62 });
+  const { container } = await render(DrumGrid, {
+    sequence: studio.sequence,
+    meter: '4/4' as const,
+    cells: partCells('drums', studio.parts, '4/4'),
+    position: null,
+    swing: 62 as const,
+  });
+
+  expect(container.textContent).not.toContain('Swing');
 });
