@@ -10,6 +10,7 @@ import { STRUMS } from '$core/rhythm';
 import type { Strum } from '$core/rhythm';
 import { noteName } from '$core/theory';
 import { METERS, comparePlaces, position, stepOf, stepsPerBar } from '$core/time';
+import { NO_SWING } from '$core/swing';
 import type { Meter, Position } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 
@@ -93,12 +94,17 @@ describe.each(METERS)('every note of a loop in %s is on paper', (meter) => {
   it.each(loops)('at $rate, $gate, strum $strum', (loop) => {
     const sequence = arranged(loop);
     const steps = stepsPerBar(meter);
-    const layout = printLayout(sequence, meter, {
-      chords: steps,
-      arp: arpCells(meter, loop.rate),
-      bass: steps,
-      drums: steps,
-    });
+    const layout = printLayout(
+      sequence,
+      meter,
+      {
+        chords: steps,
+        arp: arpCells(meter, loop.rate),
+        bass: steps,
+        drums: steps,
+      },
+      NO_SWING,
+    );
     // A copy, as the pieces are taken off it.
     const pieces = structuredClone(layout);
     const lineSteps = layout.width;

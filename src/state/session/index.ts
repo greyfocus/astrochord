@@ -17,6 +17,7 @@ export {
   setMeter,
   setScale,
   setShape,
+  setSwing,
   setTempo,
   setTonic,
   undo,

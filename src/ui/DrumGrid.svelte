@@ -7,11 +7,14 @@
   import type { Sequence } from '$core/arrangement';
   import { strengthOf } from '$core/drums';
   import { rollRows } from '$core/readout';
+  import { NO_SWING, swingOf, swungCellOf, unswung } from '$core/swing';
+  import type { Swing } from '$core/swing';
   import type { Midi } from '$core/theory';
   import { cellOf, cellsPerBeat, stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
   import { DRUMS_NAME, NO_DRUM_NOTE, drumLine, drumRowNames } from './drum-copy.js';
+  import { gridSwingLine } from './swing-copy.js';
 
   interface Props {
     sequence: Sequence;
@@ -20,16 +23,21 @@
     cells: StepCount;
     /** The loop position sounding now; null when stopped. */
     position: Position | null;
+    /** The loop's swing. */
+    swing?: Swing;
   }
 
-  const { sequence, meter, cells, position }: Props = $props();
+  const { sequence, meter, cells, position, swing = NO_SWING }: Props = $props();
 
   const size = $derived(stepsPerBar(meter));
   const perBeat = $derived(cellsPerBeat(cells, meter));
-  const playing = $derived(position === null ? null : cellOf(position, size, cells) % cells);
-  const firstBar = $derived(
-    sequence.events.filter((event) => event.part === 'drums' && event.start < size),
+  const own = $derived(sequence.events.filter((event) => event.part === 'drums'));
+  /** Off for a beat in triplets, or one with no hit between two eighths. */
+  const late = $derived(swingOf(own, swing));
+  const playing = $derived(
+    position === null ? null : swungCellOf(position, size, cells, late) % cells,
   );
+  const firstBar = $derived(own.map(unswung).filter((event) => event.start < size));
 
   /**
    * A drum's row: in each cell of the bar the strength struck there, else null, and whether a hit
@@ -100,6 +108,9 @@
         <li>{row.line}</li>
       {/each}
     </ul>
+    {#if late !== NO_SWING}
+      <p class="hint">{gridSwingLine(late, cells, meter)}</p>
+    {/if}
   </figure>
 {/if}
 
@@ -111,6 +122,10 @@
   p {
     margin: 0;
     color: var(--muted);
+  }
+
+  .hint {
+    margin-top: var(--space-s);
   }
 
   /* One column of names, as wide as the widest, and the cells in what is left. */

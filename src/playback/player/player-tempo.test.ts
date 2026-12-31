@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { NO_SWING } from '$core/swing';
 import { bpm, DEFAULT_TEMPO, step } from '$core/time';
 import { Am, C, G, loop, pitchesOf, rig, tap } from '$playback/fake-engine';
 
@@ -10,7 +11,7 @@ describe('Player.setTempo', () => {
     const { player, engine, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
     tickThrough(11.025, 12.3);
@@ -30,7 +31,7 @@ describe('Player.setTempo', () => {
     const { player, at, tickThrough } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
 
@@ -45,7 +46,7 @@ describe('Player.setTempo', () => {
     const { player, engine, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
     tickThrough(11.025, 12.3);
@@ -68,7 +69,7 @@ describe('Player.setTempo', () => {
     const { player, engine, at, tickThrough } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.preview(tap(Am), DEFAULT_TEMPO, 'natural');
     at(11.1);
@@ -86,7 +87,7 @@ describe('Player.setTempo', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
     at(11.05);
@@ -106,7 +107,7 @@ describe('Player.setTempo', () => {
     expect(ticker.starts).toBe(0);
 
     at(10);
-    player.play(loop(C, G), FAST);
+    player.play(loop(C, G), FAST, NO_SWING);
     at(10.2);
     expect(player.currentStep()).toBe(1);
   });
@@ -115,7 +116,7 @@ describe('Player.setTempo', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(10.01);
     player.setTempo(FAST);
     tickThrough(10.025, 10.3);
@@ -135,11 +136,11 @@ describe('Player.setTempo followed by another call within the step', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
     at(11.05);
-    player.setSequence(loop(C, G, Am, G));
+    player.setSequence(loop(C, G, Am, G), { swing: NO_SWING });
     tickThrough(11.05, 12.2);
 
     expect(sounding(11.1)).toEqual(pitchesOf(C));
@@ -150,11 +151,14 @@ describe('Player.setTempo followed by another call within the step', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
     at(11.05);
-    player.setSequence(loop(G, C, Am), (position) => (position === 6 ? step(22) : null));
+    player.setSequence(loop(G, C, Am), {
+      follow: (position) => (position === 6 ? step(22) : null),
+      swing: NO_SWING,
+    });
     tickThrough(11.05, 12.2);
 
     expect(player.currentStep()).toBe(16 + 6 + Math.floor((12.2 - 11.14375) / 0.125) + 1);
@@ -165,11 +169,11 @@ describe('Player.setTempo followed by another call within the step', () => {
     const { player, engine, at, tickThrough, tickAt, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 12.55);
     tickAt(12.56);
     player.setTempo(FAST);
-    player.setSequence(loop(C, G, Am, G));
+    player.setSequence(loop(C, G, Am, G), { swing: NO_SWING });
     tickThrough(12.575, 13);
 
     expect(engine.played.filter((n) => Math.abs(n.time - 12.58125) < 1e-6)).toEqual([]);
@@ -185,7 +189,7 @@ describe('Player.setTempo followed by another call within the step', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
     at(11.01);
@@ -199,11 +203,11 @@ describe('Player.setTempo followed by another call within the step', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
     player.setTempo(FAST);
     at(11.01);
-    player.setSequence(loop(G, Am));
+    player.setSequence(loop(G, Am), { swing: NO_SWING });
     tickThrough(11.025, 12);
 
     expect(sounding(11.1)).toEqual([]);

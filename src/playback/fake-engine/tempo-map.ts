@@ -40,9 +40,8 @@ export class TempoMap {
     return this.segments.reduce((last, s) => (s.step <= steps ? s : last)).length;
   }
 
-  /** A tempo change takes hold at the next step. */
-  change(time: number, tempo: number): void {
-    const next = this.stepAtOrAfter(time);
+  /** A tempo change takes hold at the next step, or at the one given. */
+  change(time: number, tempo: number, next = this.stepAtOrAfter(time)): void {
     const segment = { step: next, time: this.timeOf(next), length: stepSeconds(tempo) };
 
     this.segments = [...this.segments.filter((s) => s.step < next), segment];

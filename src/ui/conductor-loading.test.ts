@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { seededRandom } from '$core/random';
+import { NO_SWING } from '$core/swing';
 import { TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
 import { followMove, followRemoval } from '$state/progression';
@@ -36,7 +37,10 @@ test('a part change while playing swaps the loop where it stands, with the new s
   studio.setArp({ on: true });
   conductor.partsChanged();
   await vi.waitFor(() => {
-    expect(setSequence).toHaveBeenCalledWith(studio.sequence, undefined, new Set());
+    expect(setSequence).toHaveBeenCalledWith(studio.sequence, {
+      off: new Set(),
+      swing: NO_SWING,
+    });
   });
   expect(load).toHaveBeenCalledWith(TEST_SOUND_2.id);
   expect(load.mock.invocationCallOrder[0]).toBeLessThan(
@@ -224,7 +228,7 @@ test('the parts switched off are read when the swap is made, not when it was ask
   studio.setDrums({ on: false });
   await finishLoads(finish);
 
-  expect(setSequence.mock.lastCall?.[2]).toEqual(new Set(['drums']));
+  expect(setSequence.mock.lastCall?.[1].off).toEqual(new Set(['drums']));
 });
 
 test('a failed load in a tap while playing stops the player', async () => {

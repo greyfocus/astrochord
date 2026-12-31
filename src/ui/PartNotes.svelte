@@ -70,7 +70,13 @@
 {#snippet steps()}
   {#if sounds && !isPitched(part)}
     <h3>{STEPS_TITLE}</h3>
-    <DrumGrid sequence={studio.sequence} {meter} {cells} position={conductor.position} />
+    <DrumGrid
+      sequence={studio.sequence}
+      {meter}
+      {cells}
+      position={conductor.position}
+      swing={studio.settings.swing}
+    />
   {:else if sounds && isPitched(part)}
     <h3>{STEPS_TITLE}</h3>
     <p class="hint">{stepsHint(cells, meter)}</p>
@@ -82,6 +88,7 @@
       {meter}
       {cells}
       position={conductor.position}
+      swing={studio.settings.swing}
     />
     {#if strumLines !== null}
       <StepLines lines={strumLines} {bar} />

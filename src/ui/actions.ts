@@ -4,6 +4,7 @@ import type { Part } from '$core/arrangement';
 import type { Chord, ChordRef } from '$core/harmony';
 import type { Idea } from '$core/ideas';
 import type { Preset, PresetStyle } from '$core/presets';
+import type { Swing } from '$core/swing';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicedNote } from '$core/voicing';
@@ -62,6 +63,13 @@ export class Actions extends PartActions {
   changeTempo = (tempo: Bpm): void => {
     this.whenChanged(this.studio.setTempo(tempo), () => {
       this.conductor.tempoChanged();
+    });
+  };
+
+  /** The notes move, so the loop is made anew; one still waiting brings its own swing. */
+  changeSwing = (swing: Swing): void => {
+    this.whenChanged(this.studio.setSwing(swing), () => {
+      this.conductor.arrangementChanged();
     });
   };
 

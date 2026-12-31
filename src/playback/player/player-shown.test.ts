@@ -9,6 +9,7 @@ import type { PatternId, Strum } from '$core/rhythm';
 import { barNotes, gridCells, soundingAt } from '$core/readout';
 import type { BarNote } from '$core/readout';
 import type { SoundInfo } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { noteName, scaleChords } from '$core/theory';
 import { DEFAULT_TEMPO, position, seconds, stepsPerBar } from '$core/time';
 import { VOICING_STYLES, voiceProgression } from '$core/voicing';
@@ -69,7 +70,7 @@ function playLoop(sequence: Sequence) {
   const loopEnd = t(sequence.length);
 
   at(10);
-  player.play(sequence, DEFAULT_TEMPO);
+  player.play(sequence, DEFAULT_TEMPO, NO_SWING);
   tickThrough(FIRST_TICK, loopEnd);
 
   const received: Received[] = engine.played

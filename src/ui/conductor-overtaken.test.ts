@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { NO_SWING } from '$core/swing';
 import { TEST_BASS, TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { playing, settle } from './app-fixtures';
 import { chordOn, controls, deferLoadOf, stopped } from './conductor-fixtures';
@@ -75,7 +76,7 @@ test('a Play waiting for a sound the new idea does not need starts the idea when
   studio.applyIdea(idea(TEST_SOUND_2.id));
   conductor.loopReplaced();
   await fail();
-  expect(play).toHaveBeenCalledExactlyOnceWith(studio.sequence, studio.settings.tempo);
+  expect(play).toHaveBeenCalledExactlyOnceWith(studio.sequence, studio.settings.tempo, NO_SWING);
   expect(conductor.playing).toBe(true);
 });
 

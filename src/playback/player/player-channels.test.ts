@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { NoteEvent } from '$core/arrangement';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO } from '$core/time';
 import {
   C,
@@ -35,7 +36,7 @@ describe('Player with one sound for both parts', () => {
     const { player, engine, tickThrough, sounding } = started();
     const sequence = loopWithArp({ ...ONE_SOUND, pitches: [60, 67, 76] });
 
-    player.play(sequence, DEFAULT_TEMPO);
+    player.play(sequence, DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 12.4);
 
     const expected = sequence.events.map((e) => ({
@@ -56,7 +57,7 @@ describe('Player with one sound for both parts', () => {
     const { player, engine, tickThrough } = started();
     const sequence = loopWithArp({ ...ONE_SOUND, pitches: [69, 72, 77] });
 
-    player.play(sequence, DEFAULT_TEMPO);
+    player.play(sequence, DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 10.2);
 
     const atZero = engine.played.filter((n) => Math.abs(n.time - t(0)) < 1e-9 && n.pitch === 72);
@@ -69,10 +70,10 @@ describe('Player with one sound for both parts', () => {
     const after = loopWithArp({ ...ONE_SOUND, arp: { ...EIGHTHS, rate: '1/4' } });
     const covering = (e: NoteEvent) => e.start <= 3 && 3 < e.start + e.length;
 
-    player.play(loopWithArp(ONE_SOUND), DEFAULT_TEMPO);
+    player.play(loopWithArp(ONE_SOUND), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(2.1));
     at(t(2.1));
-    player.setSequence(after);
+    player.setSequence(after, { swing: NO_SWING });
     tickThrough(t(2.1) + 0.025, t(6));
 
     expect(sounding(t(2.2))).toEqual(pitchesOf(C));
@@ -85,10 +86,10 @@ describe('Player with one sound for both parts', () => {
     const base = { ...ONE_SOUND, arp: SLOW_ARP } as const;
     const arpPitch = loopWithArp(base).events.find((e) => e.part === 'arp')?.pitch;
 
-    player.play(loopWithArp(base), DEFAULT_TEMPO);
+    player.play(loopWithArp(base), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
-    player.setSequence(loopWithArp({ ...base, chordSound: THIRD_SOUND }));
+    player.setSequence(loopWithArp({ ...base, chordSound: THIRD_SOUND }), { swing: NO_SWING });
 
     expect(sounding(t(3.1) + 1e-6)).toEqual([arpPitch]);
 
@@ -105,16 +106,16 @@ describe('Player with one sound for both parts', () => {
     const silent = loopWithArp({ ...ONE_SOUND, arp: null, chordsOff: true });
     const arpOnly = loopWithArp({ ...ONE_SOUND, chordsOff: true });
 
-    player.play(loopWithArp(ONE_SOUND), DEFAULT_TEMPO);
+    player.play(loopWithArp(ONE_SOUND), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
-    player.setSequence(silent);
+    player.setSequence(silent, { swing: NO_SWING });
     tickThrough(t(3.1) + 0.025, t(6.1));
     at(t(6.1));
 
     const before = engine.played.length;
 
-    player.setSequence(arpOnly);
+    player.setSequence(arpOnly, { swing: NO_SWING });
 
     expect(player.isPlaying()).toBe(true);
     expect(player.currentStep()).toBe(6);

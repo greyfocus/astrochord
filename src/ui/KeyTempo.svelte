@@ -1,10 +1,11 @@
 <!--
-  Key, scale, tempo and time signature: buttons with their hints in the compact sheet, selects
-  and a narrow slider inline in the wide top bar.
+  Key, scale, tempo, time signature and swing: buttons with their hints in the compact sheet,
+  selects and a narrow slider inline in the wide top bar.
 -->
 <script lang="ts">
   import { PITCH_CLASSES, SCALE_NAMES, displayName, tonicOf } from '$core/theory';
   import type { PitchClass, ScaleName } from '$core/theory';
+  import type { Swing } from '$core/swing';
   import type { Bpm, Meter } from '$core/time';
   import type { Settings } from '$state/settings';
 
@@ -13,6 +14,7 @@
   import { KEY_HINT, SCALE_HINTS, SCALE_LABELS } from './scale-copy.js';
   import { KEY_BUTTON_KEY } from './reveal.svelte.js';
   import SelectField from './SelectField.svelte';
+  import SwingControl from './SwingControl.svelte';
   import TempoControl from './TempoControl.svelte';
   import ToggleGroup from './ToggleGroup.svelte';
 
@@ -23,9 +25,10 @@
     onscale: (scale: ScaleName) => void;
     onmeter: (meter: Meter) => void;
     ontempo: (tempo: Bpm) => void;
+    onswing: (swing: Swing) => void;
   }
 
-  const { settings, wide, ontonic, onscale, onmeter, ontempo }: Props = $props();
+  const { settings, wide, ontonic, onscale, onmeter, ontempo, onswing }: Props = $props();
   const id = $props.id();
 
   const keys = $derived(PITCH_CLASSES.map((pc) => displayName(tonicOf(pc, settings.scale))));
@@ -57,7 +60,8 @@
     <div class="tempo">
       <TempoControl tempo={settings.tempo} hint={false} onchange={ontempo} />
     </div>
-    <MeterControl meter={settings.meter} hint={false} onchange={onmeter} />
+    <MeterControl meter={settings.meter} wide onchange={onmeter} />
+    <SwingControl swing={settings.swing} wide onchange={onswing} />
   </div>
 {:else}
   <ToggleGroup
@@ -89,6 +93,7 @@
   </div>
   <TempoControl tempo={settings.tempo} onchange={ontempo} />
   <MeterControl meter={settings.meter} onchange={onmeter} />
+  <SwingControl swing={settings.swing} onchange={onswing} />
 {/if}
 
 <style>
@@ -98,7 +103,7 @@
   }
 
   .tempo {
-    width: clamp(10.5rem, 15vw, 12rem);
+    width: clamp(10rem, 15vw, 12rem);
   }
 
   .scales {

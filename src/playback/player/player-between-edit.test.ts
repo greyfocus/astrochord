@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, bpm, seconds, step } from '$core/time';
 import {
   C,
@@ -33,7 +34,7 @@ type Notes = Parameters<typeof handLoop>[1][];
 
 const EDITS = {
   setSequence: (parts: Playing, sequence: typeof BLOCKS) => {
-    parts.player.setSequence(sequence);
+    parts.player.setSequence(sequence, { swing: NO_SWING });
   },
   setTempo: (parts: Playing) => {
     parts.player.setTempo(DEFAULT_TEMPO);
@@ -145,11 +146,11 @@ describe.each<[string, Change]>([
 
     if (between !== undefined) {
       parts.at(t(at - 0.5));
-      parts.player.setSequence(handLoop(16, ...between));
+      parts.player.setSequence(handLoop(16, ...between), { swing: NO_SWING });
     }
 
     parts.at(t(at) + off);
-    parts.player.setSequence(handLoop(16, ...next));
+    parts.player.setSequence(handLoop(16, ...next), { swing: NO_SWING });
     parts.tickThrough(t(at) + 0.01, t(end));
 
     // A join waits for the next step.
@@ -187,7 +188,7 @@ describe.each([
 
       parts.at(t(17.5));
 
-      if (edit) parts.player.setSequence(sequence);
+      if (edit) parts.player.setSequence(sequence, { swing: NO_SWING });
       else parts.tickAt(t(17.5));
 
       parts.tickThrough(t(17.5) + 0.01, t(24));
@@ -212,7 +213,7 @@ describe('Player with its sound unloaded during a stall', () => {
 
     engine.unload(TEST_SOUND.id);
     at(t(17.5));
-    player.setSequence(other);
+    player.setSequence(other, { swing: NO_SWING });
 
     expect(player.isPlaying()).toBe(true);
   });
@@ -235,7 +236,7 @@ describe('Player in a step whose tempo changed', () => {
     at(t(1.1));
     player.setTempo(bpm(200));
     at(t(1.5));
-    player.setSequence(tripletLoop([60, 71]));
+    player.setSequence(tripletLoop([60, 71]), { swing: NO_SWING });
 
     expect(sounding(seconds(t(1.5) + 1e-6))).toEqual([]);
   });
@@ -246,9 +247,9 @@ describe('Player with a part taken out on its first note’s start', () => {
     const { player, engine, at } = started();
     const release = vi.spyOn(engine, 'releaseAll');
 
-    player.play(TRIPLETS, DEFAULT_TEMPO);
+    player.play(TRIPLETS, DEFAULT_TEMPO, NO_SWING);
     at(FIRST_STEP_AT);
-    player.setSequence({ events: [], length: TRIPLETS.length });
+    player.setSequence({ events: [], length: TRIPLETS.length }, { swing: NO_SWING });
 
     expect(release).toHaveBeenCalledWith(FIRST_STEP_AT, 'arp');
   });
@@ -260,7 +261,7 @@ describe('Player.setSequence and its follow', () => {
     const follow = vi.fn(() => step(0));
 
     at(t(1.5));
-    player.setSequence(BLOCKS, follow);
+    player.setSequence(BLOCKS, { follow: follow, swing: NO_SWING });
 
     expect(follow).toHaveBeenCalledTimes(1);
   });
@@ -269,7 +270,7 @@ describe('Player.setSequence and its follow', () => {
     const { player, at, sounding } = playing(handLoop(16, [0, 16, 60]));
 
     at(t(2.5));
-    player.setSequence(handLoop(32, [0, 32, 60]), (s) => step(s + 16));
+    player.setSequence(handLoop(32, [0, 32, 60]), { follow: (s) => step(s + 16), swing: NO_SWING });
 
     expect(player.currentPosition()).toBeCloseTo(18.5, 6);
     expect(sounding(seconds(t(3)))).toEqual([60]);

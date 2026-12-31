@@ -1,5 +1,6 @@
 /** Which drums the conductor tells the player are switched off, and what that silences (ADR 0038). */
 import { expect, test, vi } from 'vitest';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, secondsPerStep } from '$core/time';
 import { START_DELAY } from '$playback/player';
 import type { Actions } from './actions.js';
@@ -30,7 +31,7 @@ test('drums on when Play is tapped, then off, are passed to the player as switch
   studio.setDrums({ on: false });
   conductor.partsChanged();
 
-  expect(setSequence.mock.lastCall?.[2]).toEqual(new Set(['drums']));
+  expect(setSequence.mock.lastCall?.[1].off).toEqual(new Set(['drums']));
 });
 
 /** A loop with the drums on, the clock stopped in bar 2, while hits ring. */
@@ -111,6 +112,9 @@ test.each([
 
   expect(studio.sequence).not.toEqual(before);
   await vi.waitFor(() => {
-    expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, undefined, new Set());
+    expect(setSequence).toHaveBeenLastCalledWith(studio.sequence, {
+      off: new Set(),
+      swing: NO_SWING,
+    });
   });
 });

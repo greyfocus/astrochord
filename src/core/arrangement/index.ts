@@ -2,7 +2,8 @@ export { arrangePair, arrangePreview, arrangeProgression, previewLength } from '
 export type { ArpPartInput, BassPartInput, PositionMap } from './arrange';
 export type { ChordPartInput } from './chord-part';
 export type { DrumPartInput } from './drum-part';
-export type { NoteEvent, Sequence } from './events';
+export { byStartPartPitch } from './events';
+export type { NoteEvent, Sequence, StraightPlace } from './events';
 export { PARTS, PITCHED_PARTS, isPitched } from './parts';
 export type { Part, PitchedPart } from './parts';
 export { chooseSound, soundsFor } from './sounds';

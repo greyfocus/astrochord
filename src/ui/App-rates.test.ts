@@ -7,7 +7,6 @@ import { DEFAULT_STATE, SAVE_VERSION } from '$state/saved';
 
 import {
   chip,
-  chooseIn,
   closeDetail,
   memoryStore,
   openLane,
@@ -111,6 +110,10 @@ async function expectMenus(screen: Screen, rate: string, hits: string): Promise<
   await expect.element(menu('Hits')).toHaveDisplayValue(hits);
 }
 
+/** The wide top bar has the time signature as a select. */
+const chooseMeter = (screen: Screen, meter: string) =>
+  screen.getByRole('combobox', { name: 'Time signature' }).selectOptions(meter);
+
 const starts = (screen: Screen) => screen.container.querySelectorAll('figure [data-kind="start"]');
 
 test('1/8T with Hits and Rotate goes to 6/8 and back while playing', async () => {
@@ -129,7 +132,7 @@ test('1/8T with Hits and Rotate goes to 6/8 and back while playing', async () =>
   await expect.poll(() => starts(screen).length).toBe(7);
   expectTripletGaps(arpGaps(s, 0));
 
-  await chooseIn(screen, 'Time signature', '6/8');
+  await chooseMeter(screen, '6/8');
   await expectMenus(screen, '1/8', 'All');
   await expect.element(rotate).not.toBeInTheDocument();
   await expect.poll(() => squares(screen).length).toBe(12);
@@ -142,7 +145,7 @@ test('1/8T with Hits and Rotate goes to 6/8 and back while playing', async () =>
 
   for (const gap of straight) expect(gap).toBeCloseTo(2);
 
-  await chooseIn(screen, 'Time signature', '4/4');
+  await chooseMeter(screen, '4/4');
   await expectMenus(screen, '1/8T', '7 of 12');
   await expect.element(rotate).toHaveDisplayValue('5');
   await expect.poll(() => starts(screen).length).toBe(7);

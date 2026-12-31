@@ -19,13 +19,15 @@
     /** From the top. */
     rows: readonly Midi[];
     rowHeight: number;
+    /** What stands beside the part's name, after the samples; empty for nothing. */
+    words: string;
     /** Where the names end. */
     namesEnd: number;
     xOf: (at: Position) => number;
     topOf: (pitch: Midi) => number;
   }
 
-  const { notes, rows, rowHeight, namesEnd, xOf, topOf }: Props = $props();
+  const { notes, rows, rowHeight, words, namesEnd, xOf, topOf }: Props = $props();
 
   /** From the middle of one of a name's two lines to the middle of the other. */
   const LINE_STEP = 7.5;
@@ -44,6 +46,8 @@
   const SAMPLE_TOP = 1.75;
   const SAMPLE_GAP = 2;
   const LABEL_BASELINE = 8;
+  /** Past the last sample's word. */
+  const WORDS_START = 170;
 
   const names = $derived(drumRowNames(rows));
 
@@ -62,6 +66,9 @@
   />
   <text class="strength" x={x + SAMPLE_WIDTH + SAMPLE_GAP} y={LABEL_BASELINE}>{strength}</text>
 {/each}
+{#if words !== ''}
+  <text class="swing" x={WORDS_START} y={LABEL_BASELINE}>{words}</text>
+{/if}
 {#each names as row (row.pitch)}
   {@const middle = topOf(row.pitch) + rowHeight / 2}
   {@const lines = drumNameLines(row)}

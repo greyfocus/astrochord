@@ -9,6 +9,8 @@
   import type { Part, Sequence } from '$core/arrangement';
   import type { Chord } from '$core/harmony';
   import { keyNames, rollRows } from '$core/readout';
+  import { NO_SWING } from '$core/swing';
+  import type { Swing } from '$core/swing';
   import { stepsPerBar } from '$core/time';
   import type { Meter, Position, StepCount } from '$core/time';
 
@@ -38,10 +40,22 @@
     current: number | null;
     /** The bar to open at. */
     opensAt: number;
+    /** The part's own swing: Off where it moves none of its notes. */
+    swing?: Swing;
   }
 
-  const { part, sequence, chords, meter, cells, position, label, current, opensAt }: Props =
-    $props();
+  const {
+    part,
+    sequence,
+    chords,
+    meter,
+    cells,
+    position,
+    label,
+    current,
+    opensAt,
+    swing = NO_SWING,
+  }: Props = $props();
 
   let scroller = $state<HTMLElement>();
 
@@ -153,6 +167,7 @@
                 stepWidth={step}
                 rowHeight={row}
                 firstBar={() => motion.first}
+                {swing}
               />
             {/key}
           {/if}

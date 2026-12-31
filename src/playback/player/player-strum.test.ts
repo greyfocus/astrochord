@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Sequence } from '$core/arrangement';
+import { NO_SWING } from '$core/swing';
 import { bpm } from '$core/time';
 import {
   C,
@@ -68,7 +69,7 @@ function edited(before: Sequence, after: Sequence, at: number) {
   const parts = playing(before, at - 0.1);
 
   parts.at(t(at));
-  parts.player.setSequence(after);
+  parts.player.setSequence(after, { swing: NO_SWING });
   parts.tickThrough(t(at) + 0.01, t(BAR));
 
   return parts;

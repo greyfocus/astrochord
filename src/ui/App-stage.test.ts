@@ -273,8 +273,10 @@ test('a tempo or time signature change leaves a scrolled row where it is', async
   expect(past(screen)).toBeGreaterThan(0);
 
   await chip(screen, 'Faster').click();
-  await chip(screen, '3/4').click();
-  await expect.element(chip(screen, '3/4')).toHaveAttribute('aria-pressed', 'true');
+  const meter = screen.getByRole('combobox', { name: 'Time signature' });
+
+  await meter.selectOptions('3/4');
+  await expect.element(meter).toHaveDisplayValue('3/4');
   expect(scroller(screen).scrollLeft).toBe(0);
 
   await screen.getByRole('combobox', { name: 'Scale' }).selectOptions('Phrygian');

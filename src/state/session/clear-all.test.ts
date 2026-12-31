@@ -14,6 +14,7 @@ import {
   setMeter,
   setScale,
   setShape,
+  setSwing,
   setTempo,
   setTonic,
   undo,
@@ -35,6 +36,7 @@ function busy(): Session {
     meter: '3/4',
     tempo: bpm(120),
     chordKind: 'seventh',
+    swing: 58,
   } as const;
   const saved = { ...start.saved, settings, progression: [one, six, four, five] };
 
@@ -93,6 +95,7 @@ describe('clearAll', () => {
     ['a scale alone', setScale(start, 'dorian')],
     ['a time signature alone', setMeter(start, '3/4')],
     ['a tempo alone', setTempo(start, bpm(120))],
+    ['a swing alone', setSwing(start, 58)],
     ['sevenths alone', setChordKind(start, 'seventh')],
     ['a chord part setting alone', setChordPart(start, { voicing: 'open' })],
     ['an arpeggiator setting alone', setArp(start, { on: true })],

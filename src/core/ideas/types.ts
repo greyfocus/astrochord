@@ -5,6 +5,7 @@ import type { ChordRef, LoopLength } from '$core/harmony';
 import type { PresetStyle } from '$core/presets';
 import type { PatternId } from '$core/rhythm';
 import type { SoundFamily, SoundId } from '$core/sound';
+import type { Swing } from '$core/swing';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { VoicingStyle } from '$core/voicing';
@@ -25,6 +26,12 @@ export type RecipeId =
   | 'drifting-notes'
   | 'dance-arpeggio'
   | 'club-stabs';
+
+/** A beat of a recipe, and the swings it comes with: Off alone where no swing would be heard. */
+export interface BeatChoice {
+  readonly beat: BeatId;
+  readonly swings: OneOf<Swing>;
+}
 
 /** A small arrangement that works, with a few choices left open. */
 export interface Recipe {
@@ -53,7 +60,7 @@ export interface Recipe {
     readonly rhythms: OneOf<BassRhythm>;
     readonly family: SoundFamily;
   } | null;
-  readonly drums: { readonly beats: OneOf<BeatId>; readonly family: SoundFamily };
+  readonly drums: { readonly beats: OneOf<BeatChoice>; readonly family: SoundFamily };
 }
 
 /** A recipe with nothing left open. A sound is null for the part's default. */
@@ -76,6 +83,8 @@ export interface Idea {
   readonly bass: (BassSettings & { readonly sound: SoundId | null; readonly seed: number }) | null;
   /** Always on, with no drum bent. */
   readonly drums: DrumSettings & { readonly sound: SoundId | null };
+  /** The loop's, as the beat drawn has it. */
+  readonly swing: Swing;
 }
 
 /** What the last idea was, for the next to differ from. */

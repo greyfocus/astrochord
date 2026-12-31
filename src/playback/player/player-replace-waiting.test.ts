@@ -1,6 +1,7 @@
 /** Calls made between a `replace` and the step where its loop starts. */
 import { describe, expect, it } from 'vitest';
 
+import { NO_SWING } from '$core/swing';
 import { bpm } from '$core/time';
 import {
   C,
@@ -37,7 +38,7 @@ describe.each<[string, (parts: Playing) => void]>([
     const parts = playing(STRUMMED, 0.1);
 
     parts.at(t(0.25));
-    parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
+    parts.player.replace(NEW, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
     parts.at(t(0.4));
     then(parts);
     parts.tickThrough(t(0.4) + 0.01, t(4));
@@ -62,7 +63,7 @@ describe.each([
     const parts = playing(loop(C, G), 2.4);
 
     parts.at(t(2.5));
-    parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
+    parts.player.replace(NEW, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
     parts.at(t(at));
     parts.player.stop();
     parts.tickThrough(t(at) + 0.01, t(6));

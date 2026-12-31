@@ -7,15 +7,12 @@ export async function keyShown(page: Page): Promise<string> {
     return (await page.getByRole('button', { name: /▾$/ }).innerText()).trim();
 
   const chosen = (name: string) => page.getByRole('combobox', { name, exact: true }).inputValue();
-  const meter = page
-    .getByRole('group', { name: 'Time signature' })
-    .getByRole('button', { pressed: true });
 
   return [
     await chosen('Key'),
     await chosen('Scale'),
     await page.getByText(/^\d+ BPM$/).innerText(),
-    await meter.innerText(),
+    await chosen('Time signature'),
   ].join(' · ');
 }
 

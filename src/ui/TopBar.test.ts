@@ -49,9 +49,16 @@ test('wide: the key and tempo controls change the settings at once', async () =>
 
   await screen.getByRole('combobox', { name: 'Key', exact: true }).selectOptions('E♭');
   await screen.getByRole('combobox', { name: 'Scale', exact: true }).selectOptions('Dorian');
-  await screen.getByRole('button', { name: '6/8' }).click();
+  await screen.getByRole('combobox', { name: 'Time signature' }).selectOptions('6/8');
+  await screen.getByRole('combobox', { name: 'Swing' }).selectOptions('54%');
   await screen.getByRole('button', { name: 'Faster' }).click();
-  expect(studio.settings).toMatchObject({ tonic: 3, scale: 'dorian', meter: '6/8', tempo: 97 });
+  expect(studio.settings).toMatchObject({
+    tonic: 3,
+    scale: 'dorian',
+    meter: '6/8',
+    tempo: 97,
+    swing: 54,
+  });
   expect(screen.getByRole('button', { name: /▾$/ }).elements()).toHaveLength(0);
 });
 

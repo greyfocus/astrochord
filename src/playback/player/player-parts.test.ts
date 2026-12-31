@@ -4,6 +4,7 @@ import { DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpSettings } from '$core/arpeggio';
 import type { NoteEvent, Sequence } from '$core/arrangement';
 import { velocity } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { midi, noteName, pitchName } from '$core/theory';
 import { DEFAULT_TEMPO, bpm, duration, position, seconds, stepCount } from '$core/time';
 import {
@@ -29,7 +30,7 @@ describe('Player with two parts', () => {
   it('hands over every arpeggio note, short, at its step', () => {
     const { player, engine, tickThrough } = started();
 
-    player.play(loopWithArp({ degrees: [C], arp: SHORT_ARP }), DEFAULT_TEMPO);
+    player.play(loopWithArp({ degrees: [C], arp: SHORT_ARP }), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 12.4);
 
     const arp = engine.played.filter((n) => n.sound === TEST_SOUND_2.id);
@@ -44,7 +45,7 @@ describe('Player with two parts', () => {
   it('reports the position with its fraction, and null when stopped', () => {
     const { player, at, tickThrough } = started();
 
-    player.play(loopWithArp({ degrees: [C], arp: null }), DEFAULT_TEMPO);
+    player.play(loopWithArp({ degrees: [C], arp: null }), DEFAULT_TEMPO, NO_SWING);
     expect(player.currentPosition()).toBeNull();
     tickThrough(10.025, 10.1);
     at(t(2.5));
@@ -62,10 +63,10 @@ describe('Player.setSequence changes one part', () => {
   it('turning the arpeggio off leaves the chord sounding and cancels the arp', () => {
     const { player, engine, at, tickThrough, sounding } = started();
 
-    player.play(loopWithArp({ degrees: [C], arp: SHORT_ARP }), DEFAULT_TEMPO);
+    player.play(loopWithArp({ degrees: [C], arp: SHORT_ARP }), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
-    player.setSequence(loopWithArp({ degrees: [C], arp: null }));
+    player.setSequence(loopWithArp({ degrees: [C], arp: null }), { swing: NO_SWING });
     tickThrough(t(3.1) + 0.025, t(8));
 
     const chord = engine.played.filter((n) => n.sound === TEST_SOUND.id);
@@ -81,10 +82,10 @@ describe('Player.setSequence changes one part', () => {
     const { player, engine, at, tickThrough, sounding } = started();
     const down = loopWithArp({ degrees: [C], arp: { ...SHORT_ARP, mode: 'down' } });
 
-    player.play(loopWithArp({ degrees: [C], arp: SHORT_ARP }), DEFAULT_TEMPO);
+    player.play(loopWithArp({ degrees: [C], arp: SHORT_ARP }), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
-    player.setSequence(down);
+    player.setSequence(down, { swing: NO_SWING });
     tickThrough(t(3.1) + 0.025, t(8));
 
     const chord = engine.played.filter((n) => n.sound === TEST_SOUND.id);
@@ -103,10 +104,10 @@ describe('Player.setSequence changes one part', () => {
     const arp = { degrees: [C], arp: SLOW_ARP } as const;
     const arpPitch = loopWithArp(arp).events.find((e) => e.part === 'arp')?.pitch;
 
-    player.play(loopWithArp(arp), DEFAULT_TEMPO);
+    player.play(loopWithArp(arp), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
-    player.setSequence(loopWithArp({ ...arp, chordSound: THIRD_SOUND }));
+    player.setSequence(loopWithArp({ ...arp, chordSound: THIRD_SOUND }), { swing: NO_SWING });
     tickThrough(t(3.1) + 0.025, t(6));
 
     const joined = engine.played.filter((n) => n.sound === THIRD_SOUND.id);
@@ -127,14 +128,14 @@ describe('Player.setSequence changes again within one step', () => {
     const base = { degrees: [C], arp: SHORT_ARP } as const;
     const swapped = { ...base, chordSound: THIRD_SOUND } as const;
 
-    player.play(loopWithArp(base), DEFAULT_TEMPO);
+    player.play(loopWithArp(base), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
-    player.setSequence(loopWithArp(swapped));
+    player.setSequence(loopWithArp(swapped), { swing: NO_SWING });
     at(t(3.2));
-    player.setSequence(loopWithArp({ ...swapped, arp: null }));
+    player.setSequence(loopWithArp({ ...swapped, arp: null }), { swing: NO_SWING });
     at(t(3.3));
-    player.setSequence(loopWithArp(swapped));
+    player.setSequence(loopWithArp(swapped), { swing: NO_SWING });
     tickThrough(t(3.3) + 0.025, t(9));
 
     const joined = engine.played.filter((n) => n.sound === THIRD_SOUND.id && n.time === t(4));
@@ -149,12 +150,12 @@ describe('Player.setSequence changes again within one step', () => {
     const { player, at, tickThrough, sounding } = started();
     const base = { degrees: [C], arp: SHORT_ARP } as const;
 
-    player.play(loopWithArp(base), DEFAULT_TEMPO);
+    player.play(loopWithArp(base), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
     player.setTempo(bpm(120));
     at(t(3.2));
-    player.setSequence(loopWithArp({ ...base, arp: null }));
+    player.setSequence(loopWithArp({ ...base, arp: null }), { swing: NO_SWING });
     tickThrough(t(3.2) + 0.025, t(6));
 
     expect(sounding(t(4.05))).toEqual(pitchesOf(C));
@@ -173,10 +174,10 @@ describe('Player.setSequence with one sound and a change that sounds the same', 
     const { player, engine, at, tickThrough, sounding } = started();
     const first = loopWithArp(same);
 
-    player.play(first, DEFAULT_TEMPO);
+    player.play(first, DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(3.1));
     at(t(3.1));
-    player.setSequence(change(first));
+    player.setSequence(change(first), { swing: NO_SWING });
     tickThrough(t(3.1) + 0.025, t(8));
 
     return { played: engine.played.length, sounding: sounding(t(3.2)), later: sounding(t(4.05)) };
@@ -220,7 +221,7 @@ describe('Player.setTempo with a long note', () => {
       part: 'chords',
     };
 
-    player.play({ events: [event], length: stepCount(16) }, DEFAULT_TEMPO);
+    player.play({ events: [event], length: stepCount(16) }, DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(2.6));
     at(t(2.6));
     player.setTempo(bpm(120));

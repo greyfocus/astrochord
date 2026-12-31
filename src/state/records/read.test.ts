@@ -20,6 +20,7 @@ const CONTENT: LoopContent = {
     meter: '3/4',
     tempo: bpm(77),
     chordKind: 'seventh',
+    swing: 62,
   },
   progression: [
     { degree: 2, borrowed: false, seventh: true },
@@ -146,6 +147,8 @@ describe('readRecord', () => {
       'a borrowed degree the scale does not borrow',
       { ...BARE, progression: [{ ...CHORD, degree: 2, borrowed: true }] },
     ],
+    ['an unknown swing', { ...RECORD, swing: 55 }],
+    ['a swing that is text', { ...RECORD, swing: '58' }],
     ['an unknown beat', withPart('drums', { beat: 'samba' })],
     ['an unknown drum', withPart('drums', { bent: [{ drum: 'tom', hits: 3, rotate: 0 }] })],
     ['17 hits', withPart('drums', { bent: [{ drum: 'kick', hits: 17, rotate: 0 }] })],
@@ -164,6 +167,13 @@ describe('readRecord', () => {
     ['bends that are not a list', withPart('drums', { bent: 'kick' })],
   ])('calls %s damaged', (_, record) => {
     expect(readRecord(record)).toEqual({ status: 'damaged' });
+  });
+
+  it('reads a loop from before swing with it off', () => {
+    const { swing, ...old } = RECORD;
+
+    expect(swing).toBe(62);
+    expect(contentIn(old).settings.swing).toBe(50);
   });
 
   it('reads a borrowed degree that the scale borrows', () => {

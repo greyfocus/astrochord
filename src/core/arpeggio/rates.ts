@@ -14,12 +14,19 @@ export const NOTES_PER_QUARTER: Readonly<Record<ArpRate, number>> = {
   '1/32': 8,
 };
 
+const TRIPLET_RATES: ReadonlySet<ArpRate> = new Set(['1/8T', '1/16T']);
+
 /** The straight rates that 6/8, whose beat is divided in three already, plays for the triplets. */
 const WITHOUT_TRIPLETS: Partial<Record<ArpRate, ArpRate>> = { '1/8T': '1/8', '1/16T': '1/16' };
 
 /** The rate in effect: a triplet rate plays as its straight one in 6/8. */
 export function fittedRate(rate: ArpRate, meter: Meter): ArpRate {
   return meter === '6/8' ? (WITHOUT_TRIPLETS[rate] ?? rate) : rate;
+}
+
+/** Whether the arpeggio is in triplets: by the rate it plays, so never in 6/8. */
+export function inTriplets(rate: ArpRate, meter: Meter): boolean {
+  return TRIPLET_RATES.has(fittedRate(rate, meter));
 }
 
 /** The rates a meter offers, in menu order. */

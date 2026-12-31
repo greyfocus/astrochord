@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_ARP } from '$core/arpeggio';
 import { level } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO } from '$core/time';
 import {
   Am,
@@ -21,7 +22,7 @@ describe('Player.play', () => {
 
     at(10);
 
-    expect(player.play(loop(C, G), DEFAULT_TEMPO)).toBe('not-loaded');
+    expect(player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING)).toBe('not-loaded');
     expect(engine.played).toHaveLength(0);
     expect(ticker.starts).toBe(0);
     expect(player.isPlaying()).toBe(false);
@@ -30,7 +31,7 @@ describe('Player.play', () => {
   it('refuses an empty sequence', () => {
     const { player, ticker } = rig();
 
-    expect(player.play(loop(), DEFAULT_TEMPO)).toBe('empty');
+    expect(player.play(loop(), DEFAULT_TEMPO, NO_SWING)).toBe('empty');
     expect(ticker.starts).toBe(0);
   });
 
@@ -40,7 +41,7 @@ describe('Player.play', () => {
 
     at(10);
 
-    expect(player.play(silent, DEFAULT_TEMPO)).toBe('started');
+    expect(player.play(silent, DEFAULT_TEMPO, NO_SWING)).toBe('started');
     tickThrough(10.025, 10.4);
     expect(player.isPlaying()).toBe(true);
     const before = player.currentPosition() ?? Infinity;
@@ -55,7 +56,7 @@ describe('Player.play', () => {
 
     at(10);
 
-    expect(player.play(loop(C, G), DEFAULT_TEMPO)).toBe('started');
+    expect(player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING)).toBe('started');
     expect(engine.played).toHaveLength(3);
 
     for (const note of engine.played) {
@@ -70,7 +71,7 @@ describe('Player.play', () => {
     const { player, engine, at, tickAt } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickAt(12.44);
     expect(engine.played).toHaveLength(3);
 
@@ -84,7 +85,7 @@ describe('Player.play', () => {
     const { player, engine, at, tickThrough } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 15);
 
     expect(engine.played).toHaveLength(9);
@@ -98,7 +99,7 @@ describe('Player.play', () => {
     const { player, at, tickAt, sounding } = rig();
 
     at(10);
-    player.play(loop(C, C), DEFAULT_TEMPO);
+    player.play(loop(C, C), DEFAULT_TEMPO, NO_SWING);
     tickAt(12.46);
 
     expect(sounding(12.5)).toEqual(pitchesOf(C));
@@ -110,8 +111,8 @@ describe('Player.play', () => {
     const { player, ticker, at, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     ticker.tick();
 
     expect(ticker.starts - ticker.stops).toBe(1);
@@ -149,7 +150,7 @@ describe('Player.preview', () => {
     const { player, at, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(11);
     player.preview(tap(C), DEFAULT_TEMPO, 'natural');
 
@@ -160,11 +161,11 @@ describe('Player.preview', () => {
     const { player, at, tickAt, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(11);
     player.preview(tap(C), DEFAULT_TEMPO, 'natural');
     at(11.2);
-    player.setSequence(loop(G, C));
+    player.setSequence(loop(G, C), { swing: NO_SWING });
     tickAt(11.3);
 
     expect(sounding(11.35)).toEqual(pitchesOf(G));
@@ -174,7 +175,7 @@ describe('Player.preview', () => {
     const { player, engine, at } = rig();
 
     at(10);
-    player.play(loopWithArp({ degrees: [C], arp: DEFAULT_ARP }), DEFAULT_TEMPO);
+    player.play(loopWithArp({ degrees: [C], arp: DEFAULT_ARP }), DEFAULT_TEMPO, NO_SWING);
 
     expect(new Set(engine.played.map((n) => n.channel))).toEqual(new Set(['chords', 'arp']));
 
@@ -191,9 +192,9 @@ describe('Player.preview', () => {
     const { player, at, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(11);
-    player.setSequence(loop(C, G, Am));
+    player.setSequence(loop(C, G, Am), { swing: NO_SWING });
     player.preview(tap(Am), DEFAULT_TEMPO, 'natural');
 
     expect(sounding(11.06)).toEqual([...pitchesOf(C), ...pitchesOf(Am)].sort((a, b) => a - b));
@@ -205,7 +206,7 @@ describe('Player.stop', () => {
     const { player, ticker, at, tickAt, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickAt(12.46);
     at(12.5);
     player.stop();
@@ -225,7 +226,7 @@ describe('Player.currentStep', () => {
     expect(player.currentStep()).toBeNull();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(10.01);
     expect(player.currentStep()).toBeNull();
     at(10.05);
@@ -242,7 +243,7 @@ describe('Player while the loop runs', () => {
     const { player, engine, ticker, tickAt, at } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     engine.unload(TEST_SOUND.id);
 
     expect(() => {
@@ -256,7 +257,7 @@ describe('Player while the loop runs', () => {
     const { player, engine, at, tickAt, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickAt(13);
 
     const late = engine.played.slice(3);
@@ -276,7 +277,7 @@ describe('Player while the loop runs', () => {
     const { player, engine, at, tickAt, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10, 10.5);
 
     const before = engine.played.length;
@@ -293,7 +294,7 @@ describe('Player.setLevel', () => {
     const { player, engine, at } = rig();
 
     at(10);
-    player.play(loopWithArp({ degrees: [C], arp: null }), DEFAULT_TEMPO);
+    player.play(loopWithArp({ degrees: [C], arp: null }), DEFAULT_TEMPO, NO_SWING);
 
     const played = engine.played.length;
     const releases = vi.spyOn(engine, 'releaseAll');

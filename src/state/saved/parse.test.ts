@@ -35,6 +35,7 @@ const valid = {
   meter: '3/4',
   tempo: 120,
   chordKind: 'seventh',
+  swing: 58,
   progression: [plain, { degree: 4, borrowed: true, seventh: true }],
 };
 
@@ -48,6 +49,7 @@ describe('the saved record', () => {
         meter: '3/4',
         tempo: bpm(120),
         chordKind: 'seventh',
+        swing: 54,
       },
       progression: [{ degree: 1, borrowed: false, seventh: false }, seventhFive],
       parts: {
@@ -120,6 +122,7 @@ describe('the saved record', () => {
       meter: '3/4',
       tempo: 120,
       chordKind: 'seventh',
+      swing: 58,
     });
   });
 

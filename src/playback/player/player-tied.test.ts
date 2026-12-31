@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Sequence } from '$core/arrangement';
+import { NO_SWING } from '$core/swing';
 import { bpm } from '$core/time';
 import { C, G, TempoMap, doubles, loopWithArp, playing, struckAt, t } from '$playback/fake-engine';
 import type { PartsLoop } from '$playback/fake-engine';
@@ -70,7 +71,7 @@ describe.each([
     const parts = playing(BEFORE, AT - 0.5);
 
     parts.at(t(AT));
-    parts.player.setSequence(after);
+    parts.player.setSequence(after, { swing: NO_SWING });
     parts.tickThrough(t(AT) + 0.01, t(2 * after.length));
 
     expect(wrong(parts, after, [Math.ceil(AT), 2 * after.length])).toEqual([]);
@@ -102,10 +103,10 @@ describe('Player with the tied part switched off and on', () => {
     const on = BAR + AT;
 
     parts.at(t(AT));
-    parts.player.setSequence(off);
+    parts.player.setSequence(off, { swing: NO_SWING });
     parts.tickThrough(t(AT) + 0.01, t(on - 0.5));
     parts.at(t(on));
-    parts.player.setSequence(BEFORE);
+    parts.player.setSequence(BEFORE, { swing: NO_SWING });
     parts.tickThrough(t(on) + 0.01, t(2 * BEFORE.length));
 
     expect(parts.sounding(t(AT) + 1e-6)).toEqual([]);
@@ -142,7 +143,7 @@ describe.each<[string, Partial<PartsLoop>, number]>([
   const parts = playing(before, at - 0.25);
 
   parts.at(t(at));
-  parts.player.setSequence(after);
+  parts.player.setSequence(after, { swing: NO_SWING });
 
   const handedBefore = parts.engine.struck.filter((n) => n.time < t(at));
 

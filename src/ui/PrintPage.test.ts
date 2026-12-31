@@ -19,7 +19,9 @@ function layoutOf(content: LoopContent) {
   const { settings, parts } = content;
   const { sequence } = arrangeLoop(content, SYNTH_CATALOGUE);
 
-  return printLayout(sequence, settings.meter, cellsOfParts(parts, settings.meter));
+  const cells = cellsOfParts(parts, settings.meter);
+
+  return printLayout(sequence, settings.meter, cells, settings.swing);
 }
 
 const labels = () => [...document.querySelectorAll('.label')].map((el) => el.textContent.trim());
@@ -196,4 +198,78 @@ test('reads no storage and makes no sound', async () => {
 
   expect(read).not.toHaveBeenCalled();
   expect(context).not.toHaveBeenCalled();
+});
+
+/** Five bars, on two lines, with a swung arpeggio and drums over straight chords. */
+const SWUNG: LoopContent = {
+  settings: { ...BALLAD.settings, swing: 62 },
+  progression: [...BALLAD.progression, ...BALLAD.progression.slice(0, 1)],
+  parts: {
+    ...BALLAD.parts,
+    arp: { ...THREE_PARTS.parts.arp, rate: '1/16', gate: 'long' },
+    drums: { ...THREE_PARTS.parts.drums, on: true, beat: 'boom-bap' },
+  },
+};
+
+const SWUNG_WORDS = 'Swing 62%: enter these on a straight grid and set the same swing.';
+
+test('a swung page says so beside the parts that swing, on each line of bars', async () => {
+  const screen = await printPage(hashOf(SWUNG));
+  const texts = [...document.querySelectorAll('svg[role="img"]')].map((svg) => [
+    svg.getAttribute('data-part'),
+    svg.textContent.includes(SWUNG_WORDS),
+  ]);
+
+  await expect.element(screen.getByText('C major · 78 BPM · Swing 62% · 4/4')).toBeVisible();
+  expect(texts).toEqual([
+    ['chords', false],
+    ['arp', true],
+    ['drums', true],
+    ['chords', false],
+    ['arp', true],
+    ['drums', true],
+  ]);
+  expect(listStarts('arp')).toEqual(['Swing 62%.', 'Swing 62%.']);
+  expect(listStarts('chords').map((text) => text.slice(0, 5))).toEqual(['Bar 1', 'Bar 5']);
+});
+
+/** The first entry of each of a part's lists, which follow its rolls. */
+function listStarts(part: string): string[] {
+  return [...document.querySelectorAll(`svg[data-part="${part}"]`)].map(
+    (svg) => svg.parentElement?.nextElementSibling?.firstElementChild?.textContent ?? '',
+  );
+}
+
+test('the lines of a swung roll stand where its notes are entered', async () => {
+  await printPage(hashOf(SWUNG));
+
+  const steps = (part: string) =>
+    [...document.querySelectorAll(`svg[data-part="${part}"] line[data-line="step"]`)]
+      .slice(0, 2)
+      .map((line) => Number(line.getAttribute('x1')));
+  const [late, next] = steps('arp');
+  const [even, odd] = steps('chords');
+
+  // The first such line is before the second step, which swings; the next is on an eighth.
+  expect((late as number) - 31).toBeCloseTo(((even as number) - 31) * 1.24, 3);
+  expect(next).toBeCloseTo(odd as number, 3);
+});
+
+test('the words beside a part’s name end inside the page, clear of the drums’ samples', async () => {
+  await printPage(hashOf(SWUNG));
+
+  for (const svg of document.querySelectorAll<SVGSVGElement>('svg[role="img"]')) {
+    const words = [...svg.querySelectorAll<SVGGraphicsElement>('.label, .swing')];
+    const samples = [...svg.querySelectorAll<SVGGraphicsElement>('[data-sample], .strength')];
+
+    for (const text of words) {
+      const box = text.getBBox();
+
+      expect(box.x + box.width).toBeLessThanOrEqual(svg.viewBox.baseVal.width);
+
+      for (const sample of samples.filter(() => text.classList.contains('swing'))) {
+        expect(sample.getBBox().x + sample.getBBox().width).toBeLessThan(box.x);
+      }
+    }
+  }
 });

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { NoteEvent, Part, Sequence } from '$core/arrangement';
 import { seededRandom } from '$core/random';
 import type { Random } from '$core/random';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, bpm, seconds, stepCount } from '$core/time';
 import { FIRST_STEP_AT, Oracle, doubles, handLoop, started, mixOf } from '$playback/fake-engine';
 
@@ -84,12 +85,12 @@ function change(session: Session, time: number): void {
 
   if (kind < 0.4) {
     session.loop = loopOf(random);
-    player.replace(session.loop, tempo, mixOf(NATURAL_SHAPES));
+    player.replace(session.loop, tempo, NO_SWING, mixOf(NATURAL_SHAPES));
     oracle.replace(time, session.loop, tempo);
   } else if (kind < 0.75) {
     if (random() < 0.5) session.loop = loopOf(random);
 
-    player.setSequence(session.loop);
+    player.setSequence(session.loop, { swing: NO_SWING });
     oracle.edit(time, session.loop);
   } else {
     player.setTempo(tempo);
@@ -117,7 +118,7 @@ function playRandomly(seed: number) {
   const session: Session = { random, player, oracle: new Oracle(first), loop: first };
   let now = 10;
 
-  player.play(first, DEFAULT_TEMPO);
+  player.play(first, DEFAULT_TEMPO, NO_SWING);
 
   while (now < END) {
     const then = now + random() * TICK_GAP;

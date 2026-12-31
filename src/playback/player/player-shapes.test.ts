@@ -5,6 +5,7 @@ import { DEFAULT_ARP } from '$core/arpeggio';
 import type { Part } from '$core/arrangement';
 import { envelopeOf } from '$core/sound';
 import type { Envelope, Shape, SoundInfo } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, bpm, seconds } from '$core/time';
 import {
   C,
@@ -65,7 +66,7 @@ describe('the shapes of a loop', () => {
     const { player, engine, tickThrough } = started();
 
     player.setShapes(SHAPES);
-    player.play(ONE_SOUND, DEFAULT_TEMPO);
+    player.play(ONE_SOUND, DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, t(4));
 
     expect(envelopes(engine.struck, 'chords')).toEqual(all('long-tail', TEST_SOUND));
@@ -101,7 +102,9 @@ describe('the shapes of a loop', () => {
 
     player.setShapes({ ...NATURAL_SHAPES, arp: shape });
     at(t(2.5));
-    player.setSequence(loopWithArp({ degrees: [C, G], arp: EIGHTHS, arpSound: THIRD_SOUND }));
+    player.setSequence(loopWithArp({ degrees: [C, G], arp: EIGHTHS, arpSound: THIRD_SOUND }), {
+      swing: NO_SWING,
+    });
     tickThrough(t(2.5) + 0.01, t(8));
 
     const later = from(engine.struck, t(4)).filter((note) => note.sound === THIRD_SOUND.id);
@@ -133,13 +136,13 @@ describe('the shapes of a loop that replaces another', () => {
     [
       'another one',
       ({ player }) => {
-        player.replace(ONE_SOUND, FAST, mixOf(SHAPES));
+        player.replace(ONE_SOUND, FAST, NO_SWING, mixOf(SHAPES));
       },
     ],
     [
       'an edit',
       ({ player }) => {
-        player.setSequence(ONE_SOUND);
+        player.setSequence(ONE_SOUND, { swing: NO_SWING });
       },
     ],
   ])('leave the old one’s last notes theirs, with %s before the step', (_, then) => {
@@ -147,7 +150,7 @@ describe('the shapes of a loop that replaces another', () => {
 
     parts.player.setShapes(OLD_SHAPES);
     parts.tickThrough(t(3) + 0.01, t(4.1));
-    parts.player.replace(LOOP, FAST, mixOf(SHAPES));
+    parts.player.replace(LOOP, FAST, NO_SWING, mixOf(SHAPES));
     parts.at(t(4.2));
     then(parts);
     parts.tickThrough(t(4.2) + 0.01, t(6));

@@ -33,6 +33,7 @@ export function idea(sound: SoundId = TEST_SOUND.id, tempo = bpm(140)): Idea {
     arp: null,
     bass: null,
     drums: { beat: 'rock', seed: 1, bent: [], sound: null },
+    swing: 50,
   };
 }
 

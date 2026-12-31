@@ -47,6 +47,19 @@ function addressOfText(text: string): string {
 
 const damaged = { status: 'damaged' };
 
+describe('the swing in an address', () => {
+  it('is Off for a page from before it', () => {
+    const { swing, ...old } = recordOf(CONTENT);
+
+    expect(swing).toBe(50);
+    expect(readAddress(carrying(old))).toMatchObject({ content: { settings: { swing: 50 } } });
+  });
+
+  it('makes the loop unreadable when it is not known', () => {
+    expect(readAddress(carrying({ ...recordOf(CONTENT), swing: 55 }))).toEqual(damaged);
+  });
+});
+
 describe('addressOf and readAddress', () => {
   const address = addressOf(NAME, CONTENT);
 

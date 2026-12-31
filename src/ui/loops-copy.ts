@@ -1,6 +1,9 @@
 import type { Key } from '$core/harmony';
+import { NO_SWING } from '$core/swing';
 import { displayName } from '$core/theory';
 import type { Settings } from '$state/settings';
+
+import { swingName } from './swing-copy.js';
 
 /** What the menu's entries and Your loops say, word for word from the spec's sections 4 to 6. */
 
@@ -27,9 +30,13 @@ export const CANCEL_LABEL = 'Cancel';
 /** The name of the field that takes a loop's name's place. */
 export const newNameFor = (name: string): string => `New name for ${name}`;
 
-/** `A minor · 78 BPM · 4/4` */
-export const loopLine = (settings: Settings, key: Key): string =>
-  `${displayName(key.tonic)} ${key.scale} · ${String(settings.tempo)} BPM · ${settings.meter}`;
+/** `A minor · 78 BPM · Swing 58% · 4/4`, without the swing when it is off. */
+export function loopLine({ tempo, swing, meter }: Settings, key: Key): string {
+  const late = swing === NO_SWING ? [] : [swingName(swing)];
+  const name = `${displayName(key.tonic)} ${key.scale}`;
+
+  return [name, `${String(tempo)} BPM`, ...late, meter].join(' · ');
+}
 
 export const NO_LOOPS = 'No loops yet. Save one to come back to it later.';
 

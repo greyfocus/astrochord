@@ -198,10 +198,10 @@ test('large text leaves the wide middle pane room', async () => {
 
 test('the wide tempo buttons are level with the controls beside them', async () => {
   const { screen } = await mount(1280, 800);
-  const top = (name: string) =>
-    screen.getByRole('button', { name, exact: true }).element().getBoundingClientRect().top;
+  const top = (role: 'button' | 'combobox', name: string) =>
+    screen.getByRole(role, { name, exact: true }).element().getBoundingClientRect().top;
 
-  expect(top('Slower')).toBeCloseTo(top('4/4'), 0);
+  expect(top('button', 'Slower')).toBeCloseTo(top('combobox', 'Time signature'), 0);
 });
 
 async function mountWithSheet() {

@@ -1,6 +1,6 @@
 export { ARP_SEED, arpeggiate } from './arpeggiate';
 export { euclid, fittedHits, fittedRotate } from './euclid';
-export { arpCells, arpRates, arpSteps, fittedRate } from './rates';
+export { arpCells, arpRates, arpSteps, fittedRate, inTriplets } from './rates';
 export { arpTones } from './tones';
 export {
   ARP_BARS,

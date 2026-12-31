@@ -1,6 +1,6 @@
 /** The bar the drum part plays: its beat, with the bent drums in place. */
 import { euclid, fittedHits, fittedRotate } from '$core/arpeggio';
-import { cellsPerBeat } from '$core/time';
+import { cellsPerBeat, stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
 
 import { writtenBar } from './bar';
@@ -42,4 +42,9 @@ export function partBar(settings: DrumSettings, meter: Meter): DrumBar {
 
 export function beatCells(settings: DrumSettings, meter: Meter): StepCount {
   return beatBar(settings, meter).cells;
+}
+
+/** Whether the beat is written in triplets: its cells then do not divide the bar's steps. */
+export function beatInTriplets(settings: DrumSettings, meter: Meter): boolean {
+  return stepsPerBar(meter) % beatCells(settings, meter) !== 0;
 }

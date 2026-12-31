@@ -42,6 +42,7 @@ const A: LoopContent = {
     meter: '6/8',
     tempo: bpm(90),
     chordKind: 'seventh',
+    swing: 58,
   },
   progression: [five, one],
   parts: {
@@ -87,6 +88,7 @@ const IDEA: Idea = {
   arp: null,
   bass: null,
   drums: { beat: 'rock', seed: 1, bent: [], sound: null },
+  swing: 50,
 };
 
 describe('openLoop', () => {

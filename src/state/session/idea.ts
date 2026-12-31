@@ -36,8 +36,8 @@ function partsOf(idea: Idea, current: Parts): Parts {
  */
 export function applyIdea(session: Session, idea: Idea, origin: string): Session {
   const { saved } = session;
-  const { tonic, scale, meter, tempo, chordKind, progression } = idea;
-  const settings: Settings = { tonic, scale, meter, tempo, chordKind };
+  const { tonic, scale, meter, tempo, chordKind, swing, progression } = idea;
+  const settings: Settings = { tonic, scale, meter, tempo, chordKind, swing };
   const parts = partsOf(idea, saved.parts);
   const { chords, arp, bass, drums, shapes } = saved.parts;
   const same =

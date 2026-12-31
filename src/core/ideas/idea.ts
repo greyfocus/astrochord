@@ -84,13 +84,21 @@ function bassOf(bass: Recipe['bass'], choices: Choices): Idea['bass'] {
   };
 }
 
-function drumsOf({ beats, family }: Recipe['drums'], choices: Choices): Idea['drums'] {
-  return {
+/** The drums, and the swing that their beat comes with. */
+function drumsOf(
+  { beats, family }: Recipe['drums'],
+  choices: Choices,
+): Pick<Idea, 'drums' | 'swing'> {
+  const { beat, swings } = choices.value(beats);
+  const drums = {
     ...DEFAULT_DRUMS,
-    beat: choices.value(beats),
+    beat,
     sound: choices.sound(family),
     seed: choices.seed(DRUM_SEED),
   };
+
+  // Drawn after the drums' own values, which stay what they were before ideas had a swing.
+  return { drums, swing: choices.value(swings) };
 }
 
 function ideaOf(recipe: Recipe, choices: Choices, music: Music): Idea {
@@ -109,7 +117,7 @@ function ideaOf(recipe: Recipe, choices: Choices, music: Music): Idea {
     arp: arpOf(recipe.arp, choices),
     bass: bassOf(recipe.bass, choices),
     // Drawn last, so that the draws before are those of an idea without drums.
-    drums: drumsOf(recipe.drums, choices),
+    ...drumsOf(recipe.drums, choices),
   };
 }
 

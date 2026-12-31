@@ -100,4 +100,35 @@ export const KEPT_DRUM_LOOPS: readonly KeptLoop[] = [
       'drums 1: C1 0+1*1 F#1 2+1*0.78 F#1 4+1*0.78 D1 5+1*0.42 D1 6+1*1 D1 7+1*0.42 F#1 8+1*0.78 C1 10+1*0.78 F#1 10+1*0.78',
     ],
   },
+  {
+    name: 'C major in 4/4: every part with a swing of 58%, Boom-chick and Push straight',
+    record: `{
+      "version": 1, "tonic": 0, "scale": "major", "meter": "4/4", "tempo": 84, "swing": 58,
+      "chordKind": "triad",
+      "progression": [
+        { "degree": 1, "borrowed": false, "seventh": false },
+        { "degree": 4, "borrowed": false, "seventh": false }
+      ],
+      "parts": {
+        "chords": { "on": true, "voicing": "close", "voiceLeading": true, "pattern": "boom-chick",
+          "strum": "off", "sound": "electric-piano", "seed": 1 },
+        "arp": { "on": true, "mode": "up", "rate": "1/16", "octaves": 1, "gate": "normal",
+          "hits": "all", "rotate": 0, "bars": 1, "lift": true, "sound": "pluck", "seed": 1 },
+        "bass": { "on": true, "pattern": "root", "rhythm": "push", "outsideNotes": true,
+          "sound": "round-bass", "seed": 1 },
+        "drums": { "on": true, "beat": "boom-bap", "seed": 1, "sound": "dusty-kit", "bent": [] },
+        "levels": { "chords": 100, "arp": 80, "bass": 90, "drums": 90 }
+      }
+    }`,
+    notes: [
+      'chords 1: C3 0+4 E3 4+2 G3 4+2 C3 8+4 E3 12+2 G3 12+2',
+      'arp 1: C4 0+0.58 E4 1.16+0.42 G4 2+0.58 C4 3.16+0.42 E4 4+0.58 G4 5.16+0.42 C4 6+0.58 E4 7.16+0.42 G4 8+0.58 C4 9.16+0.42 E4 10+0.58 G4 11.16+0.42 C4 12+0.58 E4 13.16+0.42 G4 14+0.58 C4 15.16+0.42',
+      'bass 1: C1 0+6 C1 6+6 C1 12+4',
+      'drums 1: C1 0+1.16*1 F#1 0+1.16*0.78 F#1 2+1.16*0.78 D1 4+1.16*1 F#1 4+1.16*0.78 F#1 6+1.16*0.78 C1 7.16+0.84*0.78 F#1 8+1.16*0.78 D1 9.16+0.84*0.42 C1 10+1.16*0.78 F#1 10+1.16*0.78 D1 12+1.16*1 F#1 12+1.16*0.78 F#1 14+1.16*0.78',
+      'chords 2: C3 0+4 F3 4+2 A3 4+2 C3 8+4 F3 12+2 A3 12+2',
+      'arp 2: F4 0+0.58 A4 1.16+0.42 C5 2+0.58 F4 3.16+0.42 A4 4+0.58 C5 5.16+0.42 F4 6+0.58 A4 7.16+0.42 C5 8+0.58 F4 9.16+0.42 A4 10+0.58 C5 11.16+0.42 F4 12+0.58 A4 13.16+0.42 C5 14+0.58 F4 15.16+0.42',
+      'bass 2: F0 0+6 F0 6+6 F0 12+4',
+      'drums 2: C1 0+1.16*1 F#1 0+1.16*0.78 F#1 2+1.16*0.78 D1 4+1.16*1 F#1 4+1.16*0.78 F#1 6+1.16*0.78 C1 7.16+0.84*0.78 F#1 8+1.16*0.78 D1 9.16+0.84*0.42 C1 10+1.16*0.78 F#1 10+1.16*0.78 D1 12+1.16*1 F#1 12+1.16*0.78 F#1 14+1.16*0.78',
+    ],
+  },
 ];

@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { envelopeOf, level } from '$core/sound';
 import type { Envelope, Shape, SoundInfo } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { bpm, seconds } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import type { StruckNote } from '$playback/fake-engine';
@@ -134,7 +135,7 @@ test('an idea waiting for its sound leaves the old loop its shapes, and brings i
   expect(replace).not.toHaveBeenCalled();
 
   await arrive();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, {
+  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, NO_SWING, {
     levels: studio.parts.levels,
     shapes: { ...DEFAULT_PARTS.shapes, bass: 'short' },
   });
@@ -157,10 +158,15 @@ test('the Undo of an idea brings the old shapes with the old loop', async () => 
 
   actions.undo();
 
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, studio.settings.tempo, {
-    levels: studio.parts.levels,
-    shapes: { ...DEFAULT_PARTS.shapes, chords: CUSTOM },
-  });
+  expect(replace).toHaveBeenCalledExactlyOnceWith(
+    studio.sequence,
+    studio.settings.tempo,
+    NO_SWING,
+    {
+      levels: studio.parts.levels,
+      shapes: { ...DEFAULT_PARTS.shapes, chords: CUSTOM },
+    },
+  );
 });
 
 test('the line after an idea goes when a shape changes, and stays when a level does', async () => {

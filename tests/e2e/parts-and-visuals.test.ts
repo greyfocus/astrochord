@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   button,
+  choose,
   closeDetail,
   closeKey,
   contextCount,
@@ -89,7 +90,7 @@ test('shows a pattern on the grid and keeps it across meters', async ({ page }) 
   if (!(await isWide(page))) await closeDetail(page);
 
   await openKey(page);
-  await tap(page, '3/4');
+  await choose(page, 'Time signature', '3/4');
   await closeKey(page);
 
   if (!(await isWide(page))) await openLane(page, 'chords');

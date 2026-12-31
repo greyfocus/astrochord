@@ -99,7 +99,7 @@
     style:--ratio={PAGE_WIDTH / height}
   >
     <text class="label" x="0" y={LABEL_BASELINE}>
-      <tspan class="part">{partName(part)}</tspan>{detail === '' ? '' : ` · ${detail}`}
+      <tspan class="part">{partName(part)}</tspan>{drums || detail === '' ? '' : ` · ${detail}`}
     </text>
     {#each starts.slice(0, -1) as start, index (start.at)}
       <text class="title" x={xOf(start.at) + TEXT_GAP} y={TITLE_BASELINE}>{titles[index]}</text>
@@ -134,6 +134,7 @@
         notes={roll.notes}
         rows={shared.rows}
         {rowHeight}
+        words={detail}
         namesEnd={KEYS_WIDTH - TEXT_GAP}
         {xOf}
         {topOf}

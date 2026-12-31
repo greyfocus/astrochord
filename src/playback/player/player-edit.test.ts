@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, step } from '$core/time';
 import { Am, C, G, TEST_SOUND, loop, loopIn, pitchesOf, rig } from '$playback/fake-engine';
 
@@ -7,7 +8,7 @@ describe('Player.setSequence while playing', () => {
   it('does nothing when stopped', () => {
     const { player, engine, ticker } = rig();
 
-    player.setSequence(loop(C, G));
+    player.setSequence(loop(C, G), { swing: NO_SWING });
 
     expect(engine.played).toHaveLength(0);
     expect(ticker.starts).toBe(0);
@@ -18,9 +19,9 @@ describe('Player.setSequence while playing', () => {
     const { player, engine, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(11);
-    player.setSequence(loop(C, G, Am));
+    player.setSequence(loop(C, G, Am), { swing: NO_SWING });
     tickThrough(11.025, 15.1);
 
     expect(engine.played.filter((n) => n.time > 10.06 && n.time < 12.54)).toEqual([]);
@@ -35,10 +36,10 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickAt, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 15.1);
     at(16);
-    player.setSequence(loop(C));
+    player.setSequence(loop(C), { swing: NO_SWING });
 
     expect(player.currentStep()).toBe(6);
     expect(sounding(15.99)).toEqual(pitchesOf(Am));
@@ -53,9 +54,9 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     at(11);
-    player.setSequence(loop(G, Am));
+    player.setSequence(loop(G, Am), { swing: NO_SWING });
 
     expect(sounding(11.05)).toEqual([]);
     expect(sounding(11.2)).toEqual(pitchesOf(G));
@@ -69,11 +70,11 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 15.9);
     at(16);
     expect(sounding(16)).toEqual(pitchesOf(Am));
-    player.setSequence(loop(G, Am));
+    player.setSequence(loop(G, Am), { swing: NO_SWING });
 
     expect(player.currentStep()).toBe(6);
     expect(sounding(16.05)).toEqual([]);
@@ -86,10 +87,10 @@ describe('Player.setSequence while playing', () => {
     const { player, engine, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 16);
     expect(player.currentStep()).toBe(6);
-    player.setSequence(loop(C, G, Am));
+    player.setSequence(loop(C, G, Am), { swing: NO_SWING });
 
     expect(player.currentStep()).toBe(6);
     expect(sounding(16.3)).toEqual(pitchesOf(C));
@@ -103,9 +104,9 @@ describe('Player.setSequence while playing', () => {
     const { player, engine, at, tickAt, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickAt(12.46);
-    player.setSequence(loop(C, G));
+    player.setSequence(loop(C, G), { swing: NO_SWING });
 
     expect(engine.played).toHaveLength(9);
     expect(sounding(12.56)).toEqual(pitchesOf(G));
@@ -115,9 +116,9 @@ describe('Player.setSequence while playing', () => {
     const { player, ticker, at, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(11);
-    player.setSequence(loop());
+    player.setSequence(loop(), { swing: NO_SWING });
 
     expect(player.isPlaying()).toBe(false);
     expect(ticker.stops).toBe(1);
@@ -128,10 +129,10 @@ describe('Player.setSequence while playing', () => {
     const { player, engine, at } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     engine.unload(TEST_SOUND.id);
     at(11);
-    player.setSequence(loop(G, C));
+    player.setSequence(loop(G, C), { swing: NO_SWING });
 
     expect(player.isPlaying()).toBe(false);
   });
@@ -140,9 +141,9 @@ describe('Player.setSequence while playing', () => {
     const { player, at, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     at(10.01);
-    player.setSequence(loop(G, C));
+    player.setSequence(loop(G, C), { swing: NO_SWING });
 
     expect(sounding(10.06)).toEqual(pitchesOf(G));
   });
@@ -151,9 +152,12 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 15.5);
-    player.setSequence(loop(G, Am), (position) => (position === 34 ? step(18) : null));
+    player.setSequence(loop(G, Am), {
+      follow: (position) => (position === 34 ? step(18) : null),
+      swing: NO_SWING,
+    });
 
     expect(sounding(15.51)).toEqual(pitchesOf(Am));
     expect(player.currentStep()).toBe(18);
@@ -166,9 +170,12 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
-    player.setSequence(loop(G, C, Am), (position) => (position === 6 ? step(22) : null));
+    player.setSequence(loop(G, C, Am), {
+      follow: (position) => (position === 6 ? step(22) : null),
+      swing: NO_SWING,
+    });
 
     expect(sounding(11.05)).toEqual(pitchesOf(C));
     expect(player.currentStep()).toBe(22);
@@ -181,9 +188,9 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G), DEFAULT_TEMPO);
+    player.play(loop(C, G), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 10.4);
-    player.setSequence(loopIn('3/4', C, G), (position) => position);
+    player.setSequence(loopIn('3/4', C, G), { follow: (position) => position, swing: NO_SWING });
     tickThrough(10.425, 12);
 
     expect(sounding(10.55)).toEqual(pitchesOf(C));
@@ -195,9 +202,9 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loopIn('3/4', C, G), DEFAULT_TEMPO);
+    player.play(loopIn('3/4', C, G), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 10.4);
-    player.setSequence(loop(C, G), (position) => position);
+    player.setSequence(loop(C, G), { follow: (position) => position, swing: NO_SWING });
     tickThrough(10.425, 12.6);
 
     expect(sounding(12.2)).toEqual(pitchesOf(C));
@@ -208,9 +215,9 @@ describe('Player.setSequence while playing', () => {
     const { player, at, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     at(16);
-    player.setSequence(loop(G, Am), () => null);
+    player.setSequence(loop(G, Am), { follow: () => null, swing: NO_SWING });
 
     expect(player.currentStep()).toBe(6);
     expect(sounding(16.05)).toEqual([]);
@@ -221,11 +228,11 @@ describe('Player.setSequence while playing', () => {
     const { player, at, tickThrough, sounding } = rig();
 
     at(10);
-    player.play(loop(C, G, Am), DEFAULT_TEMPO);
+    player.play(loop(C, G, Am), DEFAULT_TEMPO, NO_SWING);
     tickThrough(10.025, 11);
-    player.setSequence(loop(G, G, Am));
+    player.setSequence(loop(G, G, Am), { swing: NO_SWING });
     at(11.05);
-    player.setSequence(loop(G, G, Am, C));
+    player.setSequence(loop(G, G, Am, C), { swing: NO_SWING });
     tickThrough(11.05, 12.2);
 
     expect(sounding(11.1)).toEqual([]);

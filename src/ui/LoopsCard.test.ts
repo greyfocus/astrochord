@@ -210,3 +210,13 @@ test.each([
   await expect.poll(() => seen.includes('')).toBe(true);
   await expect.poll(() => seen.at(-1)).toBe(NO_ROOM);
 });
+
+test('a row names the swing after the tempo', async () => {
+  const loop = keptLoop('Late', 1);
+  const settings = { ...loop.content.settings, swing: 58 as const };
+  const { screen } = await card(storeWith({ ...loop, content: { ...loop.content, settings } }));
+
+  await expect
+    .element(screen.getByText('C major · 78 BPM · Swing 58% · 4/4 · Chords'))
+    .toBeVisible();
+});

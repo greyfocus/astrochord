@@ -9,6 +9,7 @@ import { SEMITONES_PER_OCTAVE, midi, noteName, pitchName } from '$core/theory';
 import { duration, position, stepCount } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
 import { voiceProgression } from '$core/voicing';
+import { NO_SWING, swungSequence } from '$core/swing';
 
 import { BARS_PER_LINE, printLayout } from '.';
 import { TRIADS, sound } from './print-fixtures';
@@ -49,7 +50,7 @@ const bars = (count: number, ...events: NoteEvent[]): Sequence => ({
   events,
 });
 
-const layout = (sequence: Sequence) => printLayout(sequence, '4/4', CELLS);
+const layout = (sequence: Sequence) => printLayout(sequence, '4/4', CELLS, NO_SWING);
 
 /** Every semitone from `high` down to `low`. */
 const down = (high: number, low: number) =>
@@ -200,7 +201,7 @@ describe('printLayout', () => {
   ])('draws a bar of %s in twelve sixteenths', (meter, halves) => {
     const sequence = { length: stepCount(12), events: [note(0, 4)] };
     const cells = { ...CELLS, chords: stepCount(12), arp: stepCount(12), bass: stepCount(12) };
-    const [line] = printLayout(sequence, meter, cells).lines;
+    const [line] = printLayout(sequence, meter, cells, NO_SWING).lines;
     const grid = line?.rolls[0]?.grid ?? [];
 
     expect(line?.length).toBe(12);
@@ -211,7 +212,7 @@ describe('printLayout', () => {
 
   it('draws an arpeggio’s 1/32 notes, half a step apart', () => {
     const cells = { ...CELLS, arp: stepCount(32) };
-    const [line] = printLayout(bars(1, note(0, 4, 72, 'arp')), '4/4', cells).lines;
+    const [line] = printLayout(bars(1, note(0, 4, 72, 'arp')), '4/4', cells, NO_SWING).lines;
     const grid = line?.rolls[0]?.grid ?? [];
 
     expect(grid.map(({ at }) => at)).toEqual(Array.from({ length: 33 }, (_, i) => i / 2));
@@ -272,5 +273,28 @@ describe('printLayout of an arranged loop', () => {
     const { parts } = layout(bars(9, paced(0, 'fast'), paced(128, 'slow')));
 
     expect(parts.get('chords')?.paces).toEqual(['slow', 'fast']);
+  });
+});
+
+describe('printLayout with swing', () => {
+  const events = [note(0, 2), note(1, 1, 62, 'arp'), note(65, 1, 62, 'arp')];
+  const swung = swungSequence(bars(5, ...events), 62, new Set());
+  const { parts, lines } = printLayout(swung, '4/4', { ...CELLS, arp: stepCount(16) }, 62);
+  const gridAt = (line: number, part: Part) =>
+    lines[line]?.rolls.find((roll) => roll.part === part)?.grid.map(({ at }) => at) ?? [];
+
+  it('moves the lines within a pair, on every line of bars, for a part that swings', () => {
+    expect(gridAt(0, 'arp').slice(0, 5)).toEqual([0, 1.24, 2, 3.24, 4]);
+    expect(gridAt(1, 'arp').slice(0, 5)).toEqual([0, 1.24, 2, 3.24, 4]);
+    expect(gridAt(0, 'arp').at(-1)).toBe(64);
+  });
+
+  it('leaves the lines of a part that does not', () => {
+    expect(gridAt(0, 'chords').slice(0, 5)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('says which parts swing, and by how much', () => {
+    expect(parts.get('arp')?.swing).toBe(62);
+    expect(parts.get('chords')?.swing).toBe(NO_SWING);
   });
 });

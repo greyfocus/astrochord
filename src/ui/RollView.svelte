@@ -6,18 +6,21 @@
   import { PARTS } from '$core/arrangement';
   import type { Part } from '$core/arrangement';
   import { partSequence } from '$core/readout';
+  import { NO_SWING, swingOf } from '$core/swing';
   import type { StepCount } from '$core/time';
 
-  import { afterFrame } from './after-frame.js';
   import type { Conductor } from './conductor.svelte.js';
   import { LANE_NAMES, PARTS_LABEL, partRowLabel } from './part-copy.js';
   import PlayBar from './PlayBar.svelte';
   import type { Reveal } from './reveal.svelte.js';
-  import { barTexts, CLOSE_ROLL_LABEL, rollAreaLabel, rollTitle } from './roll-copy.js';
+  import { CLOSE_ROLL_LABEL, rollAreaLabel, rollTitle } from './roll-copy.js';
+  import RollList from './RollList.svelte';
+  import { RollStages } from './roll-stages.svelte.js';
   import RollScroller from './RollScroller.svelte';
   import { shownBar } from './shown-bar.js';
   import { positionLabel } from './stage-copy.js';
   import type { Studio } from './studio.svelte.js';
+  import { rollSwingLine } from './swing-copy.js';
   import { NOTES_HINT } from './views-copy.js';
 
   interface Props {
@@ -42,34 +45,10 @@
   const meter = $derived(studio.settings.meter);
   /** The same object until the notes change, which the scroller takes to mean new notes. */
   const sequence = $derived(partSequence(studio.sequence, part));
+  /** The part's own: Off where the swing moves none of its notes. */
+  const swing = $derived(swingOf(sequence.events, studio.settings.swing));
 
-  /*
-   * The dialog opens first, then the drawing is made, then the list of the notes, each in its own
-   * task, and another part's list comes after its drawing too: all at once, a long fast loop holds
-   * up the player for longer than it hands over ahead.
-   */
-  let opened = $state(false);
-  /** The part whose notes are listed. */
-  let listed = $state<Part | null>(null);
-
-  $effect(() => {
-    if (!opened) {
-      return afterFrame(() => {
-        opened = true;
-      });
-    }
-
-    const next = part;
-
-    if (listed === next) return;
-
-    // Forgotten at once, so that a quick switch there and back lists it afresh too.
-    listed = null;
-
-    return afterFrame(() => {
-      listed = next;
-    });
-  });
+  const stages = new RollStages(() => part);
 
   // The heading takes focus, so that Space plays at once.
   $effect(() => {
@@ -122,8 +101,11 @@
       ✕
     </button>
   </header>
+  {#if swing !== NO_SWING}
+    <p class="swing">{rollSwingLine(swing)}</p>
+  {/if}
   <div class="notes">
-    {#if opened}
+    {#if stages.opened}
       <RollScroller
         {part}
         {sequence}
@@ -134,15 +116,14 @@
         label={rollAreaLabel(part)}
         current={conductor.currentBar}
         opensAt={shownBar(conductor.currentBar, studio.selected, reveal.keptBar)}
+        {swing}
       />
     {/if}
   </div>
   <p class="hint">{NOTES_HINT}</p>
   <ul class="visually-hidden">
-    {#if listed === part}
-      {#each barTexts(sequence, studio.chords, meter, cells) as text (text)}
-        <li>{text}</li>
-      {/each}
+    {#if stages.listed === part}
+      <RollList {sequence} chords={studio.chords} {meter} {cells} {swing} />
     {/if}
   </ul>
   <div class="foot">
@@ -186,6 +167,7 @@
     display: grid;
     grid-template:
       'parts close' auto
+      'swing swing' auto
       'notes notes' minmax(0, 1fr)
       'hint hint' auto
       'foot foot' auto / minmax(0, 1fr) auto;
@@ -240,6 +222,14 @@
     margin: var(--space-xs) var(--space-s) var(--space-xs) 0;
   }
 
+  /* Under the parts, which stand where the heading would. */
+  .swing {
+    grid-area: swing;
+    margin: 0;
+    padding: 0 var(--space-s) var(--space-xs);
+    font-size: var(--small-text);
+  }
+
   .notes {
     grid-area: notes;
     align-self: stretch;
@@ -267,6 +257,7 @@
     dialog[open] {
       grid-template:
         'parts foot close' auto
+        'swing swing swing' auto
         'notes notes notes' minmax(0, 1fr)
         'hint hint hint' auto / auto minmax(0, 1fr) auto;
     }

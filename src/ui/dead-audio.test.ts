@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { PositionMap } from '$core/arrangement';
 import { seededRandom } from '$core/random';
+import { NO_SWING } from '$core/swing';
 import { TEST_SOUND, TEST_SOUND_2, rig as playbackRig } from '$playback/fake-engine';
 import { followRemoval } from '$state/progression';
 import { DEFAULT_STATE } from '$state/saved';
@@ -131,5 +132,9 @@ test('a swap still loading when its rig is dropped leaves no stale follow map fo
   const follow: PositionMap = (step) => step;
 
   conductor.arrangementChanged(follow);
-  expect(setSequence).toHaveBeenCalledWith(studio.sequence, follow, new Set());
+  expect(setSequence).toHaveBeenCalledWith(studio.sequence, {
+    follow,
+    off: new Set(),
+    swing: NO_SWING,
+  });
 });

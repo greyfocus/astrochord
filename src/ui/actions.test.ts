@@ -204,20 +204,22 @@ async function watched() {
 
 test('a new idea, and its Undo, start the loop again from its first bar at its tempo', async () => {
   const { s, studio, actions, anew, inPlace } = await watched();
-  const { tempo } = studio.settings;
+  const { tempo, swing } = studio.settings;
   const replace = vi.spyOn(s.player, 'replace');
 
   actions.newIdea();
   expect(anew).toHaveBeenCalledOnce();
   expect(studio.settings.tempo).not.toBe(tempo);
   await vi.waitFor(() => {
-    expect(replace).toHaveBeenLastCalledWith(studio.sequence, studio.settings.tempo, mixOf(studio));
+    const { sequence, settings } = studio;
+
+    expect(replace).toHaveBeenLastCalledWith(sequence, settings.tempo, swing, mixOf(studio));
   });
 
   actions.undo();
   expect(anew).toHaveBeenCalledTimes(2);
   await vi.waitFor(() => {
-    expect(replace).toHaveBeenLastCalledWith(studio.sequence, tempo, mixOf(studio));
+    expect(replace).toHaveBeenLastCalledWith(studio.sequence, tempo, swing, mixOf(studio));
   });
   expect(replace).toHaveBeenCalledTimes(2);
   expect(inPlace).not.toHaveBeenCalled();

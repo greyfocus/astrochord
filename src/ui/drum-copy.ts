@@ -152,7 +152,8 @@ export const BEAT_HINTS: Readonly<Record<BeatId, string>> = {
 };
 
 const TRIPLET_BEATS: readonly BeatId[] = ['shuffle', 'swing-ride'];
-const TRIPLETS_HINT = 'Triplet rates of the arpeggiator move with it.';
+const TRIPLETS_HINT =
+  'Triplet rates of the arpeggiator move with it, and Swing leaves it as it is.';
 
 /** The line under the Beat menu. In 6/8 nothing is in triplets against the rest. */
 export function beatHint(beat: BeatId, meter: Meter): string {

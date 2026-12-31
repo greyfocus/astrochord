@@ -3,6 +3,7 @@ import { normaliseRef, sameRefs } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
 import { sameShape } from '$core/sound';
 import type { Level, Shape } from '$core/sound';
+import type { Swing } from '$core/swing';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
 import type { Parts } from '$state/parts';
@@ -97,6 +98,10 @@ export function setMeter(session: Session, meter: Meter): Session {
 
 export function setTempo(session: Session, tempo: Bpm): Session {
   return withSettings(session, { tempo });
+}
+
+export function setSwing(session: Session, swing: Swing): Session {
+  return withSettings(session, { swing });
 }
 
 export function setChordKind(session: Session, chordKind: ChordKind): Session {

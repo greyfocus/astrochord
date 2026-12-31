@@ -9,6 +9,7 @@ import { BEAT_IDS, DEFAULT_DRUMS, DRUMS } from '$core/drums';
 import type { DrumSettings } from '$core/drums';
 import { seededRandom } from '$core/random';
 import type { Random } from '$core/random';
+import { NO_SWING } from '$core/swing';
 import type { Degree } from '$core/theory';
 import { DEFAULT_TEMPO, bpm, seconds } from '$core/time';
 import {
@@ -86,10 +87,10 @@ function change(
   if (kind < 0.85) {
     const off = offOf(model.loop, loop);
 
-    player.setSequence(loop, undefined, off);
-    oracle.edit(time, loop, undefined, off);
+    player.setSequence(loop, { off, swing: NO_SWING });
+    oracle.edit(time, loop, { off });
   } else {
-    player.replace(loop, tempo, mixOf(NATURAL_SHAPES));
+    player.replace(loop, tempo, NO_SWING, mixOf(NATURAL_SHAPES));
     oracle.replace(time, loop, tempo);
   }
 
@@ -105,7 +106,7 @@ function playRandomly(seed: number, gap: number) {
   let now = 10;
   let loop = first;
 
-  rig.player.play(first, DEFAULT_TEMPO);
+  rig.player.play(first, DEFAULT_TEMPO, NO_SWING);
 
   while (now < END) {
     const then = now + random() * gap;

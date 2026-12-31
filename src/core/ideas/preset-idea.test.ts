@@ -38,6 +38,7 @@ const IN_STYLE = [
   [
     'axis',
     {
+      swing: 50,
       recipe: 'bright-pop',
       drums: drums('rock', 'room'),
       scale: 'major',
@@ -62,6 +63,7 @@ const IN_STYLE = [
   [
     'mixolydian-rock',
     {
+      swing: 50,
       recipe: 'driving-rock',
       drums: drums('rock', 'room'),
       scale: 'mixolydian',
@@ -75,6 +77,7 @@ const IN_STYLE = [
   [
     'two-five-one',
     {
+      swing: 50,
       recipe: 'walking-trio',
       drums: drums('swing-ride', 'room'),
       scale: 'major',
@@ -88,6 +91,7 @@ const IN_STYLE = [
   [
     'neo-soul-walk',
     {
+      swing: 58,
       recipe: 'slow-groove',
       drums: drums('boom-bap', 'dusty'),
       scale: 'major',
@@ -101,6 +105,7 @@ const IN_STYLE = [
   [
     'late-night',
     {
+      swing: 62,
       recipe: 'late-night-keys',
       drums: drums('boom-bap', 'dusty'),
       scale: 'major',
@@ -114,6 +119,7 @@ const IN_STYLE = [
   [
     'anthem',
     {
+      swing: 50,
       recipe: 'dance-arpeggio',
       drums: drums('four-on-the-floor', 'machine'),
       scale: 'minor',

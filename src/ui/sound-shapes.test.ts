@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { velocity } from '$core/sound';
 import type { Envelope, SoundId } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { midi } from '$core/theory';
 import { MS_PER_SECOND, bpm, seconds } from '$core/time';
 import type { Seconds } from '$core/time';
@@ -269,7 +270,7 @@ test(
 
     await engine.load(ELECTRIC_PIANO);
     player.setShapes({ chords: LONG_RELEASE, arp: LONG_RELEASE, bass: LONG_RELEASE });
-    player.play(fastestLoop(), bpm(200));
+    player.play(fastestLoop(), bpm(200), NO_SWING);
 
     for (let i = 1; i * tick < length; i += 1) {
       void context

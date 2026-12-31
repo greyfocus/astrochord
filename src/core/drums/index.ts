@@ -13,6 +13,6 @@ export {
 } from './drums';
 export type { Drum, Strength } from './drums';
 export { inventedBar, sameInventedBar } from './invent';
-export { beatCells, partBar } from './part-bar';
+export { beatCells, beatInTriplets, partBar } from './part-bar';
 export { DEFAULT_DRUMS, DRUM_SEED, MOST_DRUM_HITS } from './settings';
 export type { BentDrum, DrumSettings } from './settings';
