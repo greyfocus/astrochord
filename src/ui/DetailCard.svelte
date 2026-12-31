@@ -104,6 +104,7 @@
     onscale={actions.changeScale}
     onmeter={actions.changeMeter}
     ontempo={actions.changeTempo}
+    onswing={actions.changeSwing}
   />
 {:else if view === 'presets'}
   <h2 tabindex="-1">{DETAIL_TITLES[view]}</h2>

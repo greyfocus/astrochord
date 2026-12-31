@@ -61,8 +61,8 @@ test('plays sevenths and borrowed chords', async ({ page }) => {
 test('follows the meter and the tempo', async ({ page }) => {
   await page.goto('/');
   await openKey(page);
-  await tap(page, '3/4');
-  await expect(button(page, '3/4')).toHaveAttribute('aria-pressed', 'true');
+  await choose(page, 'Time signature', '3/4');
+  await expectChosen(page, 'Time signature', '3/4');
   await closeKey(page);
   await tap(page, 'C · I');
   await tap(page, 'F · IV');
@@ -95,7 +95,7 @@ test('finds everything again on the next visit', async ({ page }) => {
   await openKey(page);
   await choose(page, 'Key', 'B♭');
   await choose(page, 'Scale', 'Natural minor');
-  await tap(page, '6/8');
+  await choose(page, 'Time signature', '6/8');
   await setTempo(page, 120);
   await closeKey(page);
   await tap(page, 'Sevenths');
@@ -108,7 +108,7 @@ test('finds everything again on the next visit', async ({ page }) => {
   await openKey(page);
   await expectChosen(page, 'Key', 'B♭');
   await expectChosen(page, 'Scale', 'Natural minor');
-  await expect(button(page, '6/8')).toHaveAttribute('aria-pressed', 'true');
+  await expectChosen(page, 'Time signature', '6/8');
   await expect(page.getByText('120 BPM', { exact: true })).toBeVisible();
   await closeKey(page);
   await expect(button(page, 'Sevenths')).toHaveAttribute('aria-pressed', 'true');

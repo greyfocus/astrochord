@@ -19,6 +19,7 @@ function props(change: Partial<Settings> = {}, wide = false) {
     onscale: vi.fn(),
     onmeter: vi.fn(),
     ontempo: vi.fn(),
+    onswing: vi.fn(),
   };
 }
 
@@ -99,6 +100,8 @@ test('compact: choosing calls back at once', async () => {
   expect(given.ontempo).toHaveBeenLastCalledWith(97);
   await screen.getByRole('button', { name: 'Slower' }).click();
   expect(given.ontempo).toHaveBeenLastCalledWith(95);
+  await screen.getByRole('button', { name: '58%' }).click();
+  expect(given.onswing).toHaveBeenCalledWith(58);
 });
 
 test('the tempo buttons stop at the slowest and fastest tempo', async () => {
@@ -113,7 +116,7 @@ test('the tempo buttons stop at the slowest and fastest tempo', async () => {
   await expect.element(slower).toBeEnabled();
 });
 
-test('inline: key and scale selects, a tempo slider with − and +, and the meter', async () => {
+test('inline: key and scale selects, a tempo slider with − and +, meter and swing selects', async () => {
   const given = props({ tonic: C }, true);
   const screen = await render(KeyTempo, given);
 
@@ -125,8 +128,10 @@ test('inline: key and scale selects, a tempo slider with − and +, and the mete
   await expect.element(screen.getByText('96 BPM')).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'Slower' })).toHaveTextContent('−');
   await expect.element(screen.getByRole('button', { name: 'Faster' })).toHaveTextContent('+');
-  await screen.getByRole('button', { name: '3/4' }).click();
+  await screen.getByRole('combobox', { name: 'Time signature' }).selectOptions('3/4');
   expect(given.onmeter).toHaveBeenCalledWith('3/4');
+  await screen.getByRole('combobox', { name: 'Swing' }).selectOptions('66%');
+  expect(given.onswing).toHaveBeenCalledWith(66);
 });
 
 test('inline: no hints, which the top bar has no room for', async () => {

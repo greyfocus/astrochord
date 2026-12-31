@@ -11,9 +11,7 @@ import type { Idea } from '$core/ideas';
 import { matchPreset } from '$core/presets';
 import type { Preset } from '$core/presets';
 import type { Random } from '$core/random';
-import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Level, Shape, SoundInfo } from '$core/sound';
-import type { Bpm, Meter } from '$core/time';
 import { closeVoicing, voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
 import { sequenceOf, voicingsOf } from '$state/arranged';
@@ -26,19 +24,17 @@ import type {
 } from '$state/parts';
 import type { LoopContent } from '$state/records';
 import * as transitions from '$state/session';
-import type { Session, UndoPoint } from '$state/session';
-import { DEFAULT_STATE } from '$state/saved';
+import type { UndoPoint } from '$state/session';
 import type { SavedState } from '$state/saved';
 import { keyOf } from '$state/settings';
 
 import { rolledBass } from './bass-roll.js';
 import { listedPartOf } from './listed-part.js';
 import { PartSounds, soundingParts } from './part-sounds.svelte.js';
+import { StudioSettings } from './studio-settings.svelte.js';
 
-/** The session as runes: every change is applied, and saved when it changes the saved state;
- * each says whether the saved state changed. */
-export class Studio {
-  session: Session = $state.raw(transitions.sessionFrom(DEFAULT_STATE));
+/** The session and everything worked out of it; each change says whether the saved state changed. */
+export class Studio extends StudioSettings {
   readonly settings = $derived(this.session.saved.settings);
   readonly progression = $derived(this.session.saved.progression);
   readonly selected = $derived(this.session.selected);
@@ -127,7 +123,6 @@ export class Studio {
   readonly builtVoicing: readonly VoicedNote[] = $derived(
     this.explored === null ? [] : this.tapVoicing(this.explored),
   );
-  private readonly save: (state: SavedState) => void;
   readonly catalogue: SoundCatalogue;
   readonly random: Random;
 
@@ -137,9 +132,8 @@ export class Studio {
     catalogue: SoundCatalogue,
     random: Random,
   ) {
+    super(initial, save);
     this.catalogue = catalogue;
-    this.session = transitions.sessionFrom(initial);
-    this.save = save;
     this.random = random;
   }
 
@@ -184,30 +178,6 @@ export class Studio {
 
   setShape(part: PitchedPart, shape: Shape): boolean {
     return this.apply(transitions.setShape(this.session, part, shape));
-  }
-
-  setTonic(tonic: PitchClass): boolean {
-    return this.apply(transitions.setTonic(this.session, tonic));
-  }
-
-  setScale(scale: ScaleName): boolean {
-    return this.apply(transitions.setScale(this.session, scale));
-  }
-
-  setMeter(meter: Meter): boolean {
-    return this.apply(transitions.setMeter(this.session, meter));
-  }
-
-  setTempo(tempo: Bpm): boolean {
-    return this.apply(transitions.setTempo(this.session, tempo));
-  }
-
-  setChordKind(kind: ChordKind): boolean {
-    return this.apply(transitions.setChordKind(this.session, kind));
-  }
-
-  setKeyboardOpen(open: boolean): boolean {
-    return this.apply(transitions.setKeyboardOpen(this.session, open));
   }
 
   add(ref: ChordRef): boolean {
@@ -309,16 +279,5 @@ export class Studio {
 
   undo(): boolean {
     return this.apply(transitions.undo(this.session));
-  }
-
-  /** Applies the next session and saves it when the saved state changed; says whether it did. */
-  private apply(next: Session): boolean {
-    const changed = next.saved !== this.session.saved;
-
-    this.session = next;
-
-    if (changed) this.save(next.saved);
-
-    return changed;
   }
 }

@@ -6,7 +6,13 @@ import { PRESETS } from '$core/presets';
 import { seededRandom } from '$core/random';
 import { noteName, scaleChords } from '$core/theory';
 import type { Degree, Midi } from '$core/theory';
-import { DEFAULT_METER, DEFAULT_TEMPO, secondsPerStep, stepsPerBar } from '$core/time';
+import {
+  DEFAULT_METER,
+  DEFAULT_TEMPO,
+  FASTEST_TEMPO,
+  secondsPerStep,
+  stepsPerBar,
+} from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedChord } from '$core/voicing';
 import {
@@ -17,7 +23,7 @@ import {
   rig as playbackRig,
 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
-import { DEFAULT_STATE, STORAGE_KEY } from '$state/saved';
+import { DEFAULT_STATE, SAVE_VERSION, STORAGE_KEY } from '$state/saved';
 import type { KeyValueStore } from '$state/saved';
 import type { AudioRig, ConnectAudio } from './audio-link.svelte.js';
 import App from './App.svelte';
@@ -289,6 +295,15 @@ export async function mountLoop(width = 414, height = 896) {
 
   return { s, screen };
 }
+
+/** As stored, the settings beside the rest: the longest scale name and the fastest tempo. */
+export const LONGEST = {
+  ...DEFAULT_STATE,
+  ...DEFAULT_STATE.settings,
+  version: SAVE_VERSION,
+  scale: 'minor',
+  tempo: FASTEST_TEMPO,
+};
 
 /** Until the test ends, letters as wide as those GitHub's machines draw for `system-ui`. */
 export function widenLetters(): void {

@@ -1,7 +1,17 @@
-/** What the views say of a swing, word for word from the drum part spec's section 10. */
+/** What the controls and views say of a swing, word for word from the drum part spec's section 10. */
+import { NO_SWING } from '$core/swing';
 import type { Swing } from '$core/swing';
 import { stepsPerBar } from '$core/time';
 import type { Meter, StepCount } from '$core/time';
+
+export const SWING_LABEL = 'Swing';
+
+export const SWING_HINT =
+  'Swing plays every second sixteenth note late, in all parts. 54% is a slight push, 66% a full bounce. A part without such notes sounds the same.';
+
+/** `Off` or `58%`, as the controls offer a swing. */
+export const swingOption = (swing: Swing): string =>
+  swing === NO_SWING ? 'Off' : `${String(swing)}%`;
 
 const SAME_SWING = 'set the same swing.';
 

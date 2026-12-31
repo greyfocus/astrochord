@@ -50,7 +50,7 @@ const HINTS: Readonly<Record<BeatId, string>> = {
   'swing-ride': 'Swing ride: the jazz drummer’s cymbal, three to a beat, over a barely heard kick.',
   invent: 'Invent: makes up a beat of its own.',
 };
-const TRIPLETS = ' Triplet rates of the arpeggiator move with it.';
+const TRIPLETS = ' Triplet rates of the arpeggiator move with it, and Swing leaves it as it is.';
 
 test.each(BEAT_IDS)('the hint of %s, with the line on triplets where it belongs', (beat) => {
   const triplets = beat === 'shuffle' || beat === 'swing-ride';

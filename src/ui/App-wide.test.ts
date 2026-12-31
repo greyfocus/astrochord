@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
+import { FASTEST_TEMPO } from '$core/time';
 
-import { memoryStore, renderApp, setup, tapChord } from './app-fixtures';
+import { LONGEST, memoryStore, renderApp, setup, tapChord, widenLetters } from './app-fixtures';
 import type { Screen } from './app-fixtures';
 
 afterEach(async () => {
@@ -38,7 +39,7 @@ test.each([
     each.getBoundingClientRect(),
   );
 
-  expect(boxes).toHaveLength(12);
+  expect(boxes).toHaveLength(11);
 
   for (const box of boxes) {
     expect(box.top).toBeCloseTo(boxes[0]?.top ?? 0, 0);
@@ -53,20 +54,25 @@ test.each([
   });
 });
 
-test('at 1024 what a failed start says stays inside the top bar, clear of the labels', async () => {
+test.each([
+  ['the usual', () => undefined],
+  ['wide', widenLetters],
+])('at 1024, in %s letters, what a failed start says clears the labels', async (_, letters) => {
   await page.viewport(1024, 768);
+  letters();
 
   const connectAudio = () => Promise.reject(new Error('no audio'));
-  const screen = await renderApp({ connectAudio, store: memoryStore() });
+  const screen = await renderApp({ connectAudio, store: memoryStore(LONGEST) });
 
-  await tapChord(screen, 'C · I');
+  await expect.element(screen.getByText(`${String(FASTEST_TEMPO)} BPM`)).toBeVisible();
+  await tapChord(screen, 'Cm · i');
 
   const message = screen.getByText(/^Sound couldn't start/);
 
   await expect.element(message).toBeVisible();
 
   const box = message.element().getBoundingClientRect();
-  const label = screen.getByText('Time signature').element();
+  const label = screen.getByText('Swing', { exact: true }).element();
   const range = document.createRange();
   const play = screen.getByRole('button', { name: 'Play' }).element().getBoundingClientRect();
   const bar = label.closest('.top')?.getBoundingClientRect();

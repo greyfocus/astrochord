@@ -43,6 +43,7 @@
       onscale={actions.changeScale}
       onmeter={actions.changeMeter}
       ontempo={actions.changeTempo}
+      onswing={actions.changeSwing}
     />
     <div class="transport">
       {@render menu()}
@@ -136,7 +137,7 @@
    * Play has to say takes the label's place over the transport, so nothing it says moves the panes.
    */
   .wide {
-    --bar-gap: clamp(var(--space-s), 4.5vw - 2.25rem, 1.5rem);
+    --bar-gap: clamp(var(--space-s), 4.5vw - 2.5rem, 1.5rem);
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-s) var(--bar-gap);
@@ -175,7 +176,7 @@
     right: 0;
     bottom: calc(100% - var(--label-line) + var(--space-xs));
     width: max-content;
-    max-width: max(100%, 28vw);
+    max-width: max(100%, 26vw);
     text-align: right;
     text-wrap: balance;
     pointer-events: none;

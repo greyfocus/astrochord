@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { NO_SWING } from '$core/swing';
+import { FULL_SWING, NO_SWING } from '$core/swing';
 import { bpm, DEFAULT_TEMPO } from '$core/time';
 import { TEST_SOUND, TEST_SOUND_2 } from '$playback/fake-engine';
 import { START_DELAY } from '$playback/player';
@@ -90,7 +90,7 @@ test('the old loop goes on at its own tempo, with no position, until the sound a
   expect(conductor.currentBar).toBe(0);
 });
 
-test('a tempo, meter and part edit while an idea waits are handed over with it, once', async () => {
+test('a tempo, meter, part and swing edit while an idea waits are handed over with it, once', async () => {
   const { s, studio, conductor, replace, arrive } = await waitingForSound();
   const setSequence = vi.spyOn(s.player, 'setSequence');
   const setTempo = vi.spyOn(s.player, 'setTempo');
@@ -103,10 +103,12 @@ test('a tempo, meter and part edit while an idea waits are handed over with it, 
   conductor.arrangementChanged(followMeter('4/4', '3/4'));
   studio.setChordPart({ voicing: 'open' });
   conductor.partsChanged();
+  studio.setSwing(FULL_SWING);
+  conductor.arrangementChanged();
   expect(setTempo).not.toHaveBeenCalled();
 
   await arrive();
-  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, NO_SWING, mixOf(studio));
+  expect(replace).toHaveBeenCalledExactlyOnceWith(studio.sequence, 75, FULL_SWING, mixOf(studio));
   expect(setSequence).not.toHaveBeenCalled();
   expect(setTempo).not.toHaveBeenCalled();
 });
