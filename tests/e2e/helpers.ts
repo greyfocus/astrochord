@@ -270,13 +270,13 @@ export function row(page: Page): Locator {
 }
 
 /** A part's lane in the stage. */
-export function lane(page: Page, part: 'chords' | 'arp' | 'bass') {
+export function lane(page: Page, part: Part) {
   return page.locator(`[data-focus-key="lane-${part}"]`);
 }
 
-type Part = 'chords' | 'arp' | 'bass';
+type Part = 'chords' | 'arp' | 'bass' | 'drums';
 
-const TITLES = { chords: 'Chord', arp: 'Arp', bass: 'Bass' } as const;
+const TITLES = { chords: 'Chord', arp: 'Arp', bass: 'Bass', drums: 'Drum' } as const;
 
 /** A lane's button for its part's sound. */
 export function soundButton(page: Page, part: Part): Locator {

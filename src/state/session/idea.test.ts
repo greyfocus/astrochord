@@ -218,6 +218,7 @@ const CHANGES: readonly (readonly [string, (s: Session) => Session, readonly Poi
   ['insert', (s) => insert(s, 0, one), ALL],
   ['remove', (s) => remove(s, 0), WITH_CHORDS],
   ['move', (s) => move(s, 0, 1), WITH_CHORDS],
+  ['setDrums', (s) => setDrums(s, { on: !s.saved.parts.drums.on }), ['idea', 'startedAgain']],
   ['setMeter', (s) => setMeter(s, '4/4'), ['idea']],
   ['setTempo', (s) => setTempo(s, bpm(100)), ['idea']],
   [
