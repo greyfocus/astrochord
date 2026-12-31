@@ -15,7 +15,6 @@ import {
   setMeter,
   setSwing,
   setTempo,
-  startAgain,
   undo,
 } from './session';
 import type { Session } from './session';
@@ -69,13 +68,6 @@ describe('setSwing', () => {
 
 describe('the swing when the loop is replaced', () => {
   const swung = setSwing(add(start, one), 58);
-
-  it('stays through Start again, as the tempo does', () => {
-    const reset = startAgain(swung);
-
-    expect(reset.saved.progression).toEqual([]);
-    expect(swingOf(reset)).toBe(58);
-  });
 
   it.each([
     ['a preset without its style', { scale: 'major', origin: 'Axis' } as const],

@@ -159,50 +159,6 @@ test('the style last chosen stays chosen', async () => {
   await expect.element(button(screen, 'Jazz')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('Start again empties the progression and resets the parts; Undo brings both back', async () => {
-  const { screen } = await mountLoop();
-  const menu = button(screen, 'Menu');
-
-  await lane(screen, 'arp').click();
-  await screen.getByRole('switch', { name: 'Arpeggiator' }).click();
-  await closeDetail(screen);
-  await menu.click();
-  await button(screen, 'Start again').click();
-
-  await expect.element(progression(screen)).toHaveLength(0);
-  await expect.element(lane(screen, 'arp').getByText('Off · tap to add an arpeggio')).toBeVisible();
-  await expect.element(menu).toHaveFocus();
-  await button(screen, UNDO).click();
-  expect(tiles(screen)).toEqual(LOOP);
-  await expect
-    .element(lane(screen, 'arp').getByText('Off · tap to add an arpeggio'))
-    .not.toBeInTheDocument();
-});
-
-test('Start again while the loop plays stops it, and Undo restores what plays next', async () => {
-  const { s, screen } = await mountLoop();
-
-  await lane(screen, 'arp').click();
-  await screen.getByRole('switch', { name: 'Arpeggiator' }).click();
-  await closeDetail(screen);
-  await button(screen, 'Play').click();
-  await expect.element(button(screen, 'Stop')).toBeVisible();
-  await button(screen, 'Menu').click();
-  await button(screen, 'Start again').click();
-  await expect.element(button(screen, 'Play')).toBeDisabled();
-  expect(s.player.isPlaying()).toBe(false);
-  await button(screen, UNDO).click();
-
-  const played = s.engine.played.length;
-
-  await button(screen, 'Play').click();
-  await expect.element(button(screen, 'Stop')).toBeVisible();
-  s.tickThrough(0, 1);
-  expect(new Set(s.engine.played.slice(played).map((note) => note.sound))).toEqual(
-    new Set(['test', 'test-2']),
-  );
-});
-
 test('wide: the top bar holds the menu and Undo, and the menu opens in the pane', async () => {
   await page.viewport(...WIDE);
 

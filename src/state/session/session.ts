@@ -6,7 +6,6 @@ import type { Level, Shape } from '$core/sound';
 import type { Swing } from '$core/swing';
 import type { ChordKind, PitchClass, ScaleName } from '$core/theory';
 import type { Bpm, Meter } from '$core/time';
-import { DEFAULT_PARTS, sameDrums, sameShapes } from '$state/parts';
 import type { Parts } from '$state/parts';
 import {
   addChord,
@@ -222,27 +221,6 @@ export function clear(session: Session): Session {
     return named(session, null);
 
   return { ...withProgression(session, [], null), undo: undoPoint(session), origin: null };
-}
-
-/** Clears the progression and resets the parts, keeping the settings and one undo point. */
-export function startAgain(session: Session): Session {
-  const { progression, parts } = session.saved;
-  const partsChanged =
-    differs(parts.chords, DEFAULT_PARTS.chords) ||
-    differs(parts.arp, DEFAULT_PARTS.arp) ||
-    differs(parts.bass, DEFAULT_PARTS.bass) ||
-    !sameDrums(parts.drums, DEFAULT_PARTS.drums) ||
-    differs(parts.levels, DEFAULT_PARTS.levels) ||
-    !sameShapes(parts.shapes, DEFAULT_PARTS.shapes);
-
-  if (progression.length === 0 && !partsChanged) return named(session, null);
-
-  return {
-    saved: { ...session.saved, progression: [], parts: DEFAULT_PARTS },
-    selected: null,
-    undo: { ...undoPoint(session), parts },
-    origin: null,
-  };
 }
 
 /**

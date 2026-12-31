@@ -12,9 +12,10 @@ import { contentOf, readRecord, sameContent } from '$state/records';
 import { DEFAULT_STATE, parseState, recordOf } from '$state/saved';
 
 import { applyIdea } from './idea';
+import { clearAll } from './clear-all';
 import { openLoop } from './open';
 import { setDrums } from './part-changes';
-import { add, clear, sessionFrom, setLevel, setMeter, startAgain, undo } from './session';
+import { add, clear, sessionFrom, setLevel, setMeter, undo } from './session';
 import type { Session } from './session';
 
 const sound = (id: string, family: SoundFamily = 'keys'): SoundInfo => ({
@@ -108,9 +109,9 @@ describe('setDrums', () => {
   });
 });
 
-describe('Start again and the drums', () => {
+describe('Clear all and the drums', () => {
   it('resets them when nothing else changed, and Undo brings them back', () => {
-    const reset = startAgain(bent);
+    const reset = clearAll(bent);
 
     expect(drumsOf(reset)).toEqual(DEFAULT_PARTS.drums);
     expect(drumsOf(undo(reset))).toEqual(drumsOf(bent));
@@ -119,7 +120,7 @@ describe('Start again and the drums', () => {
   it('finds nothing to do after a save and a reload, and no bend to take away', () => {
     const reloaded = sessionFrom(parseState(JSON.parse(JSON.stringify(recordOf(start.saved)))));
 
-    expect(startAgain(reloaded)).toBe(reloaded);
+    expect(clearAll(reloaded)).toBe(reloaded);
     expect(setDrums(reloaded, { bent: [] })).toBe(reloaded);
   });
 });

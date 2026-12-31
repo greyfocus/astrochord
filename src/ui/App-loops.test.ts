@@ -44,7 +44,7 @@ test('the menu starts with Save this loop, Your loops with their number and Expo
     'Save this loop',
     'Your loops · 2',
     'Export',
-    'Start again',
+    'Sounds and credits ▸',
   ]);
   await expect.element(button(screen, 'Save this loop')).toBeEnabled();
   expect(screen.getByText('Add a chord first.').elements()).toHaveLength(0);

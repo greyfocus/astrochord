@@ -10,16 +10,9 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 
 import { applyIdea } from './idea';
+import { clearAll } from './clear-all';
 import { setChordPart } from './part-changes';
-import {
-  clear,
-  replaceProgression,
-  sessionFrom,
-  setLevel,
-  setShape,
-  startAgain,
-  undo,
-} from './session';
+import { clear, replaceProgression, sessionFrom, setLevel, setShape, undo } from './session';
 import type { Session } from './session';
 
 const one = { degree: 1, borrowed: false, seventh: false } as const;
@@ -109,12 +102,12 @@ describe('an idea and the shapes', () => {
 });
 
 describe('the other replacements and the shapes', () => {
-  it('Start again makes every part Natural, and Undo brings the shapes back', () => {
+  it('Clear all makes every part Natural, and Undo brings the shapes back', () => {
     const empty = sessionFrom(DEFAULT_STATE);
     const only = setShape(empty, 'bass', 'short');
-    const again = startAgain(only);
+    const again = clearAll(only);
 
-    expect(startAgain(empty)).toBe(empty);
+    expect(clearAll(empty)).toBe(empty);
     expect(shapesOf(again)).toEqual(DEFAULT_PARTS.shapes);
     expect(shapesOf(undo(again)).bass).toBe('short');
     expect(setShape(again, 'arp', 'soft').undo).toBeNull();

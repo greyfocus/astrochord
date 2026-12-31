@@ -205,14 +205,20 @@ export class Actions extends PartActions {
     this.takeover.followSelection();
   };
 
-  /** Clears the progression and resets the parts, with their sounds, keeping one Undo. */
-  startAgain = (): void => {
+  /**
+   * Leaves the loop of a first visit, keeping one Undo. Its button is then disabled, so focus
+   * moves to what the empty row offers first.
+   */
+  clearAll = (): void => {
     // A sound still loading must not land on a part that was reset.
     this.chooser.forgetAll();
-    this.whenChanged(this.studio.startAgain(), () => {
-      this.conductor.arrangementChanged();
+    this.whenChanged(this.studio.clearAll(), () => {
+      this.conductor.loopReplaced();
     });
     this.takeover.followSelection();
+    void tick().then(() => {
+      this.reveal.focusKey(START_IDEA_KEY);
+    });
   };
 
   rollProgression = (): void => {
