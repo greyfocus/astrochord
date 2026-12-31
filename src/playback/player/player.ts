@@ -1,15 +1,15 @@
 import type { NoteEvent, Part, PositionMap, Sequence } from '$core/arrangement';
 import type { Level, Shape } from '$core/sound';
+import type { Swing } from '$core/swing';
 import { position, seconds, secondsPerStep, step } from '$core/time';
 import type { Bpm, Position, Seconds, Step } from '$core/time';
 
-import { HELD_CHANNELS, RINGING_CHANNELS } from './channels';
-import type { Clock, SoundEngine, SoundNote, Ticker } from './engine';
+import type { Clock, SoundEngine, Ticker } from './engine';
 import { stepNotes, toNote } from './handover';
 import { LevelChanges, type Mix } from './levels';
 import { changedUnder, playheadAt } from './playhead';
-import { carryOn, handRest, joinBar } from './rejoin';
-import { runFrom, tailFrom } from './run';
+import { cancelAhead, carryOn, handRest, joinBar, joinStep, retimeAtJoin, silence } from './rejoin';
+import { runFrom, tailUpTo } from './run';
 import type { Run } from './run';
 import {
   cancelPoint,
@@ -17,6 +17,7 @@ import {
   groupByStep,
   positionAt,
   rebaseTimeline,
+  renumbered,
   retime,
   stepAt,
   stepTime,
@@ -24,6 +25,7 @@ import {
 import type { Timeline } from './schedule';
 import { NATURAL_SHAPES, envelopeFor, shapeOf } from './shapes';
 import type { Shapes } from './shapes';
+import { isWaiting, meetAtEighth, retimeAtEighth, waitForEighth } from './waiting';
 
 export type PlayOutcome = 'started' | 'empty' | 'not-loaded';
 
@@ -34,6 +36,16 @@ export const LOOKAHEAD = seconds(0.1);
 export const START_DELAY = seconds(0.05);
 
 export const TICK_INTERVAL_MS = 25;
+
+/** What comes with a sequence that takes the playing one's place. */
+export interface Change {
+  /** Where the playhead goes; see `Player.setSequence`. */
+  readonly follow?: PositionMap | undefined;
+  /** The parts just switched off. */
+  readonly off?: ReadonlySet<Part>;
+  /** The swing the sequence was made with. */
+  readonly swing: Swing;
+}
 
 /** Loops a sequence through a sound engine, a little ahead of the clock. */
 export class Player {
@@ -52,11 +64,11 @@ export class Player {
   }
 
   /**
-   * Loops `sequence` from its first step. Playing already, it starts over. A
+   * Loops `sequence`, made with `swing`, from its first step. Playing already, it starts over. A
    * sequence of no bars is `'empty'`; one with bars and no notes (every part
    * off) plays on in silence.
    */
-  play(sequence: Sequence, tempo: Bpm): PlayOutcome {
+  play(sequence: Sequence, tempo: Bpm, swing: Swing): PlayOutcome {
     const refused = this.refusal(sequence);
 
     if (refused !== null) return refused;
@@ -64,6 +76,7 @@ export class Player {
     if (this.run !== null) this.stop();
 
     this.run = this.runFrom(sequence, this.timelineFromNow(tempo), {
+      swing,
       tail: [],
       takesOverAt: null,
     });
@@ -92,10 +105,16 @@ export class Player {
    * what a late tick would hand over comes first. A preview still sounding is
    * released.
    *
+   * In a loop with swing the changed parts sound on up to the next eighth, and are released and
+   * joined there. A new `swing` is itself heard from the next eighth on: the loop before plays up
+   * to there, and what differs by the swing alone sounds on. Until then a later edit or a new tempo
+   * changes the loop that waits, and takes hold at the same eighth (ADR 0039).
+   *
    * A hit of the drums that has begun rings on, whatever the new loop holds (ADR 0038). `off`
    * names the parts just switched off, whose ringing notes are silenced too.
    */
-  setSequence(sequence: Sequence, follow?: PositionMap, off: ReadonlySet<Part> = new Set()): void {
+  setSequence(sequence: Sequence, change: Change): void {
+    const { follow, off = new Set<Part>(), swing } = change;
     const run = this.run;
 
     if (run === null) return;
@@ -107,38 +126,39 @@ export class Player {
     }
 
     const now = this.clock.now();
-    const cancel = cancelPoint(now);
 
     this.catchUp(run, now);
 
     const loops = { before: run.sequence, after: sequence };
     const head = playheadAt(run.timeline, now, loops, follow);
     const changed = changedUnder(run.timeline, now, head, loops);
-    const retimed = run.rejoinAt !== null && cancel <= run.rejoinAt;
 
-    this.cancelAndSilence(run, now, off);
+    if (!isWaiting(run, now) && swing !== run.swing) waitForEighth(run, now);
+
+    silence(this.engine, run, { off, now });
     this.engine.releaseAll(now, 'preview');
 
-    if (head !== null) {
-      const next = firstStepAtOrAfter(run.timeline, now);
-      const renumbered = step(head.to + next - head.absolute);
-
-      run.timeline = rebaseTimeline(run.timeline, next, renumbered);
-    }
+    if (head !== null) run.timeline = renumbered(run.timeline, now, head.to - head.absolute);
 
     run.sequence = sequence;
+    run.swing = swing;
     run.byStep = groupByStep(sequence);
-    run.nextStep = firstStepAtOrAfter(run.timeline, now);
-    carryOn(this.engine, run, { changed, now, retimed });
+
+    if (isWaiting(run, now)) meetAtEighth(this.engine, run, now);
+    else {
+      run.nextStep = joinStep(run, now);
+      carryOn(this.engine, run, { changed, now });
+    }
+
     this.schedule();
   }
 
   /**
    * Starts `sequence` at `tempo` from its first step at the next step of the loop playing now, which
-   * keeps its own time, shapes and levels until then and is released there. Stopped, it does nothing;
-   * with no bars, or a sound not loaded, it stops.
+   * keeps its own time, shapes and levels until then and is released there. A loop that waits with a
+   * new swing is dropped. Stopped, it does nothing; with no bars, or a sound not loaded, it stops.
    */
-  replace(sequence: Sequence, tempo: Bpm, mix: Mix): void {
+  replace(sequence: Sequence, tempo: Bpm, swing: Swing, mix: Mix): void {
     const run = this.run;
 
     if (run === null) return;
@@ -150,24 +170,26 @@ export class Player {
     }
 
     const now = this.clock.now();
-    const carried = this.cancelAhead(run, now);
+    const next = firstStepAtOrAfter(run.timeline, now);
+    const at = stepTime(run.timeline, next);
+
+    run.tail = tailUpTo(run, at);
+
+    const carried = cancelAhead(this.engine, run, now);
 
     this.engine.releaseAll(now, 'preview');
-
-    const next = firstStepAtOrAfter(run.timeline, now);
-
     run.nextStep = next;
 
-    const tail = [...carried, ...handRest(this.engine, run, now, next)];
+    // A loop that still waits has no notes of its own before then.
+    const rest = isWaiting(run, now) ? [] : handRest(this.engine, run, now, next);
     const timeline = retime(run.timeline, next, secondsPerStep(tempo));
-
-    const at = stepTime(timeline, next);
 
     this.engine.releaseAll(at);
     this.levels.changeAt(mix.levels, { at, now });
     this.shapes = mix.shapes;
     this.run = this.runFrom(sequence, rebaseTimeline(timeline, next, step(0)), {
-      tail,
+      swing,
+      tail: [...carried, ...rest],
       takesOverAt: at,
     });
     this.schedule();
@@ -178,7 +200,8 @@ export class Player {
    * it follow `tempo`; the notes still to come before it keep theirs. What
    * sounds then ends at the next step, where the rest of its bar joins again
    * with the new length. A hit of the drums that has begun rings on, and one still to come
-   * before the next step keeps its time and length. Stopped, it does nothing.
+   * before the next step keeps its time and length. In a loop with swing, or while a new swing
+   * waits, it is the next eighth in place of the next step (ADR 0039). Stopped, it does nothing.
    */
   setTempo(tempo: Bpm): void {
     const run = this.run;
@@ -186,18 +209,11 @@ export class Player {
     if (run === null) return;
 
     const now = this.clock.now();
-    const next = firstStepAtOrAfter(run.timeline, now);
-    const rejoinAt = stepTime(run.timeline, next);
+    const stepLength = secondsPerStep(tempo);
 
-    this.cancelAhead(run, now);
+    if (isWaiting(run, now)) retimeAtEighth(this.engine, run, now, stepLength);
+    else retimeAtJoin(this.engine, run, now, stepLength);
 
-    for (const channel of HELD_CHANNELS) this.engine.releaseAll(rejoinAt, channel);
-
-    run.timeline = retime(run.timeline, next, secondsPerStep(tempo));
-    run.nextStep = next;
-    run.rejoinAt = rejoinAt;
-    handRest(this.engine, run, now, next);
-    joinBar(this.engine, run, { since: step(0), before: rejoinAt, parts: null });
     this.schedule();
   }
 
@@ -273,7 +289,7 @@ export class Player {
   private runFrom(
     sequence: Sequence,
     timeline: Timeline,
-    before: Pick<Run, 'tail' | 'takesOverAt'>,
+    before: Pick<Run, 'swing' | 'tail' | 'takesOverAt'>,
   ): Run {
     const envelopeOf = (event: NoteEvent) =>
       envelopeFor(this.engine.sounds(), event, shapeOf(this.shapes, event.part));
@@ -296,43 +312,9 @@ export class Player {
   }
 
   /**
-   * `cancelAhead` for a loop swapped with the parts `off` switched off: what rings of them is
-   * released, and the tail holds their notes no more.
-   */
-  private cancelAndSilence(run: Run, now: Seconds, off: ReadonlySet<Part>): void {
-    const silenced = RINGING_CHANNELS.filter(
-      (channel) => channel !== 'preview' && off.has(channel),
-    );
-
-    run.tail = run.tail.filter((note) => !silenced.includes(note.channel));
-    this.cancelAhead(run, now);
-
-    for (const channel of silenced) this.engine.releaseAll(now, channel);
-  }
-
-  /**
-   * Cancels what is still to come at `now`, and hands over again the tail: the notes of the loop
-   * before, which no step of this run would give. Returns those. Where this loop has still to
-   * take over, what rings out is released there again, the tail just handed over with it.
-   */
-  private cancelAhead(run: Run, now: Seconds): readonly SoundNote[] {
-    this.engine.cancelFrom(cancelPoint(now));
-
-    const tail = tailFrom(run, now);
-
-    for (const note of tail) this.engine.play(note);
-
-    if (run.takesOverAt !== null && now < run.takesOverAt) {
-      for (const channel of RINGING_CHANNELS) this.engine.releaseAll(run.takesOverAt, channel);
-    }
-
-    return tail;
-  }
-
-  /**
-   * Skips the steps a long gap between ticks left behind: the notes still to come in the current
-   * one are handed over, and what still sounds of the bar is joined. Without a gap, or with a
-   * sound not loaded, it does nothing.
+   * Skips the steps a long gap between ticks left behind: the notes still to come up to where notes
+   * join (`joinStep`) are handed over, and what still sounds of the bar is joined there. Without a
+   * gap, or with a sound not loaded, it does nothing.
    */
   private catchUp(run: Run, now: Seconds): void {
     const first = firstStepAtOrAfter(run.timeline, now);
@@ -340,7 +322,7 @@ export class Player {
 
     if (skipped >= first || this.refusal(run.sequence) !== null) return;
 
-    run.nextStep = first;
+    run.nextStep = joinStep(run, now);
     handRest(this.engine, run, now, null);
     joinBar(this.engine, run, { since: skipped, before: cancelPoint(now), parts: null });
   }

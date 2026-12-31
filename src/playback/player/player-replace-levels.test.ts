@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FULL_LEVEL, level } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, seconds } from '$core/time';
 import { C, EIGHTHS, G, loopWithArp, playing, t } from '$playback/fake-engine';
 
@@ -46,7 +47,7 @@ describe('the levels of a replacement', () => {
   it('change at the step where the new loop starts', () => {
     const parts = atStep();
 
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
 
     expect(gainsAt(parts, BEFORE)).toEqual(gainsOf(OLD));
     expect(gainsAt(parts, AFTER)).toEqual(gainsOf(NEW));
@@ -55,8 +56,8 @@ describe('the levels of a replacement', () => {
   it('are the last given when replaced again before that step', () => {
     const parts = atStep();
 
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
-    parts.player.replace(LOOP, DEFAULT_TEMPO, OTHER);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, OTHER);
 
     expect(gainsAt(parts, BEFORE)).toEqual(gainsOf(OLD));
     expect(gainsAt(parts, AFTER)).toEqual(gainsOf(OTHER));
@@ -65,7 +66,7 @@ describe('the levels of a replacement', () => {
   it('give way to a level set while the step is still ahead', () => {
     const parts = atStep();
 
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
     parts.player.setLevel('arp', level(10));
 
     expect(parts.engine.gainAt('arp', seconds(AFTER))).toBe(levelGain(level(10)));
@@ -76,7 +77,7 @@ describe('the levels of a replacement', () => {
     const parts = atStep();
 
     parts.player.stop();
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
 
     expect(gainsAt(parts, AFTER)).toEqual(gainsOf(OLD));
   });
@@ -86,7 +87,7 @@ describe('Stop between a replacement and its step', () => {
   it('leaves no change to come', () => {
     const parts = atStep();
 
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
     parts.at(t(3.6));
     parts.player.stop();
 
@@ -96,7 +97,7 @@ describe('Stop between a replacement and its step', () => {
   it('keeps a level set since the replacement', () => {
     const parts = atStep();
 
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
     parts.player.setLevel('arp', level(10));
     parts.player.stop();
 
@@ -107,9 +108,9 @@ describe('Stop between a replacement and its step', () => {
   it('goes back to the levels that had taken over before', () => {
     const parts = atStep();
 
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
     parts.tickThrough(t(3.4) + 0.01, t(6));
-    parts.player.replace(LOOP, DEFAULT_TEMPO, OTHER);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, OTHER);
     parts.player.stop();
 
     expect(gainsAt(parts, t(20))).toEqual(gainsOf(NEW));
@@ -118,7 +119,7 @@ describe('Stop between a replacement and its step', () => {
   it('after that step changes nothing', () => {
     const parts = atStep();
 
-    parts.player.replace(LOOP, DEFAULT_TEMPO, NEW);
+    parts.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, NEW);
     parts.tickThrough(t(3.4) + 0.01, t(6));
     parts.player.stop();
 

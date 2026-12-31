@@ -31,4 +31,19 @@ export {
 } from './fixtures';
 export { doubles, loopRows, mixOf, playing, rows, struckAt, struckFrom } from './struck';
 export { Oracle } from './oracle';
+export {
+  chordsAt,
+  DOWN,
+  LATE,
+  playingAt,
+  SLOW,
+  SLOW_STEP,
+  spans,
+  swung,
+  UP,
+  waiting,
+} from './swing-rig';
+export type { SwingRig } from './swing-rig';
 export { TempoMap } from './tempo-map';
+export { arranged, randomSong, redrawn } from './random-song';
+export type { RandomSong } from './random-song';

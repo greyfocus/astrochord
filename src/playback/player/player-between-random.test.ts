@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { seededRandom } from '$core/random';
 import type { Random } from '$core/random';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, bpm, seconds } from '$core/time';
 import { TempoMap, doubles, handLoop, started } from '$playback/fake-engine';
 
@@ -51,7 +52,7 @@ function playRandomly(seed: number, gap: number) {
   const tempos = new TempoMap();
   let now = 10;
 
-  player.play(sequence, DEFAULT_TEMPO);
+  player.play(sequence, DEFAULT_TEMPO, NO_SWING);
 
   while (now < END) {
     const then = now + random() * gap;
@@ -67,7 +68,7 @@ function playRandomly(seed: number, gap: number) {
 
         player.setTempo(tempo);
         tempos.change(time, tempo);
-      } else player.setSequence(sequence);
+      } else player.setSequence(sequence, { swing: NO_SWING });
     }
 
     now = then;

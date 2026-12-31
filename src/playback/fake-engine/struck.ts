@@ -2,6 +2,7 @@
 import { FULL_LEVEL } from '$core/sound';
 import { DEFAULT_TEMPO } from '$core/time';
 import type { Sequence } from '$core/arrangement';
+import { NO_SWING } from '$core/swing';
 import type { Mix } from '$playback/player';
 
 import type { StruckNote } from './fake-engine';
@@ -91,7 +92,7 @@ export function loopRows(loop: Sequence, { from, length, steps }: Span): readonl
 export function playing(sequence: Sequence, steps = 1) {
   const parts = started();
 
-  parts.player.play(sequence, DEFAULT_TEMPO);
+  parts.player.play(sequence, DEFAULT_TEMPO, NO_SWING);
   parts.tickThrough(BEFORE_FIRST_STEP, t(steps));
 
   return parts;

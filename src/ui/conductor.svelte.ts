@@ -162,7 +162,9 @@ export class Conductor {
       });
       rig.player.setShapes(this.studio.parts.shapes);
       this.loop.keep();
-      rig.player.play(this.studio.sequence, this.studio.settings.tempo);
+      const { sequence, settings } = this.studio;
+
+      rig.player.play(sequence, settings.tempo, settings.swing);
       this.refreshPlaying(rig.player.isPlaying());
     });
   }

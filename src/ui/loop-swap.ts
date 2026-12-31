@@ -106,7 +106,9 @@ export class LoopSwap {
       const off = new Set(this.handed.filter((part) => !this.studio.partsOn[part]));
 
       this.keep();
-      rig.player.setSequence(this.studio.sequence, follow, off);
+      const { sequence, settings } = this.studio;
+
+      rig.player.setSequence(sequence, { follow, off, swing: settings.swing });
 
       return;
     }
@@ -116,7 +118,10 @@ export class LoopSwap {
     const { sequence, settings, parts } = this.studio;
 
     this.keep();
-    rig.player.replace(sequence, settings.tempo, { levels: parts.levels, shapes: parts.shapes });
+    rig.player.replace(sequence, settings.tempo, settings.swing, {
+      levels: parts.levels,
+      shapes: parts.shapes,
+    });
   }
 
   private finish(rig: AudioRig, ready: boolean, follow: PositionMap | undefined): void {

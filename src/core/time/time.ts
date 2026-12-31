@@ -80,6 +80,9 @@ export function position(n: number): Position {
 /** Steps in a quarter note; tempo counts quarter notes. */
 export const STEPS_PER_QUARTER = stepCount(4);
 
+/** A pair of sixteenths, in every time signature; no swing moves a start on one (ADR 0039). */
+export const STEPS_PER_EIGHTH = stepCount(2);
+
 /** A time signature: how many notes per bar, over which note value is counted. */
 export type Meter = '4/4' | '3/4' | '6/8';
 

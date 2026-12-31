@@ -1,14 +1,11 @@
 /** A whole loop swung, after it was arranged straight: no pattern and no engine knows of swing. */
 import { PARTS, byStartPartPitch } from '$core/arrangement';
 import type { NoteEvent, Part, Sequence, StraightPlace } from '$core/arrangement';
-import { comparePlaces, duration, position, stepCount } from '$core/time';
+import { STEPS_PER_EIGHTH, comparePlaces, duration, position } from '$core/time';
 import type { Position } from '$core/time';
 
 import { NO_SWING, swung } from './swing';
 import type { Swing } from './swing';
-
-/** Steps in an eighth note: a start on one never moves. */
-const EIGHTH = stepCount(2);
 
 /** Where an event starts, how long it lasts and where its strike starts, without swing. */
 export function straightOf(event: NoteEvent): StraightPlace {
@@ -20,7 +17,7 @@ export function straightOf(event: NoteEvent): StraightPlace {
 }
 
 function betweenEighths(at: Position): boolean {
-  const eighth = position(Math.round(at / EIGHTH) * EIGHTH);
+  const eighth = position(Math.round(at / STEPS_PER_EIGHTH) * STEPS_PER_EIGHTH);
 
   return comparePlaces(at, eighth) !== 0;
 }

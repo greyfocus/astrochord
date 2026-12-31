@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { NO_SWING } from '$core/swing';
 import { bpm, step } from '$core/time';
 import {
   Am,
@@ -46,7 +47,7 @@ describe('Player with notes between steps', () => {
     const { player, engine, at: moveTo, tickThrough } = playing(TRIPLETS);
 
     moveTo(t(1.1));
-    player.setSequence(TRIPLETS);
+    player.setSequence(TRIPLETS, { swing: NO_SWING });
     tickThrough(t(1.1), t(3));
 
     const [note, ...more] = at(engine.struck, t(GAP));
@@ -60,7 +61,7 @@ describe('Player with notes between steps', () => {
     const { player, engine, at: moveTo, tickThrough, sounding } = playing(TRIPLETS);
 
     moveTo(t(1.5));
-    player.setSequence(OTHER);
+    player.setSequence(OTHER, { swing: NO_SWING });
 
     expect(sounding(t(1.5) + 1e-6)).toEqual([]);
 
@@ -74,7 +75,7 @@ describe('Player with notes between steps', () => {
     const { player, engine, at: moveTo, tickThrough, sounding } = playing(TRIPLETS);
 
     moveTo(t(1.5));
-    player.setSequence(LATER);
+    player.setSequence(LATER, { swing: NO_SWING });
 
     expect(sounding(t(1.5) + 1e-6)).toEqual([]);
 
@@ -87,7 +88,7 @@ describe('Player with notes between steps', () => {
     const { player, engine, at: moveTo, tickThrough } = playing(TRIPLETS);
 
     moveTo(t(1.1));
-    player.setSequence(OTHER);
+    player.setSequence(OTHER, { swing: NO_SWING });
     tickThrough(t(1.1), t(2.5));
 
     expect(at(engine.struck, t(GAP)).map((n) => n.pitch)).toEqual([71]);
@@ -121,7 +122,7 @@ describe('Player.setTempo between steps', () => {
     moveTo(t(1.1));
     player.setTempo(FAST);
     moveTo(t(1.3));
-    player.setSequence(LATER);
+    player.setSequence(LATER, { swing: NO_SWING });
     tickThrough(t(1.3), t(3));
 
     // Given only up to the step, not left for the joined note to cut off.
@@ -151,7 +152,7 @@ describe('Player.setTempo between steps', () => {
       moveTo(t(1.3));
       player.setTempo(FAST);
       moveTo(t(1.32));
-      player.setSequence(TRIPLETS);
+      player.setSequence(TRIPLETS, { swing: NO_SWING });
     });
 
     expect(often).toEqual(once);
@@ -203,7 +204,10 @@ describe.each([
 
       if (moveAt !== null) {
         parts.at(moveAt);
-        parts.player.setSequence(after, (position) => step(position + 16));
+        parts.player.setSequence(after, {
+          follow: (position) => step(position + 16),
+          swing: NO_SWING,
+        });
       }
 
       parts.tickThrough(t(2), t(20));
@@ -225,7 +229,7 @@ describe('Player.setSequence from short notes to long ones', () => {
     const { player, engine, at: moveTo, tickThrough } = playing(handLoop(16, ...slots), 0.3);
 
     moveTo(t(0.5));
-    player.setSequence(handLoop(16, ...quarters));
+    player.setSequence(handLoop(16, ...quarters), { swing: NO_SWING });
     tickThrough(t(0.5), t(20));
 
     const old = engine.struck.filter((n) => n.pitch !== 72);

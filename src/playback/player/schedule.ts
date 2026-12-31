@@ -1,6 +1,17 @@
 import type { Sequence, NoteEvent, Part } from '$core/arrangement';
-import { comparePlaces, covers, duration, position, seconds, step, stepOf } from '$core/time';
+import {
+  STEPS_PER_EIGHTH,
+  comparePlaces,
+  covers,
+  duration,
+  position,
+  seconds,
+  step,
+  stepOf,
+} from '$core/time';
 import type { Position, Seconds, Step } from '$core/time';
+
+import type { SoundNote } from './engine';
 
 /** Float error below this never drops or repeats a step. */
 const TOLERANCE = 1e-9;
@@ -9,22 +20,39 @@ const TOLERANCE = 1e-9;
  * Where one step of the loop sits on the audio clock, and how long a step is.
  * The anchor is an absolute step (a count that never wraps, and whose
  * remainder modulo the loop length is its place in the loop) and its start.
- * Steps before the anchor were handed over already, with an earlier timeline.
+ * After a change of tempo the anchor is where it takes hold, up to an eighth
+ * note ahead of the clock (ADR 0039).
  */
 export interface Timeline {
   readonly anchorStep: Step;
   readonly anchorTime: Seconds;
   readonly stepLength: Seconds;
   /**
-   * The length of the step just before the anchor, which keeps the old tempo after a change.
+   * The length of the steps just before the anchor, which keep the old tempo after a change.
    * Times before the anchor follow it.
    */
   readonly lead: Seconds;
+  /** What holds before the anchor, for when another change of tempo was still ahead of the clock. */
+  readonly earlier?: Timeline;
 }
 
 /** How long a step on that side of the anchor is, for a distance from it of that sign. */
 function lengthAt(timeline: Timeline, fromAnchor: number): Seconds {
   return fromAnchor < 0 ? timeline.lead : timeline.stepLength;
+}
+
+/** The timeline that holds from a place on: this one, or before its anchor the earlier one. */
+function heldFrom(timeline: Timeline, at: Step | Position): Timeline {
+  const { earlier, anchorStep } = timeline;
+
+  return earlier !== undefined && at < anchorStep ? earlier : timeline;
+}
+
+/** The timeline that holds at `time`: this one, or before its anchor the earlier one. */
+function heldAt(timeline: Timeline, time: Seconds): Timeline {
+  const { earlier, anchorTime } = timeline;
+
+  return earlier !== undefined && time < cancelPoint(anchorTime) ? earlier : timeline;
 }
 
 /**
@@ -41,9 +69,10 @@ export function cancelPoint(now: Seconds): Seconds {
  * below the clock's zero.
  */
 export function stepTime(timeline: Timeline, at: Step | Position): Seconds {
-  const offset = (at - timeline.anchorStep) * lengthAt(timeline, at - timeline.anchorStep);
+  const held = heldFrom(timeline, at);
+  const fromAnchor = at - held.anchorStep;
 
-  return seconds(Math.max(0, timeline.anchorTime + offset));
+  return seconds(Math.max(0, held.anchorTime + fromAnchor * lengthAt(held, fromAnchor)));
 }
 
 /**
@@ -51,19 +80,16 @@ export function stepTime(timeline: Timeline, at: Step | Position): Seconds {
  * hit keeps through a change of tempo.
  */
 export function lengthFrom(timeline: Timeline, from: Position, steps: number): Seconds {
-  return seconds(steps * lengthAt(timeline, from - timeline.anchorStep));
+  const held = heldFrom(timeline, from);
+
+  return seconds(steps * lengthAt(held, from - held.anchorStep));
 }
 
-/**
- * The absolute step sounding at `time`; null before the first step. Before
- * the anchor, the step just before it sounds: a rebase or a retime anchors
- * on the first step at or after the clock, so the anchor is never more than
- * one step ahead of it.
- */
+/** The absolute step sounding at `time`; null before the first step. */
 export function stepAt(timeline: Timeline, time: Seconds): Step | null {
-  const since = time - timeline.anchorTime + TOLERANCE;
-  const passed = Math.floor(since / lengthAt(timeline, since));
-  const index = timeline.anchorStep + Math.max(passed, -1);
+  const held = heldAt(timeline, time);
+  const since = time - held.anchorTime + TOLERANCE;
+  const index = held.anchorStep + Math.floor(since / lengthAt(held, since));
 
   return index < 0 ? null : step(index);
 }
@@ -73,46 +99,78 @@ export function stepAt(timeline: Timeline, time: Seconds): Step | null {
  * is `stepAt`'s step); null before the first step.
  */
 export function positionAt(timeline: Timeline, time: Seconds): Position | null {
-  const since = time - timeline.anchorTime + TOLERANCE;
-  const steps = timeline.anchorStep + since / lengthAt(timeline, since);
+  const held = heldAt(timeline, time);
+  const since = time - held.anchorTime + TOLERANCE;
+  const steps = held.anchorStep + since / lengthAt(held, since);
 
   return steps < 0 ? null : position(steps);
 }
 
-/** The length of the step just before an absolute step at or after the anchor. */
+/** The length of the step just before an absolute step. */
 function lengthBefore(timeline: Timeline, absoluteStep: Step): Seconds {
-  return absoluteStep > timeline.anchorStep ? timeline.stepLength : timeline.lead;
+  const held = heldFrom(timeline, absoluteStep);
+
+  return absoluteStep > held.anchorStep ? held.stepLength : held.lead;
 }
 
 /**
  * The same beat with `absoluteStep` renumbered as `renumbered`, so that its
  * place in a loop of another length is the one asked for. Its start stays,
- * so anchor on a step whose start is exact: the step at or after the clock.
+ * so anchor on a step whose start is exact: the step at or after the clock,
+ * or the one where a tempo still to come takes hold.
  */
 export function rebaseTimeline(timeline: Timeline, absoluteStep: Step, renumbered: Step): Timeline {
-  return {
-    ...timeline,
+  const { stepLength, earlier } = timeline;
+  const anchor = {
     anchorStep: renumbered,
     anchorTime: stepTime(timeline, absoluteStep),
+    stepLength,
     lead: lengthBefore(timeline, absoluteStep),
   };
+  const before = (earlier?.anchorStep ?? 0) + renumbered - absoluteStep;
+
+  // Past the old anchor, or with its own before the first step, the earlier timeline is over.
+  return earlier === undefined || absoluteStep > timeline.anchorStep || before < 0
+    ? anchor
+    : { ...anchor, earlier: { ...earlier, anchorStep: step(before) } };
 }
 
-/** The same step at the same time, with every step after it `stepLength` long. */
+/** The same beat with every step `by` numbers later, or earlier, for a loop swapped at `now`. */
+export function renumbered(timeline: Timeline, now: Seconds, by: number): Timeline {
+  const next = Math.max(firstStepAtOrAfter(timeline, now), timeline.anchorStep);
+
+  return rebaseTimeline(timeline, step(next), step(next + by));
+}
+
+/**
+ * The same step at the same time, with every step after it `stepLength` long, and those before it
+ * as they are.
+ */
 export function retime(timeline: Timeline, anchorStep: Step, stepLength: Seconds): Timeline {
-  return {
+  const { earlier, ...own } = timeline;
+  const anchor = {
     anchorStep,
     anchorTime: stepTime(timeline, anchorStep),
     stepLength,
     lead: lengthBefore(timeline, anchorStep),
   };
+
+  if (own.anchorStep < anchorStep) return { ...anchor, earlier: own };
+
+  return earlier === undefined ? anchor : { ...anchor, earlier };
 }
 
-/** The first absolute step that starts at or after `time`, not before the anchor. */
+/** The first absolute step that starts at or after `time`. */
 export function firstStepAtOrAfter(timeline: Timeline, time: Seconds): Step {
-  const passed = Math.ceil((time - timeline.anchorTime - TOLERANCE) / timeline.stepLength);
+  const held = heldAt(timeline, time);
+  const since = time - held.anchorTime - TOLERANCE;
 
-  return step(timeline.anchorStep + Math.max(0, passed));
+  return step(Math.max(0, held.anchorStep + Math.ceil(since / lengthAt(held, since))));
+}
+
+/** The first absolute step at or after `time` that lies on an eighth note. */
+export function nextEighth(timeline: Timeline, time: Seconds): Step {
+  return step(Math.ceil(firstStepAtOrAfter(timeline, time) / STEPS_PER_EIGHTH) * STEPS_PER_EIGHTH);
 }
 
 /** The events of a sequence by the step they start in. */
@@ -126,6 +184,11 @@ export function groupByStep(sequence: Sequence): ReadonlyMap<Step, readonly Note
   }
 
   return groups;
+}
+
+/** Whether a note sounds on past `at`. */
+export function outlasts(note: SoundNote, at: Seconds): boolean {
+  return note.time + note.duration > at + TOLERANCE;
 }
 
 /** The events sounding at a place of the loop, started on it or before. */

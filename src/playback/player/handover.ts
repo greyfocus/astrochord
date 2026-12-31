@@ -44,6 +44,11 @@ export function toNote(
   };
 }
 
+/** The same note, ending at `end`. */
+export function endingAt(note: SoundNote, end: Seconds): SoundNote {
+  return { ...note, duration: seconds(end - note.time) };
+}
+
 /**
  * The notes that start in the absolute step `at`, each at its own time. One that runs past the
  * step `cut`, where a changed tempo strikes it again, is given only up to it. A hit rings out: it

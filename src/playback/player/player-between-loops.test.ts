@@ -9,6 +9,7 @@ import { PITCHED_PARTS } from '$core/arrangement';
 import type { NoteEvent, PitchedPart, PositionMap, Sequence } from '$core/arrangement';
 import { seededRandom } from '$core/random';
 import type { Random } from '$core/random';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, bpm, seconds, step, stepCount } from '$core/time';
 import { FIRST_STEP_AT, Oracle, doubles, handLoop, started } from '$playback/fake-engine';
 
@@ -153,7 +154,7 @@ function playRandomly(seed: number) {
   const oracle = new Oracle(sequenceOf(bars, parts));
   let now = 10;
 
-  player.play(sequenceOf(bars, parts), DEFAULT_TEMPO);
+  player.play(sequenceOf(bars, parts), DEFAULT_TEMPO, NO_SWING);
 
   while (now < END) {
     const then = now + random() * 0.09;
@@ -175,8 +176,8 @@ function playRandomly(seed: number) {
 
         const loop = sequenceOf(bars, parts);
 
-        player.setSequence(loop, edit.follow);
-        oracle.edit(time, loop, edit.follow);
+        player.setSequence(loop, { follow: edit.follow, swing: NO_SWING });
+        oracle.edit(time, loop, { follow: edit.follow });
       }
     }
 

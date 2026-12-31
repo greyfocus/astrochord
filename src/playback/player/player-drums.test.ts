@@ -9,6 +9,7 @@ import { DEFAULT_DRUMS, DRUMS } from '$core/drums';
 import type { BentDrum, DrumSettings } from '$core/drums';
 import { level, soundId } from '$core/sound';
 import type { SoundInfo } from '$core/sound';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, bpm, seconds, step } from '$core/time';
 import {
   Am,
@@ -56,7 +57,7 @@ const FIRST_HITS = ['0.000 36 6.400', '0.000 46 4.000', '0.000 51 6.400'];
 function playingDrums(steps: number, sequence = LOOP) {
   const parts = started([TEST_SOUND, TEST_SOUND_2, TEST_KIT, OTHER_KIT]);
 
-  parts.player.play(sequence, DEFAULT_TEMPO);
+  parts.player.play(sequence, DEFAULT_TEMPO, NO_SWING);
   parts.tickThrough(FIRST_STEP_AT - STEP / 4, t(steps));
 
   return parts;
@@ -85,25 +86,27 @@ const EDITS: readonly [string, (rig: Rig) => void][] = [
   [
     'an edit of the chords',
     ({ player }) => {
-      player.setSequence(loopOf({ degrees: [Am, G] }));
+      player.setSequence(loopOf({ degrees: [Am, G] }), { swing: NO_SWING });
     },
   ],
   [
     'an edit of the drums',
     ({ player }) => {
-      player.setSequence(loopOf({ drums: { ...RINGING, beat: 'four-on-the-floor' } }));
+      player.setSequence(loopOf({ drums: { ...RINGING, beat: 'four-on-the-floor' } }), {
+        swing: NO_SWING,
+      });
     },
   ],
   [
     'an edit of the loop’s length',
     ({ player }) => {
-      player.setSequence(loopOf({ degrees: [C] }));
+      player.setSequence(loopOf({ degrees: [C] }), { swing: NO_SWING });
     },
   ],
   [
     'a followed move',
     ({ player }) => {
-      player.setSequence(LOOP, (at) => step(at + 16));
+      player.setSequence(LOOP, { follow: (at) => step(at + 16), swing: NO_SWING });
     },
   ],
   [
@@ -115,7 +118,7 @@ const EDITS: readonly [string, (rig: Rig) => void][] = [
   [
     'a change of kit',
     ({ player }) => {
-      player.setSequence(loopOf({ drumKit: OTHER_KIT }));
+      player.setSequence(loopOf({ drumKit: OTHER_KIT }), { swing: NO_SWING });
     },
   ],
   [
@@ -143,7 +146,7 @@ describe('what rings', () => {
     const rig = playingDrums(3);
 
     rig.at(t(3.4));
-    rig.player.setSequence(floor);
+    rig.player.setSequence(floor, { swing: NO_SWING });
     rig.tickThrough(t(3.4), t(5));
 
     const keys = rig.engine.struck.filter((n) => n.time > t(3.5)).map((n) => n.pitch);
@@ -174,7 +177,7 @@ describe('what rings', () => {
     rig.at(t(2.4));
     rig.player.setTempo(bpm(60));
     rig.tickThrough(t(2.4), t(2.9));
-    rig.player.setSequence(shuffle);
+    rig.player.setSequence(shuffle, { swing: NO_SWING });
 
     const open = rig.engine.struck.filter((n) => n.pitch === 46);
 
@@ -203,7 +206,7 @@ describe('what silences the drums', () => {
     const withBass = (loop: Sequence) => ({ ...loop, events: [...bass, ...loop.events] });
     const rig = playingDrums(3, withBass(LOOP));
 
-    rig.player.setSequence(withBass(NO_DRUMS), undefined, DRUMS_OFF);
+    rig.player.setSequence(withBass(NO_DRUMS), { off: DRUMS_OFF, swing: NO_SWING });
 
     expect(ringing(rig, t(3) + 0.001)).toEqual([]);
     expect(rig.engine.soundingAt(seconds(t(3) + 0.001))).toContain(40);
@@ -213,11 +216,11 @@ describe('what silences the drums', () => {
     const none = loopOf({ drums: { ...RINGING, bent: DRUMS.map((drum) => bend(drum, 0)) } });
     const rig = playingDrums(3);
 
-    rig.player.setSequence(none, undefined, new Set());
+    rig.player.setSequence(none, { off: new Set(), swing: NO_SWING });
 
     expect(ringing(rig, t(3) + 0.001)).toContain(RIDE);
 
-    rig.player.setSequence(NO_DRUMS, undefined, DRUMS_OFF);
+    rig.player.setSequence(NO_DRUMS, { off: DRUMS_OFF, swing: NO_SWING });
 
     expect(ringing(rig, t(3) + 0.001)).toEqual([]);
   });
@@ -226,7 +229,7 @@ describe('what silences the drums', () => {
     const rig = playingDrums(2);
 
     rig.at(t(2.4));
-    rig.player.replace(NO_DRUMS, DEFAULT_TEMPO, mixOf(NATURAL_SHAPES));
+    rig.player.replace(NO_DRUMS, DEFAULT_TEMPO, NO_SWING, mixOf(NATURAL_SHAPES));
 
     expect(ringing(rig, t(3) - 0.001)).toContain(RIDE);
     expect(ringing(rig, t(3) + 0.001)).toEqual([]);
@@ -244,7 +247,7 @@ describe('a new loop that waits to start', () => {
     const rig = playingDrums(2, OLD);
 
     rig.at(t(2.4));
-    rig.player.replace(LOOP, DEFAULT_TEMPO, mixOf(NATURAL_SHAPES));
+    rig.player.replace(LOOP, DEFAULT_TEMPO, NO_SWING, mixOf(NATURAL_SHAPES));
 
     return rig;
   }
@@ -253,7 +256,7 @@ describe('a new loop that waits to start', () => {
     [
       'an edit',
       ({ player }: Rig) => {
-        player.setSequence(LOOP);
+        player.setSequence(LOOP, { swing: NO_SWING });
       },
     ],
     [
@@ -283,8 +286,8 @@ describe('a new loop that waits to start', () => {
 
     model.replace(t(2.4), LOOP, DEFAULT_TEMPO);
     rig.at(t(2.5));
-    rig.player.setSequence(NO_DRUMS, undefined, DRUMS_OFF);
-    model.edit(t(2.5), NO_DRUMS, undefined, DRUMS_OFF);
+    rig.player.setSequence(NO_DRUMS, { off: DRUMS_OFF, swing: NO_SWING });
+    model.edit(t(2.5), NO_DRUMS, { off: DRUMS_OFF });
     rig.tickThrough(t(2.5), t(3));
 
     expect(rig.engine.struck.filter((n) => n.pitch === 51 && n.time > t(1))).toEqual([]);

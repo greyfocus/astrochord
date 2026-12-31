@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_ARP } from '$core/arpeggio';
 import type { ArpRate } from '$core/arpeggio';
 import type { Sequence } from '$core/arrangement';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_TEMPO, bpm, duration, position } from '$core/time';
 import {
   Am,
@@ -54,7 +55,7 @@ function replaced(at: number, sequence: Sequence = OLD): Playing {
   const parts = playing(sequence, at - 0.1);
 
   parts.at(t(at));
-  parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
+  parts.player.replace(NEW, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
 
   return parts;
 }
@@ -113,7 +114,7 @@ describe('Player.replace and the step it is called in', () => {
 
     parts.player.preview(tap(G), DEFAULT_TEMPO, 'natural');
     parts.at(t(3.5));
-    parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
+    parts.player.replace(NEW, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
 
     const preview = parts.engine.struck.filter((n) => n.channel === 'preview');
 
@@ -136,7 +137,7 @@ describe('Player.replace and the step it is called in', () => {
     const parts = playing(held, 2.4);
 
     parts.at(t(2.5));
-    parts.player.replace(held, FAST, mixOf(NATURAL_SHAPES));
+    parts.player.replace(held, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
     parts.tickThrough(t(2.5) + 0.01, t(4));
 
     const [before, after] = [
@@ -157,7 +158,7 @@ describe('Player.replace with ticks far apart', () => {
     const parts = playing(OLD);
 
     parts.at(t(33.5));
-    parts.player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
+    parts.player.replace(NEW, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
     parts.tickThrough(t(33.5) + 0.01, t(34) + 12 * FAST_STEP);
 
     expect(struckFrom(parts.engine.struck, fast(t(34), 12))).toEqual(
@@ -198,7 +199,7 @@ describe.each<[string, Second]>([
     'replace',
     {
       call: (p) => {
-        p.player.replace(OTHER, FAST, mixOf(NATURAL_SHAPES));
+        p.player.replace(OTHER, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
       },
       loop: OTHER,
       length: FAST_STEP,
@@ -208,7 +209,7 @@ describe.each<[string, Second]>([
     'setSequence with another loop',
     {
       call: (p) => {
-        p.player.setSequence(OTHER);
+        p.player.setSequence(OTHER, { swing: NO_SWING });
       },
       loop: OTHER,
       length: FAST_STEP,
@@ -218,7 +219,7 @@ describe.each<[string, Second]>([
     'setSequence with the same loop',
     {
       call: (p) => {
-        p.player.setSequence(NEW);
+        p.player.setSequence(NEW, { swing: NO_SWING });
       },
       loop: NEW,
       length: FAST_STEP,
@@ -265,7 +266,7 @@ describe('Player.replace back again half a bar later', () => {
 
     parts.tickThrough(t(35.4) + 0.01, t(36) + 6.4 * FAST_STEP);
     parts.at(t(36) + 6.5 * FAST_STEP);
-    parts.player.replace(OLD, DEFAULT_TEMPO, mixOf(NATURAL_SHAPES));
+    parts.player.replace(OLD, DEFAULT_TEMPO, NO_SWING, mixOf(NATURAL_SHAPES));
     parts.tickThrough(t(36) + 6.5 * FAST_STEP + 0.01, back + 20 * STEP);
 
     expect(struckFrom(parts.engine.struck, { from: back, length: STEP, steps: 16 })).toEqual(
@@ -285,7 +286,7 @@ describe('Player.replace with nothing to go on', () => {
 
     const before = engine.played.length;
 
-    player.replace(NEW, FAST, mixOf(NATURAL_SHAPES));
+    player.replace(NEW, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
 
     expect(player.isPlaying()).toBe(false);
     expect(engine.played).toHaveLength(before);
@@ -303,7 +304,7 @@ describe('Player.replace with nothing to go on', () => {
 
     if (unload) parts.engine.unload(THIRD_SOUND.id);
 
-    parts.player.replace(sequence, FAST, mixOf(NATURAL_SHAPES));
+    parts.player.replace(sequence, FAST, NO_SWING, mixOf(NATURAL_SHAPES));
 
     expect(parts.player.isPlaying()).toBe(false);
     expect(parts.sounding(t(3))).toEqual([]);

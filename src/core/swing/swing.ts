@@ -1,5 +1,5 @@
 /** Swing: the second sixteenth of each pair starts late (ADR 0039). */
-import { position } from '$core/time';
+import { STEPS_PER_EIGHTH, position } from '$core/time';
 import type { Position } from '$core/time';
 
 /** Where the second sixteenth of a pair starts, in percent of the pair; 50 is off. */
@@ -17,9 +17,6 @@ export const SWINGS = [NO_SWING, SLIGHT_SWING, LIGHT_SWING, FULL_SWING, HEAVY_SW
 
 export type Swing = (typeof SWINGS)[number];
 
-/** A pair of sixteenths fills an eighth note: two steps, in every time signature. */
-const PAIR_STEPS = 2;
-
 const PERCENT = 100;
 
 /**
@@ -29,14 +26,14 @@ const PERCENT = 100;
 export function swung(at: Position, swing: Swing): Position {
   if (swing === NO_SWING) return at;
 
-  const pair = Math.floor(at / PAIR_STEPS) * PAIR_STEPS;
+  const pair = Math.floor(at / STEPS_PER_EIGHTH) * STEPS_PER_EIGHTH;
   const within = at - pair;
-  const middle = (PAIR_STEPS * swing) / PERCENT;
+  const middle = (STEPS_PER_EIGHTH * swing) / PERCENT;
 
   // Counted from the nearer end of the pair, so that a place on an eighth stays exact.
   return position(
     within < 1
       ? pair + within * middle
-      : pair + PAIR_STEPS - (PAIR_STEPS - within) * (PAIR_STEPS - middle),
+      : pair + STEPS_PER_EIGHTH - (STEPS_PER_EIGHTH - within) * (STEPS_PER_EIGHTH - middle),
   );
 }
