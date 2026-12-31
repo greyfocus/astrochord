@@ -12,6 +12,9 @@ export const DRUMS: readonly Drum[] = ['ride', 'open', 'closed', 'clap', 'rim', 
 /** How hard a drum is hit. */
 export type Strength = 'loud' | 'normal' | 'soft';
 
+/** Every strength, the loudest first. */
+export const STRENGTHS: readonly Strength[] = ['loud', 'normal', 'soft'];
+
 export const STRENGTH_VELOCITIES: Readonly<Record<Strength, Velocity>> = {
   loud: velocity(1),
   normal: velocity(0.78),

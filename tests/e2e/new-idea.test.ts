@@ -42,7 +42,7 @@ async function keyShown(page: Page): Promise<string> {
   ].join(' · ');
 }
 
-/** Every note the three lanes draw. */
+/** Every note the lanes draw. The drums' are drawn together, as a path for each strength. */
 async function lanesShown(page: Page): Promise<string[]> {
   const notes: string[] = [];
 
@@ -57,6 +57,14 @@ async function lanesShown(page: Page): Promise<string[]> {
 
     notes.push(`${part}: ${drawn.join(', ')}`);
   }
+
+  const drums = await lane(page, 'drums')
+    .locator('path[data-part]')
+    .evaluateAll((paths) =>
+      paths.map((path) => ['data-strength', 'd'].map((name) => path.getAttribute(name)).join(' ')),
+    );
+
+  notes.push(`drums: ${drums.join(', ')}`);
 
   return notes;
 }

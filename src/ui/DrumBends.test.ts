@@ -148,6 +148,43 @@ function wordsAndRoom(select: HTMLSelectElement) {
   return { words, room };
 }
 
+test.each([
+  [320, 1.25],
+  [390, 1.5],
+  [390, 2],
+])('at %d px with text %d times as large, every choice can be read', async (width, times) => {
+  widenLetters();
+  await page.viewport(width, 700);
+
+  const root = document.documentElement;
+  const screen = await render(DrumBends, props([{ drum: 'clap', hits: 11, rotate: 15 }]));
+  const { container } = screen;
+
+  root.style.fontSize = `${String(times * 100)}%`;
+  container.style.width = `${String(width - (320 - SHEET_WIDTH))}px`;
+
+  try {
+    for (const select of screen.getByRole('combobox').elements()) {
+      const { words, room } = wordsAndRoom(select as HTMLSelectElement);
+
+      expect(words).toBeLessThanOrEqual(room);
+      expect(select.getBoundingClientRect().right).toBeLessThanOrEqual(
+        container.getBoundingClientRect().right,
+      );
+    }
+
+    const boxes = ['Hits', 'Rotate'].map((name) =>
+      line(screen, 'Clap').getByText(name, { exact: true }).element().getBoundingClientRect(),
+    );
+
+    // Named in the open, now that no column's heading stands over them.
+    for (const box of boxes) expect(box.width).toBeGreaterThan(10);
+  } finally {
+    root.style.removeProperty('font-size');
+    await page.viewport(414, 896);
+  }
+});
+
 test('at 320 px no choice is cut off, in wide letters', async () => {
   widenLetters();
   await page.viewport(320, 700);

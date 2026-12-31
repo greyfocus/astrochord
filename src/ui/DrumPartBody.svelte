@@ -2,8 +2,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  import { BEAT_GROUPS, partBar } from '$core/drums';
-  import type { BeatId, BentDrum } from '$core/drums';
+  import { BEAT_GROUPS, BEAT_IDS, partBar } from '$core/drums';
+  import type { BentDrum } from '$core/drums';
   import type { Meter } from '$core/time';
   import { DEFAULT_PARTS } from '$state/parts';
   import type { DrumPartSettings } from '$state/parts';
@@ -44,9 +44,6 @@
     label: BEAT_GROUP_LABELS[group as keyof typeof BEAT_GROUPS],
     size: ids.length,
   }));
-  const BEATS: readonly BeatId[] = Object.values(BEAT_GROUPS).flatMap(
-    (ids): readonly BeatId[] => ids,
-  );
 
   const invented = $derived(settings.beat === 'invent');
   /** The beat as it is, with no drum bent: its cells, and which drums it uses. */
@@ -55,7 +52,7 @@
   const ownSeed = $derived(invented ? seedSummary(settings.seed, DEFAULT_PARTS.drums.seed) : null);
 
   function chooseBeat(index: number): void {
-    onchange({ beat: pick(BEATS, index, settings.beat) });
+    onchange({ beat: pick(BEAT_IDS, index, settings.beat) });
   }
 
   function chooseSeed(seed: number): void {
@@ -65,9 +62,9 @@
 
 <SelectField
   label={BEAT_LABEL}
-  options={BEATS.map((beat) => BEAT_LABELS[beat])}
+  options={BEAT_IDS.map((beat) => BEAT_LABELS[beat])}
   groups={GROUPS}
-  selected={BEATS.indexOf(settings.beat)}
+  selected={BEAT_IDS.indexOf(settings.beat)}
   onchange={chooseBeat}
 />
 <p class="hint">{beatHint(settings.beat, meter)}</p>
