@@ -31,12 +31,15 @@ const bass = (pattern: string, rhythm: string) => ({
   seed: 1,
 });
 
+const drums = (beat: string, sound: string) => ({ beat, seed: 1, bent: [], sound });
+
 /** Spec section 5, one preset of each style: the values of its main recipe. */
 const IN_STYLE = [
   [
     'axis',
     {
       recipe: 'bright-pop',
+      drums: drums('rock', 'room'),
       scale: 'major',
       tempo: 112,
       chordKind: 'triad',
@@ -60,6 +63,7 @@ const IN_STYLE = [
     'mixolydian-rock',
     {
       recipe: 'driving-rock',
+      drums: drums('rock', 'room'),
       scale: 'mixolydian',
       tempo: 136,
       chordKind: 'triad',
@@ -72,10 +76,11 @@ const IN_STYLE = [
     'two-five-one',
     {
       recipe: 'walking-trio',
+      drums: drums('swing-ride', 'room'),
       scale: 'major',
       tempo: 136,
       chordKind: 'seventh',
-      chords: chords('stabs', 'open'),
+      chords: chords('backbeat', 'open'),
       arp: null,
       bass: bass('walking', 'beat'),
     },
@@ -84,6 +89,7 @@ const IN_STYLE = [
     'neo-soul-walk',
     {
       recipe: 'slow-groove',
+      drums: drums('boom-bap', 'dusty'),
       scale: 'major',
       tempo: 80,
       chordKind: 'seventh',
@@ -96,6 +102,7 @@ const IN_STYLE = [
     'late-night',
     {
       recipe: 'late-night-keys',
+      drums: drums('boom-bap', 'dusty'),
       scale: 'major',
       tempo: 76,
       chordKind: 'seventh',
@@ -108,6 +115,7 @@ const IN_STYLE = [
     'anthem',
     {
       recipe: 'dance-arpeggio',
+      drums: drums('four-on-the-floor', 'machine'),
       scale: 'minor',
       tempo: 126,
       chordKind: 'triad',
@@ -154,5 +162,6 @@ describe('presetIdea', () => {
     const idea = presetIdea(presetOf('axis'), tonic, []);
 
     expect([idea.chords.sound, idea.arp?.sound, idea.bass?.sound]).toEqual([null, null, null]);
+    expect(idea.drums.sound).toBeNull();
   });
 });

@@ -57,6 +57,7 @@ const IDEA: Idea = {
   chords: { pattern: 'ballad', voicing: 'spread', voiceLeading: true, sound: null },
   arp: null,
   bass: null,
+  drums: { beat: 'rock', seed: 1, bent: [], sound: null },
 };
 
 describe('setDrums', () => {
@@ -123,12 +124,13 @@ describe('Start again and the drums', () => {
 });
 
 describe('an idea and the drums', () => {
-  it('leaves them as they are, and its Undo holds them', () => {
-    const applied = applyIdea(bent, IDEA, 'idea');
+  it('brings its own, unbent and on, keeping the level; Undo gives the old ones back', () => {
+    const quiet = setLevel(setDrums(bent, { on: false }), 'drums', level(40));
+    const applied = applyIdea(quiet, IDEA, 'idea');
 
-    expect(drumsOf(applied)).toBe(drumsOf(bent));
-    expect(applied.undo?.parts.drums).toBe(drumsOf(bent));
-    expect(drumsOf(undo(applied))).toEqual(drumsOf(bent));
+    expect(drumsOf(applied)).toEqual({ ...IDEA.drums, on: true });
+    expect(applied.saved.parts.levels.drums).toBe(level(40));
+    expect(drumsOf(undo(applied))).toEqual(drumsOf(quiet));
   });
 
   it('loses its Undo to a change of the drums', () => {

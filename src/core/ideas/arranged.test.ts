@@ -4,6 +4,7 @@ import { DEFAULT_ARP } from '$core/arpeggio';
 import { arrangeProgression } from '$core/arrangement';
 import type { NoteEvent } from '$core/arrangement';
 import { DEFAULT_BASS } from '$core/bass';
+import { DEFAULT_DRUMS } from '$core/drums';
 import { ideaLoop, resolveChord } from '$core/harmony';
 import type { Chord, Key, LoopLength } from '$core/harmony';
 import { seededRandom } from '$core/random';
@@ -34,6 +35,13 @@ function soundOf(family: SoundFamily): SoundInfo {
   const [low, high] = RANGES[family];
 
   return sound(family, family, { low: midi(low), high: midi(high) });
+}
+
+function drumsOf({ drums }: Recipe) {
+  return drums.beats.map((beat) => ({
+    sound: soundOf(drums.family),
+    settings: { ...DEFAULT_DRUMS, beat },
+  }));
 }
 
 /** Every way the recipe's cells of one part can be filled. */
@@ -70,15 +78,18 @@ function arrangements(recipe: Recipe, key: Key, chords: readonly Chord[], style:
 
   return recipe.chords.patterns.flatMap((pattern) =>
     arpsOf(recipe).flatMap((arp) =>
-      bassesOf(recipe, key).map((bass) =>
-        arrangeProgression({
-          chords,
-          voicings,
-          meter: recipe.meter,
-          chordPart: { sound: chordSound, pattern },
-          arp,
-          bass,
-        }),
+      bassesOf(recipe, key).flatMap((bass) =>
+        drumsOf(recipe).map((drums) =>
+          arrangeProgression({
+            chords,
+            voicings,
+            meter: recipe.meter,
+            chordPart: { sound: chordSound, pattern },
+            arp,
+            bass,
+            drums,
+          }),
+        ),
       ),
     ),
   );
@@ -90,6 +101,7 @@ function expectNotes(events: readonly NoteEvent[], recipe: Recipe): void {
     'chords',
     ...(recipe.arp === null ? [] : ['arp']),
     ...(recipe.bass === null ? [] : ['bass']),
+    'drums',
   ];
 
   expect([...parts].sort()).toEqual(on.sort());

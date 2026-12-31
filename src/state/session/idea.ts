@@ -19,8 +19,7 @@ function partsOf(idea: Idea, current: Parts): Parts {
     arp: arp === null ? { ...current.arp, on: false } : { ...DEFAULT_PARTS.arp, ...arp, on: true },
     bass:
       bass === null ? { ...current.bass, on: false } : { ...DEFAULT_PARTS.bass, ...bass, on: true },
-    // An idea has no drums of its own yet.
-    drums: current.drums,
+    drums: { ...DEFAULT_PARTS.drums, ...idea.drums, on: true },
     levels: current.levels,
     shapes: {
       chords: shapes.chords,
