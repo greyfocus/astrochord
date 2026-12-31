@@ -22,6 +22,8 @@ function bassCell(bass: Recipe['bass']): string {
 const chordsCell = ({ patterns, voicings, family }: Recipe['chords']): string =>
   `${or(patterns)}, ${or(voicings)}, ${family}`;
 
+const drumsCell = ({ beats, family }: Recipe['drums']): string => `${or(beats)}, ${family}`;
+
 const row = (recipe: Recipe): readonly string[] => [
   recipe.id,
   recipe.name,
@@ -33,21 +35,24 @@ const row = (recipe: Recipe): readonly string[] => [
   chordsCell(recipe.chords),
   arpCell(recipe.arp),
   bassCell(recipe.bass),
+  drumsCell(recipe.drums),
 ];
 
-/** Spec section 3, both tables. Walking has a rhythm of its own, so its cell holds the default. */
+/** Spec section 3, both tables, and section 8 of the drum spec for the last column. Walking has a rhythm of its own, so its cell holds the default. */
 const TABLE = [
   [
     ...['bright-pop', 'Bright pop', 'pop', '4/4', '104-120', 'major or mixolydian', '4 or 8 triad'],
     'boom-chick, close, keys',
     'pluck: threes or stairs, rate 1/8, octaves 1, gate short',
     'bass: root, push',
+    'rock or four-on-the-floor, acoustic-kit',
   ],
   [
     ...['slow-ballad', 'Slow ballad', 'pop', '4/4', '66-78', 'major or minor', '4 or 8 triad'],
     'ballad, spread, keys',
     'off',
     'bass: root, held',
+    'sparse or half-time, acoustic-kit',
   ],
   [
     ...['driving-rock', 'Driving rock', 'rock', '4/4', '126-144'],
@@ -55,6 +60,7 @@ const TABLE = [
     'pulse, open, keys',
     'off',
     'bass: root, eighths',
+    'rock or half-time, acoustic-kit',
   ],
   [
     ...['slow-six-eight', 'Slow six-eight', 'rock', '6/8', '84-100', 'minor or major'],
@@ -62,13 +68,15 @@ const TABLE = [
     'broken, open, keys',
     'off',
     'bass: root-fifth, held',
+    'shuffle or rock, acoustic-kit',
   ],
   [
     ...['walking-trio', 'Walking trio', 'jazz', '4/4', '120-150', 'major or minor or dorian'],
     '4 or 8 seventh',
-    'stabs, open, keys',
+    'backbeat, open, keys',
     'off',
     'bass: walking, beat',
+    'swing-ride, acoustic-kit',
   ],
   [
     ...['jazz-waltz', 'Jazz waltz', 'jazz', '3/4', '132-160', 'major or dorian or lydian'],
@@ -76,6 +84,7 @@ const TABLE = [
     'boom-chick, close, keys',
     'off',
     'bass: walking, beat',
+    'swing-ride, acoustic-kit',
   ],
   [
     ...['slow-groove', 'Slow groove', 'soul', '4/4', '72-88', 'minor or dorian or major'],
@@ -83,12 +92,14 @@ const TABLE = [
     'pulse, close, keys',
     'off',
     'bass: octaves, push',
+    'boom-bap or funk, lofi-kit',
   ],
   [
     ...['warm-pads', 'Warm pads', 'soul', '4/4', '84-98', 'major or mixolydian', '4 seventh'],
     'block, spread, pad',
     'keys: pedal or pinky, rate 1/8, octaves 1, gate long',
     'bass: root-fifth, push',
+    'half-time or one-drop, electronic-kit',
   ],
   [
     ...['late-night-keys', 'Late-night keys', 'lofi', '4/4', '70-84', 'major or dorian'],
@@ -96,6 +107,7 @@ const TABLE = [
     'ballad, open, keys',
     'off',
     'bass: root-fifth, held',
+    'boom-bap or sparse, lofi-kit',
   ],
   [
     ...['drifting-notes', 'Drifting notes', 'lofi', '4/4', '76-90', 'minor or lydian'],
@@ -103,6 +115,7 @@ const TABLE = [
     'block, open, pad',
     'keys: invent, rate 1/8, hits 5, octaves 1, gate long, bars 4',
     'bass: root, held',
+    'bossa or boom-bap, lofi-kit',
   ],
   [
     ...['dance-arpeggio', 'Dance arpeggio', 'edm', '4/4', '122-132', 'minor or dorian'],
@@ -110,12 +123,14 @@ const TABLE = [
     'block, open, pad',
     'pluck: up-down or converge, rate 1/16, octaves 2, gate normal',
     'bass: root, offbeat',
+    'four-on-the-floor, electronic-kit',
   ],
   [
     ...['club-stabs', 'Club stabs', 'edm', '4/4', '118-128', 'minor or phrygian', '2 or 4 triad'],
     'stabs, close, pluck',
     'off',
     'bass: octaves, eighths',
+    'breakbeat or two-step or dembow, electronic-kit',
   ],
 ];
 

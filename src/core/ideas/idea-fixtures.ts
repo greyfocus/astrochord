@@ -25,13 +25,16 @@ export function sound(id: string, family: SoundFamily, range = ANY_RANGE): Sound
   };
 }
 
-/** Two keys sounds, and one of each other family. */
+/** Two keys sounds, and one of each other family, the kits' too. */
 export const PLAYABLE = [
   sound('piano', 'keys'),
   sound('organ', 'keys'),
   sound('pad', 'pad'),
   sound('pluck', 'pluck'),
   sound('bass', 'bass'),
+  sound('room', 'acoustic-kit'),
+  sound('machine', 'electronic-kit'),
+  sound('dusty', 'lofi-kit'),
 ];
 
 export function recipeOf(id: RecipeId): Recipe {

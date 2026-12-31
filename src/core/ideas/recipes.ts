@@ -5,13 +5,14 @@ import type { PresetStyle } from '$core/presets';
 import { bpm } from '$core/time';
 import type { Bpm } from '$core/time';
 
+import { RECIPE_DRUMS } from './recipe-drums';
 import type { Recipe, RecipeId } from './types';
 
 /** Walking has a rhythm of its own; this one is what another bass pattern would then play. */
 const RHYTHM_AFTER_WALKING = DEFAULT_BASS.rhythm;
 
-/** In the spec's order: two for each preset style. */
-export const RECIPES: readonly Recipe[] = [
+/** All but the drums, which `recipe-drums.ts` holds. In the spec's order: two for each style. */
+const PITCHED: readonly Omit<Recipe, 'drums'>[] = [
   {
     id: 'bright-pop',
     name: 'Bright pop',
@@ -77,7 +78,7 @@ export const RECIPES: readonly Recipe[] = [
     scales: ['major', 'minor', 'dorian'],
     chordKind: 'seventh',
     lengths: [FOUR_CHORDS, EIGHT_CHORDS],
-    chords: { patterns: ['stabs'], voicings: ['open'], family: 'keys' },
+    chords: { patterns: ['backbeat'], voicings: ['open'], family: 'keys' },
     arp: null,
     bass: { patterns: ['walking'], rhythms: [RHYTHM_AFTER_WALKING], family: 'bass' },
   },
@@ -185,6 +186,11 @@ export const RECIPES: readonly Recipe[] = [
     bass: { patterns: ['octaves'], rhythms: ['eighths'], family: 'bass' },
   },
 ];
+
+export const RECIPES: readonly Recipe[] = PITCHED.map((recipe) => ({
+  ...recipe,
+  drums: RECIPE_DRUMS[recipe.id],
+}));
 
 /** Each style's main recipe, and the tempo a preset plays it at. */
 export const MAIN_RECIPES: Readonly<

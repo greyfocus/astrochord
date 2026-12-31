@@ -8,7 +8,7 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 
 import { applyIdea } from './idea';
-import { setArp, setBass, setChordPart } from './part-changes';
+import { setArp, setBass, setChordPart, setDrums } from './part-changes';
 import {
   add,
   clear,
@@ -45,6 +45,7 @@ const IDEA: Idea = {
   chords: { pattern: 'ballad', voicing: 'spread', voiceLeading: true, sound: soundId('pad') },
   arp: { ...DEFAULT_PARTS.arp, mode: 'converge', rate: '1/16', sound: soundId('pluck'), seed: 7 },
   bass: { ...DEFAULT_PARTS.bass, pattern: 'octaves', sound: soundId('low'), seed: 8 },
+  drums: { beat: 'bossa', seed: 9, bent: [], sound: soundId('brush') },
 };
 
 /** Every setting unlike the idea's, and each part and level unlike the idea's and the default. */
@@ -78,7 +79,13 @@ function busy(): Session {
         seed: 4,
       },
       bass: { ...DEFAULT_PARTS.bass, on: false, rhythm: 'push', sound: soundId('gone'), seed: 5 },
-      drums: { ...DEFAULT_PARTS.drums, on: true, beat: 'funk' as const },
+      drums: {
+        on: false,
+        beat: 'funk',
+        seed: 6,
+        bent: [{ drum: 'kick', hits: 5, rotate: 2 }],
+        sound: soundId('gone'),
+      },
       levels: { chords: level(40), arp: level(50), bass: level(60), drums: level(70) },
       shapes: { chords: 'soft', arp: 'short', bass: 'long-tail' },
     },
@@ -104,8 +111,20 @@ describe('applyIdea', () => {
     expect(parts.chords).toEqual({ ...DEFAULT_PARTS.chords, ...IDEA.chords, on: true });
     expect(parts.arp).toEqual({ ...IDEA.arp, on: true });
     expect(parts.bass).toEqual({ ...IDEA.bass, on: true });
+    expect(parts.drums).toEqual({ ...IDEA.drums, on: true });
     expect(parts.levels).toBe(before.saved.parts.levels);
     expect(next.selected).toBeNull();
+  });
+
+  it.each([
+    ['the beat', { beat: 'rock' }],
+    ['the seed', { seed: 2 }],
+    ['the kit', { sound: null }],
+  ] as const)('is not the same when only %s of the drums differs', (_what, drums) => {
+    const once = applyIdea(busy(), IDEA, 'Bright pop');
+    const other = { ...IDEA, drums: { ...IDEA.drums, ...drums } };
+
+    expect(applyIdea(once, other, 'Bright pop').saved.parts.drums).toMatchObject(drums);
   });
 
   it('copies the chords', () => {
@@ -146,6 +165,7 @@ describe('applyIdea', () => {
     ['the chords', (s) => setChordPart(s, { voicing: 'open' })],
     ['the arpeggiator', (s) => setArp(s, { rate: '1/4' })],
     ['the bass', (s) => setBass(s, { rhythm: 'eighths' })],
+    ['the drums', (s) => setDrums(s, { bent: [{ drum: 'snare', hits: 3, rotate: 0 }] })],
   ])('applies again after %s changed, and Undo gives the change back', (_name, change) => {
     const applied = applyIdea(busy(), IDEA, 'Bright pop');
     const changed = change(applied);

@@ -22,6 +22,7 @@ const IDEA: Idea = {
   chords: { pattern: 'ballad', voicing: 'spread', voiceLeading: true, sound: TEST_SOUND.id },
   arp: null,
   bass: null,
+  drums: { beat: 'rock', seed: 1, bent: [], sound: null },
 };
 
 const LOST = {

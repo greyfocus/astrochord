@@ -1,6 +1,7 @@
 /** A recipe turned into an idea: by the dice, or for a preset with the first of everything. */
 import { ARP_SEED, DEFAULT_ARP } from '$core/arpeggio';
 import { BASS_SEED, DEFAULT_BASS } from '$core/bass';
+import { DEFAULT_DRUMS, DRUM_SEED } from '$core/drums';
 import { ideaLoop } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
 import type { Preset, PresetStyle } from '$core/presets';
@@ -83,6 +84,15 @@ function bassOf(bass: Recipe['bass'], choices: Choices): Idea['bass'] {
   };
 }
 
+function drumsOf({ beats, family }: Recipe['drums'], choices: Choices): Idea['drums'] {
+  return {
+    ...DEFAULT_DRUMS,
+    beat: choices.value(beats),
+    sound: choices.sound(family),
+    seed: choices.seed(DRUM_SEED),
+  };
+}
+
 function ideaOf(recipe: Recipe, choices: Choices, music: Music): Idea {
   const { patterns, ...chosen } = music;
 
@@ -98,6 +108,8 @@ function ideaOf(recipe: Recipe, choices: Choices, music: Music): Idea {
     },
     arp: arpOf(recipe.arp, choices),
     bass: bassOf(recipe.bass, choices),
+    // Drawn last, so that the draws before are those of an idea without drums.
+    drums: drumsOf(recipe.drums, choices),
   };
 }
 

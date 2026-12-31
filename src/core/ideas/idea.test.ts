@@ -96,6 +96,15 @@ function expectFromRecipe(idea: Idea, recipe: Recipe): void {
   expect(recipe.chords.voicings).toContain(idea.chords.voicing);
   expectArp(idea.arp, recipe.arp);
   expectBass(idea.bass, recipe.bass);
+  expectDrums(idea.drums, recipe.drums);
+}
+
+/** A beat of the cell with no drum bent; the beat, kit and seed are drawn. */
+function expectDrums(drums: Idea['drums'], cell: Recipe['drums']): void {
+  const { beat, sound, seed } = drums;
+
+  expect(cell.beats).toContain(beat);
+  expect(drums).toEqual({ beat, seed, bent: [], sound });
 }
 
 /** The recipe's settings over the defaults; the mode, sound and seed are drawn. */
@@ -148,6 +157,8 @@ describe('what an idea draws', () => {
       );
       expect(drawn((idea) => idea.bass?.rhythm)).toEqual(set(recipe.bass?.rhythms ?? [undefined]));
 
+      expect(drawn((idea) => idea.drums.beat)).toEqual(set(recipe.drums.beats));
+
       const tempos = ideas.map((idea) => idea.tempo);
 
       expect([Math.min(...tempos), Math.max(...tempos)]).toEqual([
@@ -157,7 +168,7 @@ describe('what an idea draws', () => {
     },
   );
 
-  it('gives the arpeggio and the bass new seeds', () => {
+  it('gives the arpeggio, the bass and the drums new seeds', () => {
     const ideas = SEEDS.map((seed) =>
       ideaFrom([recipeOf('bright-pop')], {
         random: seededRandom(seed),
@@ -168,6 +179,7 @@ describe('what an idea draws', () => {
 
     expect(set(ideas.map((idea) => idea.arp?.seed)).size).toBe(SEEDS.length);
     expect(set(ideas.map((idea) => idea.bass?.seed)).size).toBe(SEEDS.length);
+    expect(set(ideas.map((idea) => idea.drums.seed)).size).toBe(SEEDS.length);
   });
 
   const bright = (playable: readonly SoundInfo[]) =>
@@ -181,11 +193,13 @@ describe('what an idea draws', () => {
     expect(set(ideas.map((idea) => idea.chords.sound))).toEqual(set(['piano', 'organ']));
     expect(set(ideas.map((idea) => idea.arp?.sound))).toEqual(set(['pluck']));
     expect(set(ideas.map((idea) => idea.bass?.sound))).toEqual(set(['bass']));
+    expect(set(ideas.map((idea) => idea.drums.sound))).toEqual(set(['room']));
   });
 
   it("leaves the part's default with no sound of the family", () => {
     for (const idea of bright([])) {
       expect([idea.chords.sound, idea.arp?.sound, idea.bass?.sound]).toEqual([null, null, null]);
+      expect(idea.drums.sound).toBeNull();
     }
   });
 });

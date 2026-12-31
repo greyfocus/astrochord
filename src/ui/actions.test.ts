@@ -286,3 +286,32 @@ test.each([
   expect(inPlace).toHaveBeenCalledTimes(2);
   expect(anew).not.toHaveBeenCalled();
 });
+
+test.each([
+  [
+    'a preset with its style off',
+    (actions: Actions) => {
+      actions.loadPreset(minorRiff());
+    },
+  ],
+  [
+    'Roll chords',
+    (actions: Actions) => {
+      actions.rollProgression();
+    },
+  ],
+])('%s leaves the drums alone', async (_what, change) => {
+  const { studio, link, conductor } = await playing();
+  const reveal = new Reveal();
+
+  reveal.presetStyled = false;
+
+  const { actions } = controls(link, studio, conductor, reveal);
+
+  studio.setDrums({ beat: 'funk', bent: [{ drum: 'kick', hits: 5, rotate: 0 }] });
+
+  const { drums } = studio.parts;
+
+  change(actions);
+  expect(studio.parts.drums).toBe(drums);
+});

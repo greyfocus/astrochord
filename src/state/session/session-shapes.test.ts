@@ -44,6 +44,7 @@ const IDEA: Idea = {
   chords: { pattern: 'ballad', voicing: 'spread', voiceLeading: true, sound: soundId('pad') },
   arp: { ...DEFAULT_PARTS.arp, mode: 'converge', sound: soundId('pluck'), seed: 7 },
   bass: null,
+  drums: { beat: 'rock', seed: 1, bent: [], sound: null },
 };
 
 const shapesOf = (session: Session) => session.saved.parts.shapes;

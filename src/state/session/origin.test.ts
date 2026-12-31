@@ -37,6 +37,7 @@ const IDEA: Idea = {
   chords: { pattern: 'ballad', voicing: 'spread', voiceLeading: true, sound: soundId('pad') },
   arp: null,
   bass: null,
+  drums: { beat: 'rock', seed: 1, bent: [], sound: null },
 };
 
 const LOOP = {

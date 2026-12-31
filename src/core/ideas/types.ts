@@ -1,5 +1,6 @@
 import type { ArpMode, ArpSettings } from '$core/arpeggio';
 import type { BassPattern, BassRhythm, BassSettings } from '$core/bass';
+import type { BeatId, DrumSettings } from '$core/drums';
 import type { ChordRef, LoopLength } from '$core/harmony';
 import type { PresetStyle } from '$core/presets';
 import type { PatternId } from '$core/rhythm';
@@ -52,6 +53,7 @@ export interface Recipe {
     readonly rhythms: OneOf<BassRhythm>;
     readonly family: SoundFamily;
   } | null;
+  readonly drums: { readonly beats: OneOf<BeatId>; readonly family: SoundFamily };
 }
 
 /** A recipe with nothing left open. A sound is null for the part's default. */
@@ -72,6 +74,8 @@ export interface Idea {
   /** Null leaves the part off. */
   readonly arp: (ArpSettings & { readonly sound: SoundId | null; readonly seed: number }) | null;
   readonly bass: (BassSettings & { readonly sound: SoundId | null; readonly seed: number }) | null;
+  /** Always on, with no drum bent. */
+  readonly drums: DrumSettings & { readonly sound: SoundId | null };
 }
 
 /** What the last idea was, for the next to differ from. */
