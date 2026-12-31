@@ -53,7 +53,7 @@ test('a typed seed changes the grid at once, and More names it when closed', asy
   await expect.element(screen.getByRole('textbox', { name: 'Seed' })).not.toBeInTheDocument();
 });
 
-test('Start again resets the seed, and Undo brings it back', async () => {
+test('Clear all resets the seed, and Undo brings it back', async () => {
   const { screen, store } = await openChords();
 
   await chip(screen, 'Invent another').click();
@@ -61,8 +61,7 @@ test('Start again resets the seed, and Undo brings it back', async () => {
   const seed = savedSeed(store);
 
   await closeDetail(screen);
-  await chip(screen, 'Menu').click();
-  await chip(screen, 'Start again').click();
+  await chip(screen, 'Clear all').click();
   expect(savedSeed(store)).toBe(CHORD_SEED);
   await chip(screen, 'Undo: bring back what was replaced or cleared').click();
   expect(savedSeed(store)).toBe(seed);

@@ -1,7 +1,5 @@
 import type { Credit } from '$core/sound';
 
-export const START_AGAIN_LABEL = 'Start again';
-
 export const SOUNDS_LABEL = 'Sounds and credits';
 
 export const ABOUT_LABEL = 'About Astrochord';

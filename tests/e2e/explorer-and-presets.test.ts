@@ -262,19 +262,3 @@ test('fits a narrow phone with every section open', async ({ page }) => {
 
   await expectSoundOnOnce(page);
 });
-
-test('starts again from the menu and takes it back', async ({ page }) => {
-  await page.goto('/');
-  await addChords(page, 'C · I', 'G · V');
-  await openLane(page, 'arp');
-  await onOff(page, 'Arpeggiator').click();
-  await closeDetail(page);
-  await tap(page, 'Menu');
-  await tap(page, 'Start again');
-  await expect(progressionChips(page)).toHaveCount(0);
-  await expect(lane(page, 'arp')).toContainText('Off · tap to add an arpeggio');
-  await tap(page, UNDO);
-  await expect(progressionChips(page)).toHaveText(['C · I', 'G · V']);
-  await expect(lane(page, 'arp')).not.toContainText('Off');
-  await expectSoundOnOnce(page);
-});

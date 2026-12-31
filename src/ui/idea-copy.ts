@@ -7,6 +7,13 @@ export const NEW_IDEA_LABEL = 'New idea';
 
 export const NEW_IDEA_HINT = 'New idea: chords with a tempo, rhythms and sounds to match.';
 
+/** The button that begins again from nothing. */
+export const CLEAR_ALL_LABEL = 'Clear all';
+
+export const CLEAR_ALL_HINT =
+  'Clear all: an empty loop with only the chords on, as on your first visit. ' +
+  'Your saved loops stay.';
+
 /** Said on the stage after a new idea, before its Undo. */
 export const ideaLine = (name: string): string => `New idea: ${name}.`;
 

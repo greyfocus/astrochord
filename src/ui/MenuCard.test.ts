@@ -9,7 +9,6 @@ const credited = {
 };
 
 async function mount(empty = false) {
-  const onstartagain = vi.fn();
   const onexport = vi.fn();
   const screen = await render(MenuCard, {
     sounds: [TEST_SOUND, credited],
@@ -18,19 +17,11 @@ async function mount(empty = false) {
     onsave: vi.fn(),
     onloops: vi.fn(),
     onexport,
-    onstartagain,
   });
   const button = (name: string) => screen.getByRole('button', { name, exact: true });
 
-  return { onstartagain, onexport, screen, button };
+  return { onexport, screen, button };
 }
-
-test('Start again asks to start again', async () => {
-  const { onstartagain, button } = await mount();
-
-  await button('Start again').click();
-  expect(onstartagain).toHaveBeenCalledOnce();
-});
 
 test('Sounds and credits lists each sound with its character and credit', async () => {
   const { screen, button } = await mount();

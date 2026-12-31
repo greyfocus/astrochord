@@ -242,11 +242,11 @@ test('keeps the keyboard row open or closed, saving only a change', () => {
   expect(save).toHaveBeenCalledOnce();
 });
 
-test('starts again, and its undo point brings everything back', () => {
+test('clears all, and its undo point brings everything back', () => {
   const studio = new Studio(ONE, vi.fn(), TEST_CATALOGUE, seededRandom(1));
 
   expect(studio.undoPoint).toBeNull();
-  expect(studio.startAgain()).toBe(true);
+  expect(studio.clearAll()).toBe(true);
   expect(studio.progression).toEqual([]);
   expect(studio.undoPoint).toBe(studio.session.undo);
   expect(studio.canUndo).toBe(true);

@@ -44,12 +44,6 @@
     onfocusheading();
   }
 
-  /** The menu closes, so that the empty page is in view. */
-  function startAgain(): void {
-    actions.startAgain();
-    actions.closeDetail();
-  }
-
   /** Your loops takes the menu's place, and closing it goes back to the menu button. */
   function openLoops(): void {
     reveal.open({ kind: 'loops' }, keyed(MENU_KEY));
@@ -133,7 +127,6 @@
     onsave={saveLoop}
     onloops={openLoops}
     onexport={openExport}
-    onstartagain={startAgain}
   />
 {:else if view === 'loops'}
   <h2 tabindex="-1">{DETAIL_TITLES[view]}</h2>

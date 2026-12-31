@@ -1,3 +1,4 @@
+export { clearAll, isClear } from './clear-all';
 export { applyIdea } from './idea';
 export { openLoop } from './open';
 export { setArp, setBass, setChordPart, setDrums } from './part-changes';
@@ -18,7 +19,6 @@ export {
   setShape,
   setTempo,
   setTonic,
-  startAgain,
   undo,
 } from './session';
 export type { Session } from './session';
