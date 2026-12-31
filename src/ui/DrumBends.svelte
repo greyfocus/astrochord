@@ -78,37 +78,43 @@
 
 <p class="hint">{BEND_HITS_HINT}</p>
 <p class="hint">{BEND_ROTATE_HINT}</p>
-<div class="lines">
-  <span class="column" aria-hidden="true">{HITS_LABEL}</span>
-  <span class="column" aria-hidden="true">{ROTATE_LABEL}</span>
-  {#each lines as line (line.drum)}
-    <div class="line" role="group" aria-label={DRUM_NAMES[line.drum]}>
-      <span class="name" aria-hidden="true">{DRUM_NAMES[line.drum]}</span>
-      <SelectField
-        label={HITS_LABEL}
-        hideLabel
-        options={hitOptions}
-        selected={line.selected}
-        onchange={(index: number) => {
-          chooseHits(line.drum, index);
-        }}
-      />
-      {#if line.moves}
+<div class="box">
+  <div class="lines">
+    <span class="column" aria-hidden="true">{HITS_LABEL}</span>
+    <span class="column" aria-hidden="true">{ROTATE_LABEL}</span>
+    {#each lines as line (line.drum)}
+      <div class="line" role="group" aria-label={DRUM_NAMES[line.drum]}>
+        <span class="name" aria-hidden="true">{DRUM_NAMES[line.drum]}</span>
         <SelectField
-          label={ROTATE_LABEL}
+          label={HITS_LABEL}
           hideLabel
-          options={rotateOptions}
-          selected={line.rotate}
+          options={hitOptions}
+          selected={line.selected}
           onchange={(index: number) => {
-            chooseRotate(line.drum, index);
+            chooseHits(line.drum, index);
           }}
         />
-      {/if}
-    </div>
-  {/each}
+        {#if line.moves}
+          <SelectField
+            label={ROTATE_LABEL}
+            hideLabel
+            options={rotateOptions}
+            selected={line.rotate}
+            onchange={(index: number) => {
+              chooseRotate(line.drum, index);
+            }}
+          />
+        {/if}
+      </div>
+    {/each}
+  </div>
 </div>
 
 <style>
+  .box {
+    container-type: inline-size;
+  }
+
   /*
    * Names, Hits and Rotate each in a column of their own, Rotate's, as wide as two digits, kept
    * while it is empty.
@@ -148,5 +154,42 @@
 
   .lines :global(.arrow) {
     right: var(--space-s);
+  }
+
+  /*
+   * With large text the columns are too narrow for their words. Each name then stands above its
+   * fields, which wrap and show their own labels.
+   */
+  @container (max-width: 17rem) {
+    .lines {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-s);
+      align-items: flex-end;
+    }
+
+    .name {
+      flex-basis: 100%;
+    }
+
+    .column {
+      display: none;
+    }
+
+    .line :global(.field) {
+      flex: 1 0 auto;
+      max-width: 100%;
+    }
+
+    .line :global(label) {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
   }
 </style>

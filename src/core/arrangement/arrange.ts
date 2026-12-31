@@ -129,8 +129,8 @@ function bassEvents(input: ArrangementInput): readonly NoteEvent[] {
 
 /**
  * One bar per chord: its voicing played with the pattern, and the arpeggio of
- * the chord beside it, over the bass line and the drums. A part that is off has no events; the loop keeps its
- * length. The damper rule of ADR 0022 is applied to the result.
+ * the chord beside it, over the bass line and the drums. A part that is off has no events; the loop
+ * keeps its length. The damper rule of ADR 0022 is applied to the result.
  */
 export function arrangeProgression(input: ArrangementInput): Sequence {
   const { chords, voicings, meter, chordPart, drums = null } = input;

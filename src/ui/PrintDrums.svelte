@@ -6,7 +6,7 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  import { strengthOf } from '$core/drums';
+  import { STRENGTHS, strengthOf } from '$core/drums';
   import type { Strength } from '$core/drums';
   import type { PrintNote } from '$core/print';
   import type { Midi } from '$core/theory';
@@ -35,9 +35,9 @@
   const HIT_GAP = 1.75;
   const LEAST_HIT = 0.75;
 
-  /** The samples stand on the part's label line, each with its word after it. */
-  const SAMPLES: readonly Strength[] = ['loud', 'normal', 'soft'];
-  /** Where each sample starts: the words differ in length, and the space after each is alike. */
+  /**
+   * Where each strength's sample starts on the part's label line, its word after it: the words differ in length, and the space after each is alike.
+   */
   const SAMPLE_STARTS: Readonly<Record<Strength, number>> = { loud: 40, normal: 76, soft: 121 };
   const SAMPLE_WIDTH = 8;
   const SAMPLE_HEIGHT = 6.5;
@@ -50,7 +50,7 @@
   const hitWidth = ({ from, to }: PrintNote) => Math.max(LEAST_HIT, xOf(to) - xOf(from) - HIT_GAP);
 </script>
 
-{#each SAMPLES as strength (strength)}
+{#each STRENGTHS as strength (strength)}
   {@const x = SAMPLE_STARTS[strength]}
   <rect
     class="hit"

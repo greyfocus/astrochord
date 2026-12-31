@@ -6,7 +6,7 @@
 
 <script lang="ts">
   import type { NoteEvent } from '$core/arrangement';
-  import { strengthOf } from '$core/drums';
+  import { STRENGTHS, strengthOf } from '$core/drums';
   import type { Strength } from '$core/drums';
   import type { Midi } from '$core/theory';
 
@@ -20,7 +20,6 @@
 
   const { events, rows, widthOf }: Props = $props();
 
-  const STRENGTHS: readonly Strength[] = ['loud', 'normal', 'soft'];
   /** How much of its row a mark fills, so that the rows stay apart however low they are. */
   const HIT_SHARE = 0.75;
   const SOFT_HIT_SHARE = 0.4;
