@@ -45,12 +45,13 @@ describe('newIdea', () => {
     expect(roll()).toEqual(roll());
   });
 
-  it.each(SEEDS)('draws the drums after everything else, seed %i', (seed) => {
-    const drumDraws = 3;
+  it.each(SEEDS)('draws the drums and the swing after everything else, seed %i', (seed) => {
+    // The beat, the kit, the seed and the swing.
+    const drumDraws = 4;
     let calls = 0;
     const roll = (random: Random) => newIdea({ random, last: null, playable: PLAYABLE });
     const counted = seededRandom(seed);
-    const { drums, ...rest } = roll(() => {
+    const { drums, swing, ...rest } = roll(() => {
       calls += 1;
 
       return counted();
@@ -66,7 +67,28 @@ describe('newIdea', () => {
     });
 
     expect(other.drums.seed).not.toBe(drums.seed);
-    expect({ ...other, drums }).toEqual({ ...rest, drums });
+    expect({ ...other, drums, swing }).toEqual({ ...rest, drums, swing });
+  });
+
+  it.each(SEEDS)('draws the swing last, after the drums’ seed, seed %i', (seed) => {
+    let calls = 0;
+    const roll = (random: Random) => newIdea({ random, last: null, playable: PLAYABLE });
+    const counted = seededRandom(seed);
+    const idea = roll(() => {
+      calls += 1;
+
+      return counted();
+    });
+    const replayed = seededRandom(seed);
+    const other = roll(() => {
+      const value = replayed();
+
+      calls -= 1;
+
+      return calls > 0 ? value : (value + 0.5) % 1;
+    });
+
+    expect({ ...other, swing: idea.swing }).toEqual(idea);
   });
 
   it.each(RUNS)('never repeats the style or the chord rhythm, run %i', (run) => {
@@ -120,14 +142,15 @@ function expectFromRecipe(idea: Idea, recipe: Recipe): void {
   expect(recipe.chords.voicings).toContain(idea.chords.voicing);
   expectArp(idea.arp, recipe.arp);
   expectBass(idea.bass, recipe.bass);
-  expectDrums(idea.drums, recipe.drums);
+  expectDrums(idea, recipe.drums);
 }
 
-/** A beat of the cell with no drum bent; the beat, kit and seed are drawn. */
-function expectDrums(drums: Idea['drums'], cell: Recipe['drums']): void {
+/** A beat of the cell with no drum bent and a swing of that beat; the kit and seed are drawn too. */
+function expectDrums({ drums, swing }: Idea, cell: Recipe['drums']): void {
   const { beat, sound, seed } = drums;
+  const drawn = cell.beats.find((each) => each.beat === beat);
 
-  expect(cell.beats).toContain(beat);
+  expect(drawn?.swings).toContain(swing);
   expect(drums).toEqual({ beat, seed, bent: [], sound });
 }
 
@@ -181,7 +204,8 @@ describe('what an idea draws', () => {
       );
       expect(drawn((idea) => idea.bass?.rhythm)).toEqual(set(recipe.bass?.rhythms ?? [undefined]));
 
-      expect(drawn((idea) => idea.drums.beat)).toEqual(set(recipe.drums.beats));
+      expect(drawn((idea) => idea.drums.beat)).toEqual(set(recipe.drums.beats.map((b) => b.beat)));
+      expect(drawn((idea) => idea.swing)).toEqual(set(recipe.drums.beats.flatMap((b) => b.swings)));
 
       const tempos = ideas.map((idea) => idea.tempo);
 

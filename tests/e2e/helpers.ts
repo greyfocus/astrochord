@@ -220,9 +220,9 @@ export async function closeKey(page: Page): Promise<void> {
   if (!(await isWide(page))) await closeDetail(page);
 }
 
-type KeyChoice = 'Key' | 'Scale' | 'Time signature';
+type KeyChoice = 'Key' | 'Scale' | 'Time signature' | 'Swing';
 
-/** Chooses a key, scale or time signature, after `openKey`: a button on compact, a select on wide. */
+/** Chooses a key, scale, time signature or swing, after `openKey`: a button on compact, a select on wide. */
 export async function choose(page: Page, label: KeyChoice, option: string): Promise<void> {
   if (await isWide(page)) {
     await page.getByRole('combobox', { name: label, exact: true }).selectOption({ label: option });
@@ -234,7 +234,7 @@ export async function choose(page: Page, label: KeyChoice, option: string): Prom
   }
 }
 
-/** Expects this key, scale or time signature to be the chosen one, after `openKey`. */
+/** Expects this key, scale, time signature or swing to be the chosen one, after `openKey`. */
 export async function expectChosen(page: Page, label: KeyChoice, option: string): Promise<void> {
   if (await isWide(page)) {
     await expect(page.getByRole('combobox', { name: label, exact: true })).toHaveValue(option);

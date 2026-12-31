@@ -45,6 +45,7 @@ const IDEA: Idea = {
   arp: { ...DEFAULT_PARTS.arp, mode: 'converge', sound: soundId('pluck'), seed: 7 },
   bass: null,
   drums: { beat: 'rock', seed: 1, bent: [], sound: null },
+  swing: 50,
 };
 
 const shapesOf = (session: Session) => session.saved.parts.shapes;

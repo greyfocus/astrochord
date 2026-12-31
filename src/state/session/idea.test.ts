@@ -46,6 +46,7 @@ const IDEA: Idea = {
   arp: { ...DEFAULT_PARTS.arp, mode: 'converge', rate: '1/16', sound: soundId('pluck'), seed: 7 },
   bass: { ...DEFAULT_PARTS.bass, pattern: 'octaves', sound: soundId('low'), seed: 8 },
   drums: { beat: 'bossa', seed: 9, bent: [], sound: soundId('brush') },
+  swing: 54,
 };
 
 /** Every setting unlike the idea's, and each part and level unlike the idea's and the default. */
@@ -107,7 +108,7 @@ describe('applyIdea', () => {
       meter: '6/8',
       tempo: bpm(90),
       chordKind: 'triad',
-      swing: 50,
+      swing: 54,
     });
     expect(progression).toEqual(IDEA.progression);
     expect(parts.chords).toEqual({ ...DEFAULT_PARTS.chords, ...IDEA.chords, on: true });

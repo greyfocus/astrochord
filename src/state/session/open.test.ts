@@ -88,6 +88,7 @@ const IDEA: Idea = {
   arp: null,
   bass: null,
   drums: { beat: 'rock', seed: 1, bent: [], sound: null },
+  swing: 50,
 };
 
 describe('openLoop', () => {

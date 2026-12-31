@@ -35,7 +35,8 @@ const IDEA: Idea = {
   chords: { pattern: 'ballad', voicing: 'spread', voiceLeading: true, sound: null },
   arp: null,
   bass: null,
-  drums: { beat: 'rock', seed: 1, bent: [], sound: null },
+  drums: { beat: 'boom-bap', seed: 1, bent: [], sound: null },
+  swing: 62,
 };
 
 describe('setSwing', () => {
@@ -76,19 +77,28 @@ describe('the swing when the loop is replaced', () => {
     expect(swingOf(reset)).toBe(58);
   });
 
-  it('stays through a preset without its style', () => {
+  it.each([
+    ['a preset without its style', { scale: 'major', origin: 'Axis' } as const],
+    ['Roll chords', null],
+  ])('stays through %s', (_what, to) => {
     const four = { degree: 4, borrowed: false, seventh: false } as const;
-    const loaded = replaceProgression(swung, [four], { scale: 'major', origin: 'Axis' });
+    const loaded = replaceProgression(swung, [four], to);
 
     expect(swingOf(loaded)).toBe(58);
     expect(swingOf(undo(loaded))).toBe(58);
   });
 
-  it('is switched off by an idea, and one Undo brings it back', () => {
+  it('is set by an idea, and one Undo brings it back', () => {
     const applied = applyIdea(swung, IDEA, 'idea');
 
-    expect(swingOf(applied)).toBe(50);
+    expect(swingOf(applied)).toBe(62);
     expect(swingOf(undo(applied))).toBe(58);
+  });
+
+  it('makes an idea another one when only it differs', () => {
+    const once = applyIdea(start, IDEA, 'idea');
+
+    expect(swingOf(applyIdea(once, { ...IDEA, swing: 54 }, 'idea'))).toBe(54);
   });
 
   it('is what one Undo brings back when only it differs, after the same preset twice', () => {
@@ -98,7 +108,7 @@ describe('the swing when the loop is replaced', () => {
 
     const again = applyIdea(setSwing(applied, 66), IDEA, 'Axis');
 
-    expect(swingOf(again)).toBe(50);
+    expect(swingOf(again)).toBe(62);
     expect(swingOf(undo(again))).toBe(66);
   });
 });
