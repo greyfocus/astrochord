@@ -1,8 +1,12 @@
+import { inTriplets } from '$core/arpeggio';
 import { arrangeProgression, chooseSound } from '$core/arrangement';
 import type { Part, Sequence, SoundCatalogue } from '$core/arrangement';
+import { beatInTriplets } from '$core/drums';
 import { resolveChords } from '$core/harmony';
 import type { Chord, Key } from '$core/harmony';
 import type { SoundInfo } from '$core/sound';
+import { swungSequence } from '$core/swing';
+import type { Swing } from '$core/swing';
 import type { Meter } from '$core/time';
 import { voiceProgression } from '$core/voicing';
 import type { VoicedNote } from '$core/voicing';
@@ -25,19 +29,31 @@ export function voicingsOf(
   });
 }
 
-/** What the parts that are on play. */
+/** The parts written in triplets, which no swing moves. */
+function tripletParts({ arp, drums }: Pick<Parts, 'arp' | 'drums'>, meter: Meter): Set<Part> {
+  const still = new Set<Part>();
+
+  if (inTriplets(arp.rate, meter)) still.add('arp');
+
+  if (beatInTriplets(drums, meter)) still.add('drums');
+
+  return still;
+}
+
+/** What the parts that are on play, swung last. */
 export function sequenceOf(input: {
   readonly key: Key;
   readonly chords: readonly Chord[];
   readonly voicings: readonly (readonly VoicedNote[])[];
   readonly meter: Meter;
+  readonly swing: Swing;
   readonly parts: Pick<Parts, Part>;
   readonly sounds: PartSounds;
 }): Sequence {
   const { key, chords, voicings, meter, sounds } = input;
   const { chords: chordPart, arp, bass, drums } = input.parts;
 
-  return arrangeProgression({
+  const straight = arrangeProgression({
     chords,
     voicings,
     meter,
@@ -53,6 +69,8 @@ export function sequenceOf(input: {
     bass: bass.on ? { sound: sounds.bass, settings: bass, seed: bass.seed, key } : null,
     drums: drums.on ? { sound: sounds.drums, settings: drums } : null,
   });
+
+  return swungSequence(straight, input.swing, tripletParts(input.parts, meter));
 }
 
 /** A loop worked out from its settings alone, as the studio would. */
@@ -71,7 +89,8 @@ export function arrangeLoop(
   const key = keyOf(settings);
   const chords = resolveChords(key, progression);
   const voicings = voicingsOf(chords, parts.chords, sounds.chords);
-  const { meter } = settings;
+  const { meter, swing } = settings;
+  const sequence = sequenceOf({ key, chords, voicings, meter, swing, parts, sounds });
 
-  return { key, chords, sequence: sequenceOf({ key, chords, voicings, meter, parts, sounds }) };
+  return { key, chords, sequence };
 }

@@ -21,6 +21,7 @@ function busy(): Session {
     meter: '3/4',
     tempo: bpm(120),
     chordKind: 'seventh',
+    swing: 58,
   } as const;
   const saved = { ...start.saved, settings, progression: [one, six, four, five] };
 

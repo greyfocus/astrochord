@@ -1,6 +1,7 @@
 /** A new idea in the saved state, in one transition with one undo point. */
 import type { Idea } from '$core/ideas';
 import { sameRefs } from '$core/harmony';
+import { NO_SWING } from '$core/swing';
 import { DEFAULT_PARTS, sameDrums, sameShapes } from '$state/parts';
 import type { Parts } from '$state/parts';
 import type { Settings } from '$state/settings';
@@ -37,7 +38,7 @@ function partsOf(idea: Idea, current: Parts): Parts {
 export function applyIdea(session: Session, idea: Idea, origin: string): Session {
   const { saved } = session;
   const { tonic, scale, meter, tempo, chordKind, progression } = idea;
-  const settings: Settings = { tonic, scale, meter, tempo, chordKind };
+  const settings: Settings = { tonic, scale, meter, tempo, chordKind, swing: NO_SWING };
   const parts = partsOf(idea, saved.parts);
   const { chords, arp, bass, drums, shapes } = saved.parts;
   const same =

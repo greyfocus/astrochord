@@ -8,7 +8,7 @@ import type { Meter } from '$core/time';
 
 import { chordAt } from './arp-fixtures';
 import { arpeggiate } from './arpeggiate';
-import { arpCells, arpRates, arpSteps, fittedRate } from './rates';
+import { arpCells, arpRates, arpSteps, fittedRate, inTriplets } from './rates';
 import { ARP_RATES, DEFAULT_ARP } from './types';
 import type { ArpRate, ArpSettings } from './types';
 
@@ -127,5 +127,15 @@ describe('arpCells', () => {
     ['6/8', [12, 12, 12, 12, 12, 24]],
   ])('is the slots of triplets and 1/32 in %s, else its sixteenths', (meter, cells) => {
     expect(ARP_RATES.map((rate) => arpCells(meter, rate))).toEqual(cells);
+  });
+});
+
+describe('inTriplets', () => {
+  it.each(['4/4', '3/4'] as const)('is true for the triplet rates alone in %s', (meter) => {
+    expect(ARP_RATES.filter((rate) => inTriplets(rate, meter))).toEqual(['1/8T', '1/16T']);
+  });
+
+  it('is false for every rate in 6/8, which plays the straight ones', () => {
+    expect(ARP_RATES.filter((rate) => inTriplets(rate, '6/8'))).toEqual([]);
   });
 });

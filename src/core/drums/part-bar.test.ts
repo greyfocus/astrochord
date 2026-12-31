@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import { METERS } from '$core/time';
+
 import {
   DEFAULT_DRUMS,
+  BEAT_IDS,
   DRUMS,
   MOST_DRUM_HITS,
   beatCells,
+  beatInTriplets,
   hitsOf,
   inventedBar,
   partBar,
@@ -100,5 +104,17 @@ describe('beatCells', () => {
     expect(beatCells(rock(), '4/4')).toBe(16);
     expect(beatCells({ ...rock(bent('kick', 3)), beat: 'swing-ride' }, '3/4')).toBe(9);
     expect(beatCells({ ...rock(), beat: 'invent' }, '6/8')).toBe(12);
+  });
+});
+
+describe('beatInTriplets', () => {
+  it('is true for Shuffle and Swing ride in 4/4 and 3/4 alone', () => {
+    const triplets = METERS.flatMap((meter) =>
+      BEAT_IDS.filter((beat) => beatInTriplets({ ...DEFAULT_DRUMS, beat }, meter)).map(
+        (beat) => `${beat} ${meter}`,
+      ),
+    );
+
+    expect(triplets).toEqual(['shuffle 4/4', 'swing-ride 4/4', 'shuffle 3/4', 'swing-ride 3/4']);
   });
 });

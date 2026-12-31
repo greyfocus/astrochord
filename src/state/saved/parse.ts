@@ -1,5 +1,6 @@
 import { normaliseRef } from '$core/harmony';
 import type { ChordRef } from '$core/harmony';
+import { SWINGS } from '$core/swing';
 import { CHORD_KINDS, PITCH_CLASSES, SCALE_NAMES } from '$core/theory';
 import type { Degree, ScaleName } from '$core/theory';
 import { bpm, FASTEST_TEMPO, METERS, SLOWEST_TEMPO, TEMPO_STEP, type Bpm } from '$core/time';
@@ -88,6 +89,7 @@ function parseSettings(json: Fields): Settings {
     meter: oneOf(METERS, json.meter, DEFAULT_SETTINGS.meter),
     tempo: parseTempo(json.tempo),
     chordKind: oneOf(CHORD_KINDS, json.chordKind, DEFAULT_SETTINGS.chordKind),
+    swing: oneOf(SWINGS, json.swing, DEFAULT_SETTINGS.swing),
   };
 }
 

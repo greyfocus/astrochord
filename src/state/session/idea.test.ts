@@ -59,6 +59,7 @@ function busy(): Session {
       meter: '3/4',
       tempo: bpm(120),
       chordKind: 'seventh',
+      swing: 58,
     },
     parts: {
       chords: {
@@ -106,6 +107,7 @@ describe('applyIdea', () => {
       meter: '6/8',
       tempo: bpm(90),
       chordKind: 'triad',
+      swing: 50,
     });
     expect(progression).toEqual(IDEA.progression);
     expect(parts.chords).toEqual({ ...DEFAULT_PARTS.chords, ...IDEA.chords, on: true });

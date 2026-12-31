@@ -10,6 +10,7 @@ describe('DEFAULT_SETTINGS', () => {
       meter: '4/4',
       tempo: 96,
       chordKind: 'triad',
+      swing: 50,
     });
   });
 });

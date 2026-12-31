@@ -44,6 +44,7 @@ export class Studio {
   readonly selected = $derived(this.session.selected);
   /** On their own: a new tempo makes new settings, which must not rebuild the sequence. */
   private readonly meter = $derived(this.settings.meter);
+  private readonly swing = $derived(this.settings.swing);
   private readonly tonic = $derived(this.settings.tonic);
   private readonly scale = $derived(this.settings.scale);
   readonly key = $derived(keyOf({ tonic: this.tonic, scale: this.scale }));
@@ -91,7 +92,17 @@ export class Studio {
   /** The chords voiced once: the chord part plays them and the arpeggiator is built on them. */
   readonly voicings = $derived(voicingsOf(this.chords, this.chordPart, this.chordSound));
   /** What the parts that are on play: the one sequence the player loops and every view reads. */
-  readonly sequence = $derived(this.arrange());
+  readonly sequence = $derived(
+    sequenceOf({
+      key: this.key,
+      chords: this.chords,
+      voicings: this.voicings,
+      meter: this.meter,
+      swing: this.swing,
+      parts: this.partSettings,
+      sounds: this.soundOf,
+    }),
+  );
   /** Whether the part has notes in the loop: false for drums that are on with none left playing. */
   readonly sounding = $derived(soundingParts(this.sequence));
   /** The chord the card talks about: the selected one, else null. */
@@ -298,17 +309,6 @@ export class Studio {
 
   undo(): boolean {
     return this.apply(transitions.undo(this.session));
-  }
-
-  private arrange() {
-    return sequenceOf({
-      key: this.key,
-      chords: this.chords,
-      voicings: this.voicings,
-      meter: this.meter,
-      parts: this.partSettings,
-      sounds: this.soundOf,
-    });
   }
 
   /** Applies the next session and saves it when the saved state changed; says whether it did. */

@@ -42,6 +42,7 @@ const A: LoopContent = {
     meter: '6/8',
     tempo: bpm(90),
     chordKind: 'seventh',
+    swing: 58,
   },
   progression: [five, one],
   parts: {
