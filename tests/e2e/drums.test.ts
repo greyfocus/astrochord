@@ -111,7 +111,7 @@ test('New idea brings drums, and Undo takes them away', async ({ page }) => {
   await expect(drums(page)).toHaveAttribute('aria-checked', 'false');
   await page.locator('#chord-buttons').getByRole('button', { name: 'New idea' }).click();
   await expect(drums(page)).toHaveAttribute('aria-checked', 'true');
-  await expect(lane(page, 'drums').locator('rect').first()).toBeAttached();
+  await expect(lane(page, 'drums').locator('path[data-part]').first()).toBeAttached();
   await tap(page, 'Undo: bring back what was replaced or cleared');
   await expect(drums(page)).toHaveAttribute('aria-checked', 'false');
   await expect(lane(page, 'drums')).toContainText(OFF_NOTE);

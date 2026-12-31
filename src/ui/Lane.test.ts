@@ -5,6 +5,7 @@ import './Theme.svelte';
 import { studioOf } from './views-fixtures';
 import { DEFAULT_PARTS } from '$state/parts';
 import { lane } from './app-fixtures';
+import { drumMarks } from './drum-marks-fixtures';
 import { empty, hit, mount, props, studio } from './lane-fixtures';
 
 const rects = (container: Element) => [...container.querySelectorAll('rect')];
@@ -246,6 +247,8 @@ test('the drums’ lane draws its kit’s fall on its button, which names no sha
   await expect
     .element(screen.getByRole('button', { name: 'Drum sound: Test kit', exact: true }))
     .toBeVisible();
-  expect(rects(screen.container).every((r) => r.getAttribute('data-part') === 'drums')).toBe(true);
-  expect(rects(screen.container).length).toBeGreaterThan(0);
+  const drawn = [...screen.container.querySelectorAll(':is(rect, path)[data-part]')];
+
+  expect(drawn.every((mark) => mark.getAttribute('data-part') === 'drums')).toBe(true);
+  expect(drumMarks(screen.container).length).toBeGreaterThan(0);
 });

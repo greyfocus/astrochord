@@ -5,6 +5,7 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE, SAVE_VERSION } from '$state/saved';
 
 import { lane, memoryStore, renderApp, setup } from './app-fixtures';
+import { drumMarks } from './drum-marks-fixtures';
 import { ALL_OFF_NOTE } from './stage-copy.js';
 
 const ONE = { degree: 1, borrowed: false, seventh: false } as const;
@@ -33,7 +34,7 @@ test('the drums are the fourth lane, off at first', async () => {
   await expect
     .element(screen.getByRole('switch', { name: 'Drums lane' }))
     .toHaveAttribute('aria-checked', 'false');
-  expect(lane(screen, 'drums').element().querySelectorAll('rect')).toHaveLength(0);
+  expect(drumMarks(lane(screen, 'drums').element())).toHaveLength(0);
 });
 
 test('switching them on draws their hits, and their button names the kit', async () => {
@@ -41,9 +42,7 @@ test('switching them on draws their hits, and their button names the kit', async
 
   await screen.getByRole('switch', { name: 'Drums lane' }).click();
 
-  await expect
-    .poll(() => lane(screen, 'drums').element().querySelectorAll('rect').length)
-    .toBeGreaterThan(0);
+  await expect.poll(() => drumMarks(lane(screen, 'drums').element()).length).toBeGreaterThan(0);
   await expect
     .element(screen.getByRole('button', { name: 'Drum sound: Test kit', exact: true }))
     .toBeInTheDocument();

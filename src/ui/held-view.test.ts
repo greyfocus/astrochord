@@ -10,7 +10,9 @@ const IDEAS = 12;
 
 /** Every mark of the lanes: its part, pitch, place and length. */
 const marks = (screen: Screen) =>
-  [...screen.container.querySelectorAll('rect[data-part]')].map((mark) => mark.outerHTML);
+  [...screen.container.querySelectorAll(':is(rect, path)[data-part]')].map(
+    (mark) => mark.outerHTML,
+  );
 
 /** The key the chord buttons are of. */
 const buttonsKey = (screen: Screen) => screen.container.querySelector('#chords-title')?.textContent;
