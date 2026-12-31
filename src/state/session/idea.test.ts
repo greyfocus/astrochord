@@ -8,6 +8,7 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 
 import { applyIdea } from './idea';
+import { clearAll } from './clear-all';
 import { setArp, setBass, setChordPart, setDrums } from './part-changes';
 import {
   add,
@@ -24,7 +25,6 @@ import {
   setScale,
   setTempo,
   setTonic,
-  startAgain,
   undo,
   type Session,
 } from './session';
@@ -197,18 +197,20 @@ describe('applyIdea', () => {
   });
 });
 
-type Point = 'idea' | 'replaced' | 'cleared' | 'startedAgain';
+type Point = 'idea' | 'replaced' | 'cleared' | 'clearedAll';
 
 const POINTS: Readonly<Record<Point, () => Session>> = {
   idea: () => applyIdea(busy(), IDEA, 'Bright pop'),
   replaced: () => replaceProgression(busy(), [five, four], { scale: 'major', origin: 'Axis' }),
   cleared: () => clear(busy()),
-  startedAgain: () => startAgain(busy()),
+  clearedAll: () => clearAll(busy()),
 };
 
-const ALL: readonly Point[] = ['idea', 'replaced', 'cleared', 'startedAgain'];
+const ALL: readonly Point[] = ['idea', 'replaced', 'cleared', 'clearedAll'];
 /** Removing and moving change nothing in the empty progression the other two points leave. */
 const WITH_CHORDS: readonly Point[] = ['idea', 'replaced'];
+/** The points that hold every setting and part. */
+const WITH_PARTS: readonly Point[] = ['idea', 'clearedAll'];
 
 /** Each change, and the points it takes away. */
 const CHANGES: readonly (readonly [string, (s: Session) => Session, readonly Point[]])[] = [
@@ -218,22 +220,22 @@ const CHANGES: readonly (readonly [string, (s: Session) => Session, readonly Poi
   ['insert', (s) => insert(s, 0, one), ALL],
   ['remove', (s) => remove(s, 0), WITH_CHORDS],
   ['move', (s) => move(s, 0, 1), WITH_CHORDS],
-  ['setDrums', (s) => setDrums(s, { on: !s.saved.parts.drums.on }), ['idea', 'startedAgain']],
-  ['setMeter', (s) => setMeter(s, '4/4'), ['idea']],
-  ['setTempo', (s) => setTempo(s, bpm(100)), ['idea']],
+  ['setDrums', (s) => setDrums(s, { on: !s.saved.parts.drums.on }), WITH_PARTS],
+  ['setMeter', (s) => setMeter(s, '3/4'), WITH_PARTS],
+  ['setTempo', (s) => setTempo(s, bpm(100)), WITH_PARTS],
   [
     'setChordKind',
     (s) => setChordKind(s, s.saved.settings.chordKind === 'triad' ? 'seventh' : 'triad'),
-    ['idea'],
+    WITH_PARTS,
   ],
   [
     'setChordPart',
     (s) => setChordPart(s, { voiceLeading: !s.saved.parts.chords.voiceLeading }),
-    ['idea', 'startedAgain'],
+    WITH_PARTS,
   ],
-  ['setArp', (s) => setArp(s, { on: !s.saved.parts.arp.on }), ['idea', 'startedAgain']],
-  ['setBass', (s) => setBass(s, { on: !s.saved.parts.bass.on }), ['idea', 'startedAgain']],
-  ['setLevel', (s) => setLevel(s, 'arp', level(30)), ['startedAgain']],
+  ['setArp', (s) => setArp(s, { on: !s.saved.parts.arp.on }), WITH_PARTS],
+  ['setBass', (s) => setBass(s, { on: !s.saved.parts.bass.on }), WITH_PARTS],
+  ['setLevel', (s) => setLevel(s, 'arp', level(30)), ['clearedAll']],
   ['setKeyboardOpen', (s) => setKeyboardOpen(s, !s.saved.keyboardOpen), []],
   ['select', (s) => select(s, 0), []],
 ];
@@ -272,7 +274,7 @@ describe('what a point holds', () => {
     ['idea', true, true],
     ['replaced', false, false],
     ['cleared', false, false],
-    ['startedAgain', true, false],
+    ['clearedAll', true, true],
   ] as const)('of %s: parts %s, a whole loop %s', (point, parts, loop) => {
     const held = POINTS[point]().undo;
 

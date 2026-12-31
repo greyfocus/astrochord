@@ -4,7 +4,6 @@ import {
   expectSoundOnOnce,
   horizontalOverflow,
   isWide,
-  lane,
   NARROW,
   openKey,
   play,
@@ -12,6 +11,7 @@ import {
   tap,
   watchPage,
 } from './helpers.ts';
+import { keyShown, lanesShown, loopShown } from './loop-helpers.ts';
 
 const UNDO = 'Undo: bring back what was replaced or cleared';
 /** Ideas are drawn at random: how often New idea is tapped again for another key and tempo. */
@@ -24,51 +24,6 @@ const FEWEST_IDEAS = 6;
 
 watchPage();
 
-/** The key, scale, tempo and time signature as the page shows them. */
-async function keyShown(page: Page): Promise<string> {
-  if (!(await isWide(page)))
-    return (await page.getByRole('button', { name: /▾$/ }).innerText()).trim();
-
-  const chosen = (name: string) => page.getByRole('combobox', { name, exact: true }).inputValue();
-  const meter = page
-    .getByRole('group', { name: 'Time signature' })
-    .getByRole('button', { pressed: true });
-
-  return [
-    await chosen('Key'),
-    await chosen('Scale'),
-    await page.getByText(/^\d+ BPM$/).innerText(),
-    await meter.innerText(),
-  ].join(' · ');
-}
-
-/** Every note the lanes draw. The drums' are drawn together, as a path for each strength. */
-async function lanesShown(page: Page): Promise<string[]> {
-  const notes: string[] = [];
-
-  for (const part of ['chords', 'arp', 'bass'] as const) {
-    const drawn = await lane(page, part)
-      .locator('rect')
-      .evaluateAll((rects) =>
-        rects.map((rect) =>
-          ['data-pitch', 'x', 'data-length'].map((name) => rect.getAttribute(name)).join(' '),
-        ),
-      );
-
-    notes.push(`${part}: ${drawn.join(', ')}`);
-  }
-
-  const drums = await lane(page, 'drums')
-    .locator('path[data-part]')
-    .evaluateAll((paths) =>
-      paths.map((path) => ['data-strength', 'd'].map((name) => path.getAttribute(name)).join(' ')),
-    );
-
-  notes.push(`drums: ${drums.join(', ')}`);
-
-  return notes;
-}
-
 /** The empty progression's New idea; the chord buttons have one of their own. */
 async function firstIdea(page: Page): Promise<void> {
   await page
@@ -80,15 +35,6 @@ async function firstIdea(page: Page): Promise<void> {
 /** The stage's line about the idea last drawn. */
 function ideaLine(page: Page) {
   return page.getByRole('status').filter({ hasText: /^New idea: / });
-}
-
-/** What the page shows of the loop. */
-async function loopShown(page: Page) {
-  return {
-    key: await keyShown(page),
-    chords: await progressionChips(page).allInnerTexts(),
-    lanes: await lanesShown(page),
-  };
 }
 
 /** Waits for the loop to sound its first bar, then its second. */

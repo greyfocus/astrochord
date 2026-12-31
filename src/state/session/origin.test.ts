@@ -8,6 +8,7 @@ import { DEFAULT_PARTS } from '$state/parts';
 import { DEFAULT_STATE } from '$state/saved';
 
 import { applyIdea } from './idea';
+import { clearAll } from './clear-all';
 import { openLoop } from './open';
 import {
   add,
@@ -18,7 +19,6 @@ import {
   setLevel,
   setScale,
   setTempo,
-  startAgain,
   undo,
   type Session,
 } from './session';
@@ -56,7 +56,7 @@ const TRANSITIONS: readonly (readonly [string, (s: Session) => Session, string |
   ['Roll chords', (s) => replaceProgression(s, [five], null), null],
   ['an opened loop', (s) => openLoop(s, 'Mine', LOOP), 'Mine'],
   ['Clear', clear, null],
-  ['Start again', startAgain, null],
+  ['Clear all', clearAll, null],
 ];
 
 describe('the origin', () => {
@@ -103,7 +103,7 @@ describe('the origin when the saved state does not change', () => {
     ['Roll chords', preset, (s) => replaceProgression(s, [five], null), null],
     ['an opened loop', loop, (s) => openLoop(s, 'Next', LOOP), 'Next'],
     ['Clear', { ...sessionFrom(DEFAULT_STATE), origin: 'First' }, clear, null],
-    ['Start again', { ...sessionFrom(DEFAULT_STATE), origin: 'First' }, startAgain, null],
+    ['Clear all', { ...sessionFrom(DEFAULT_STATE), origin: 'First' }, clearAll, null],
   ];
 
   it.each(cases)('is set by %s', (_, before, change, origin) => {

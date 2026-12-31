@@ -215,8 +215,8 @@ export class Studio {
     return this.apply(transitions.clear(this.session));
   }
 
-  startAgain(): boolean {
-    return this.apply(transitions.startAgain(this.session));
+  clearAll(): boolean {
+    return this.apply(transitions.clearAll(this.session));
   }
 
   select(index: number | null): boolean {

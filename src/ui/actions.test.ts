@@ -39,10 +39,10 @@ function choseArpSound() {
   return gatedView({ arp: { ...DEFAULT_PARTS.arp, on: true, sound: TEST_SOUND.id } });
 }
 
-test('a load that ends after Undo of Start again leaves the restored sound alone', async () => {
+test('a load that ends after Undo of Clear all leaves the restored sound alone', async () => {
   const { s, studio, actions, chooser } = choseArpSound();
 
-  studio.startAgain();
+  studio.clearAll();
   chooser.choose('arp', BIG_SOUND);
   await settle();
   actions.undo();
@@ -67,18 +67,18 @@ test('a load still running through any other Undo is applied', async () => {
 });
 
 test.each([
-  ['Start again', false],
+  ['Clear all', false],
   ['its Undo', true],
 ])('%s forgets a bass sound that is still loading', async (_case, undone) => {
   const { s, studio, actions, chooser } = choseArpSound();
 
-  if (undone) studio.startAgain();
+  if (undone) studio.clearAll();
 
   chooser.choose('bass', BIG_SOUND);
   await settle();
 
   if (undone) actions.undo();
-  else actions.startAgain();
+  else actions.clearAll();
 
   s.engine.gate.finish();
   await settle();
@@ -99,13 +99,13 @@ test('a chosen sound goes to its part', () => {
   expect(studio.parts.bass.sound).toBe(TEST_SOUND.id);
 });
 
-test('a load that ends after Start again lands on no part', async () => {
+test('a load that ends after Clear all lands on no part', async () => {
   const { s, studio, actions, chooser } = choseArpSound();
 
   chooser.choose('chords', BIG_SOUND);
   chooser.choose('arp', BIG_SOUND);
   await settle();
-  actions.startAgain();
+  actions.clearAll();
 
   for (const gate of s.engine.gates) gate.finish();
 

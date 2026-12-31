@@ -55,9 +55,9 @@ function neededWidth(button: HTMLElement): number {
 }
 
 test.each([
-  [320, 640, ['New idea', 'Presets', 'Roll chords', 'Undo']],
-  [414, 896, ['New idea', 'Presets', 'Roll chords', 'Undo']],
-  [1280, 800, ['New idea', 'Presets', 'Roll chords']],
+  [320, 640, ['New idea', 'Presets', 'Roll chords', 'Clear all', 'Undo']],
+  [414, 896, ['New idea', 'Presets', 'Roll chords', 'Clear all', 'Undo']],
+  [1280, 800, ['New idea', 'Presets', 'Roll chords', 'Clear all']],
 ])('at %i wide the buttons stand in order, each as wide as its words', async (w, h, names) => {
   const screen = await empty(w, h);
   const buttons = [...chordButtons(screen).querySelectorAll('button')];
@@ -119,15 +119,20 @@ test.each([
   for (const top of tops) expect(top).toBeCloseTo(tops[0] ?? NaN, 0);
 });
 
-test('wide: New idea takes the whole width, above the other two side by side', async () => {
+/** How far one button's top is under another's bottom. */
+const under = (lower?: DOMRect, upper?: DOMRect) => (lower?.top ?? NaN) - (upper?.bottom ?? NaN);
+
+test('wide: New idea and Clear all take the whole width, over and under the other two', async () => {
   const screen = await empty(...WIDE);
-  const [idea, presets, roll] = [...chordButtons(screen).querySelectorAll('button')].map((each) =>
-    each.getBoundingClientRect(),
+  const [idea, presets, roll, clear] = [...chordButtons(screen).querySelectorAll('button')].map(
+    (each) => each.getBoundingClientRect(),
   );
 
   expect(idea?.width).toBeCloseTo(chordButtons(screen).getBoundingClientRect().width, 0);
-  expect(presets?.top).toBeGreaterThanOrEqual(idea?.bottom ?? Infinity);
+  expect(under(presets, idea)).toBeGreaterThanOrEqual(0);
   expect(roll?.top).toBe(presets?.top);
+  expect(under(clear, roll)).toBeGreaterThanOrEqual(0);
+  expect(clear?.width).toBeCloseTo(idea?.width ?? NaN, 0);
 });
 
 test('New idea in the empty progression gives chords and focuses the heading', async () => {
@@ -220,7 +225,7 @@ test('a new idea changes the key button and the lanes, and Undo the tempo and sw
   expect(switches()).toEqual(before.switches);
 });
 
-test('About these chords explains New idea, then Roll chords', async () => {
+test('About these chords explains New idea, Roll chords, then Clear all', async () => {
   const screen = await empty();
 
   await chip(screen, 'About these chords').click();
@@ -231,8 +236,17 @@ test('About these chords explains New idea, then Roll chords', async () => {
       'The rest stays as it is.',
   );
 
+  const clear = screen.getByText(
+    'Clear all: an empty loop with only the chords on, as on your first visit. ' +
+      'Your saved loops stay.',
+  );
+
   await expect.element(idea).toBeVisible();
   await expect.element(roll).toBeVisible();
+  await expect.element(clear).toBeVisible();
+  expect(roll.element().compareDocumentPosition(clear.element())).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
   expect(idea.element().compareDocumentPosition(roll.element())).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );

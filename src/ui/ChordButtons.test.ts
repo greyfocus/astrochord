@@ -48,7 +48,7 @@ test('the heading names the key, with a legend that explains each function', asy
   expect(screen.getByText(/^Dominant:/).elements()).toHaveLength(0);
 });
 
-test('About these chords shows the four hints', async () => {
+test('About these chords shows the five hints', async () => {
   const { screen, button } = await mount();
   const hints = [
     'Triads are three-note chords; seventh chords add a fourth note for a richer, jazzier sound.',
@@ -56,6 +56,8 @@ test('About these chords shows the four hints', async () => {
     'New idea: chords with a tempo, rhythms and sounds to match.',
     'Roll chords: four chords that lead into each other and back home, at random. ' +
       'The rest stays as it is.',
+    'Clear all: an empty loop with only the chords on, as on your first visit. ' +
+      'Your saved loops stay.',
   ];
 
   for (const hint of hints) expect(screen.getByText(hint).elements()).toHaveLength(0);
@@ -110,7 +112,7 @@ test('a full progression plays the chord as How it is built voices it, and adds 
   expect(sorted(s.engine.played)).toEqual(sorted(studio.tapVoicing(am)));
 });
 
-test('compact: New idea, Presets, Roll chords and Undo above the chord buttons', async () => {
+test('compact: New idea, Presets, Roll chords, Clear all and Undo above the chord buttons', async () => {
   const { studio, reveal, button } = await mount();
   const focused = vi.spyOn(reveal, 'focusProgression');
 
